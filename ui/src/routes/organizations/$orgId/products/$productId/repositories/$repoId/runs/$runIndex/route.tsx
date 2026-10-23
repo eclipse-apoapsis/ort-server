@@ -27,6 +27,7 @@ import {
   FileText,
   FolderKanban,
   FolderTree,
+  HeartPulse,
   ListCheck,
   Logs,
   Scale,
@@ -97,6 +98,18 @@ const Layout = () => {
             itemResolved: ['Unresolved'],
           },
           icon: () => <ShieldQuestion className='h-4 w-4' />,
+        },
+        {
+          title: 'Health Metrics',
+          to: '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/health-metrics',
+          params,
+          search: {
+            sortBy: [
+              { id: 'overallScore', desc: false },
+              { id: 'criticalityCounts', desc: true },
+            ],
+          },
+          icon: () => <HeartPulse className='h-4 w-4' />,
         },
       ],
     },
