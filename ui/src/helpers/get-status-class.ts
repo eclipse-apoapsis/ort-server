@@ -17,7 +17,13 @@
  * License-Filename: LICENSE
  */
 
-import { JobStatus, OrtRunStatus, Severity, VulnerabilityRating } from '@/api';
+import {
+  Criticality,
+  JobStatus,
+  OrtRunStatus,
+  Severity,
+  VulnerabilityRating,
+} from '@/api';
 import { ItemResolved } from '@/schemas';
 
 // Combine statuses reported either by ORT Runs or the individual jobs within them.
@@ -132,6 +138,42 @@ export function getVulnerabilityRatingBackgroundColor(
     case 'LOW':
       return 'bg-yellow-300 text-black';
     case 'NONE':
+    default:
+      return 'bg-neutral-300 text-black';
+  }
+}
+
+const healthMetricCriticalities: Record<Criticality, number> = {
+  CRITICAL: 4,
+  HIGH: 3,
+  MEDIUM: 2,
+  LOW: 1,
+};
+
+// Compare health metric criticalities, treating a missing one as the lowest.
+export function compareHealthMetricCriticality(
+  a: Criticality | null | undefined,
+  b: Criticality | null | undefined
+): number {
+  return (
+    (a ? healthMetricCriticalities[a] : 0) -
+    (b ? healthMetricCriticalities[b] : 0)
+  );
+}
+
+// Get the color class for coloring the background of health metric criticalities
+export function getHealthMetricCriticalityBackgroundColor(
+  criticality: Criticality | null | undefined
+): string {
+  switch (criticality) {
+    case 'CRITICAL':
+      return 'bg-traffic-light-red text-black';
+    case 'HIGH':
+      return 'bg-orange-400 text-black';
+    case 'MEDIUM':
+      return 'bg-traffic-light-yellow text-black';
+    case 'LOW':
+      return 'bg-green-300 text-black';
     default:
       return 'bg-neutral-300 text-black';
   }
