@@ -1307,7 +1307,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                                             )
                                         )
                                     )
-                                )
+                                ),
+                                healthMetrics = emptyList(),
+                                healthSummary = null
                             )
                         ),
                         Identifier("Maven", "com.fasterxml.jackson.core", "jackson-databind", "2.9.6") to listOf(
@@ -1331,7 +1333,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                                             )
                                         )
                                     )
-                                )
+                                ),
+                                healthMetrics = emptyList(),
+                                healthSummary = null
                             )
                         )
                     )
@@ -1392,7 +1396,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                                             )
                                         )
                                     )
-                                )
+                                ),
+                                healthMetrics = emptyList(),
+                                healthSummary = null
                             )
                         ),
                         jacksonId to listOf(
@@ -1416,7 +1422,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                                             )
                                         )
                                     )
-                                )
+                                ),
+                                healthMetrics = emptyList(),
+                                healthSummary = null
                             )
                         )
                     )
@@ -1557,7 +1565,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                                             )
                                         )
                                     )
-                                )
+                                ),
+                                healthMetrics = emptyList(),
+                                healthSummary = null
                             )
                         ),
                         Identifier("Maven", "com.example", "lib-b", "1.0") to listOf(
@@ -1581,7 +1591,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                                             )
                                         )
                                     )
-                                )
+                                ),
+                                healthMetrics = emptyList(),
+                                healthSummary = null
                             )
                         )
                     )
@@ -2094,7 +2106,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                                         affectedPath = "path"
                                     )
                                 ),
-                                vulnerabilities = emptyList()
+                                vulnerabilities = emptyList(),
+                                healthMetrics = emptyList(),
+                                healthSummary = null
                             )
                         )
                     )
@@ -3839,7 +3853,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                                 ),
                                 vulnerabilities = listOf(
                                     advisorVulnerability
-                                )
+                                ),
+                                healthMetrics = emptyList(),
+                                healthSummary = null
                             )
                         )
                     )
@@ -4250,7 +4266,9 @@ private fun generateAdvisorResult() = mapOf(
                         ),
                         firstFixedVersions = setOf("2.22.0", "3.7.0")
                     )
-                )
+                ),
+                healthMetrics = emptyList(),
+                healthSummary = null
             )
         ),
         Identifier("Maven", "com.fasterxml.jackson.core", "jackson-databind", "2.9.6") to listOf(
@@ -4275,7 +4293,9 @@ private fun generateAdvisorResult() = mapOf(
                         ),
                         firstFixedVersions = setOf("2.14.5", "3.4.0")
                     )
-                )
+                ),
+                healthMetrics = emptyList(),
+                healthSummary = null
             )
         )
     )

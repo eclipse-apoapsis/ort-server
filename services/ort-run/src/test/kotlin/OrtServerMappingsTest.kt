@@ -354,7 +354,9 @@ class OrtServerMappingsTest : WordSpec({
                 startTime = Instant.fromEpochSeconds(TIME_STAMP_SECONDS),
                 endTime = Instant.fromEpochSeconds(TIME_STAMP_SECONDS),
                 issues = listOf(issue),
-                vulnerabilities = listOf(vulnerability)
+                vulnerabilities = listOf(vulnerability),
+                healthMetrics = emptyList(),
+                healthSummary = null
 
             )
 

@@ -673,7 +673,9 @@ class DaoResolvedConfigurationRepositoryTest : WordSpec({
                 startTime = Clock.System.now(),
                 endTime = Clock.System.now(),
                 issues = emptyList(),
-                vulnerabilities = listOf(vulnerability)
+                vulnerabilities = listOf(vulnerability),
+                healthMetrics = emptyList(),
+                healthSummary = null
             )
 
             fixtures.createAdvisorRun(
@@ -1111,7 +1113,9 @@ class DaoResolvedConfigurationRepositoryTest : WordSpec({
                 startTime = Clock.System.now(),
                 endTime = Clock.System.now(),
                 issues = emptyList(),
-                vulnerabilities = listOf(vulnerability1, vulnerability2)
+                vulnerabilities = listOf(vulnerability1, vulnerability2),
+                healthMetrics = emptyList(),
+                healthSummary = null
             )
 
             fixtures.createAdvisorRun(

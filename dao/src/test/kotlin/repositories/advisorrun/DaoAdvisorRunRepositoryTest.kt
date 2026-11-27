@@ -212,7 +212,9 @@ private val advisorResult = AdvisorResult(
     startTime = Clock.System.now().toDatabasePrecision(),
     endTime = Clock.System.now().toDatabasePrecision(),
     issues = listOf(issue),
-    vulnerabilities = listOf(vulnerability)
+    vulnerabilities = listOf(vulnerability),
+    healthMetrics = emptyList(),
+    healthSummary = null
 )
 
 private val otherAdvisorResult = AdvisorResult(
@@ -220,7 +222,9 @@ private val otherAdvisorResult = AdvisorResult(
     startTime = Clock.System.now().toDatabasePrecision(),
     endTime = Clock.System.now().toDatabasePrecision(),
     issues = listOf(otherIssue),
-    vulnerabilities = emptyList()
+    vulnerabilities = emptyList(),
+    healthMetrics = emptyList(),
+    healthSummary = null
 )
 
 private val advisorRun = AdvisorRun(

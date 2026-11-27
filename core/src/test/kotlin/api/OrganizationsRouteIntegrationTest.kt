@@ -2019,7 +2019,9 @@ class OrganizationsRouteIntegrationTest : AbstractIntegrationTest({
                                         startTime = Clock.System.now(),
                                         endTime = Clock.System.now(),
                                         issues = emptyList(),
-                                        vulnerabilities = listOf(advisorVulnerability)
+                                        vulnerabilities = listOf(advisorVulnerability),
+                                        healthMetrics = emptyList(),
+                                        healthSummary = null
                                     )
                                 )
                     )
@@ -2408,7 +2410,9 @@ private fun generateAdvisorResult(vulnerabilities: List<Vulnerability>) = Adviso
     startTime = Clock.System.now(),
     endTime = Clock.System.now(),
     issues = emptyList(),
-    vulnerabilities = vulnerabilities
+    vulnerabilities = vulnerabilities,
+    healthMetrics = emptyList(),
+    healthSummary = null
 )
 
 /** Return a [CompoundHierarchyId] for this [Organization]. */
