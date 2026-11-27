@@ -38,5 +38,11 @@ data class AdvisorResult(
     val issues: List<Issue>,
 
     /** The vulnerabilities that the advisor found for the package. */
-    val vulnerabilities: List<Vulnerability>
+    val vulnerabilities: List<Vulnerability>,
+
+    /** The project health metrics that the advisor reported for the package. */
+    val healthMetrics: List<HealthMetric>,
+
+    /** The summary of the health of the package as a whole, or null if the advisor did not report one. */
+    val healthSummary: HealthSummary?
 )

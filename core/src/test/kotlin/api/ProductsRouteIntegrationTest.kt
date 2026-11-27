@@ -2822,7 +2822,9 @@ private fun generateAdvisorResult(vulnerabilities: List<Vulnerability>) = Adviso
     startTime = Clock.System.now(),
     endTime = Clock.System.now(),
     issues = emptyList(),
-    vulnerabilities = vulnerabilities
+    vulnerabilities = vulnerabilities,
+    healthMetrics = emptyList(),
+    healthSummary = null
 )
 
 private fun generatePackage(identifier: Identifier) = Package(

@@ -149,7 +149,9 @@ suspend fun createRunWithVulnerability(
         startTime = Clock.System.now(),
         endTime = Clock.System.now(),
         issues = emptyList(),
-        vulnerabilities = listOf(vulnerability)
+        vulnerabilities = listOf(vulnerability),
+        healthMetrics = emptyList(),
+        healthSummary = null
     )
     fixtures.createAdvisorRun(
         advisorJobId = advisorJob.id,
@@ -199,7 +201,9 @@ suspend fun createRunWithVulnerabilityAndCuratedPurl(
         startTime = Clock.System.now(),
         endTime = Clock.System.now(),
         issues = emptyList(),
-        vulnerabilities = listOf(vulnerability)
+        vulnerabilities = listOf(vulnerability),
+        healthMetrics = emptyList(),
+        healthSummary = null
     )
     fixtures.createAdvisorRun(
         advisorJobId = advisorJob.id,
@@ -261,7 +265,9 @@ suspend fun createRunWithVulnerabilityForPurlSearch(
         startTime = Clock.System.now(),
         endTime = Clock.System.now(),
         issues = emptyList(),
-        vulnerabilities = listOf(vulnerability)
+        vulnerabilities = listOf(vulnerability),
+        healthMetrics = emptyList(),
+        healthSummary = null
     )
     fixtures.createAdvisorRun(
         advisorJobId = advisorJob.id,

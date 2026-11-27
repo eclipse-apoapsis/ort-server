@@ -54,7 +54,9 @@ class AdvisorResultDao(id: EntityID<Long>) : LongEntity(id) {
         startTime = startTime,
         endTime = endTime,
         issues = filterResultIssues(identifierIssues),
-        vulnerabilities = vulnerabilities.map(VulnerabilityDao::mapToModel)
+        vulnerabilities = vulnerabilities.map(VulnerabilityDao::mapToModel),
+        healthMetrics = emptyList(),
+        healthSummary = null
     )
 
     /**

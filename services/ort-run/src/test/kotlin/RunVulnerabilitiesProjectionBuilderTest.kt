@@ -72,7 +72,9 @@ class RunVulnerabilitiesProjectionBuilderTest : WordSpec({
                                 description = null,
                                 references = references
                             )
-                        }
+                        },
+                        healthMetrics = emptyList(),
+                        healthSummary = null
                     )
                 )
             )
@@ -119,7 +121,9 @@ class RunVulnerabilitiesProjectionBuilderTest : WordSpec({
                                 description = null,
                                 references = emptyList()
                             )
-                        )
+                        ),
+                        healthMetrics = emptyList(),
+                        healthSummary = null
                     )
                 )
             }

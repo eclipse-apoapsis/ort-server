@@ -190,7 +190,9 @@ fun OrtAdvisorResult.mapToModel() =
         startTime = summary.startTime.toKotlinInstant(),
         endTime = summary.endTime.toKotlinInstant(),
         issues = summary.issues.map { it.mapToModel() },
-        vulnerabilities = vulnerabilities.map { it.mapToModel() }
+        vulnerabilities = vulnerabilities.map { it.mapToModel() },
+        healthMetrics = emptyList(),
+        healthSummary = null
     )
 
 fun OrtAdvisorRun.mapToModel(advisorJobId: Long) =
