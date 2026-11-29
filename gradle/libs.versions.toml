@@ -18,7 +18,7 @@
 [versions]
 # Gradle plugins
 buildConfigPlugin = "6.1.2"
-detektPlugin = "2.0.0-alpha.6"
+detektPlugin = "2.0.0-alpha.7"
 gitSemverPlugin = "0.20.0"
 koinCompilerPlugin = "1.2.3"
 tinyJibPlugin = "0.5.0"
