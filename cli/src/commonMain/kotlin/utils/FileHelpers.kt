@@ -17,6 +17,8 @@
  * License-Filename: LICENSE
  */
 
+@file:Suppress("UnusedImport")
+
 package org.eclipse.apoapsis.ortserver.cli.utils
 
 import io.ktor.utils.io.ByteReadChannel

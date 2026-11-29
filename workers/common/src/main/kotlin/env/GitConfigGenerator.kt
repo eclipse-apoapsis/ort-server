@@ -101,6 +101,7 @@ class GitConfigGenerator(private val gitConfigUrlInsteadOfPairs: Map<String, Str
                     }
 
                     // Create `url.<base>.insteadOf` sections.
+                    @Suppress("StringShouldBeRawString")
                     gitConfigUrlInsteadOfPairs.forEach {
                         println("[url \"${it.key}\"]")
                         println("\tinsteadOf = \"${it.value}\"")

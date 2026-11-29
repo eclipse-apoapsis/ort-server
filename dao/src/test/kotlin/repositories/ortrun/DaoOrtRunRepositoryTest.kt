@@ -1025,6 +1025,7 @@ class DaoOrtRunRepositoryTest : WordSpec({
                 ortRunRepository.updateIssueHowToFixTexts(ortRunId, listOf(updatedIssue, conflictingIssue))
             }
 
+            @Suppress("StringShouldBeRawString")
             exception.message shouldBe "Issues with the same timestamp=2026-01-01T12:00:00Z, source='Analyzer', " +
                 "message='A test issue', severity=WARNING, affectedPath='test/path' " +
                 "have different how-to-fix texts: \"Use `version 3.0`.\", \"Remove the package.\"."

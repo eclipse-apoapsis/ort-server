@@ -136,6 +136,8 @@ style:
     active: false
   SpacingAfterPackageAndImports:
     active: true
+  StringShouldBeRawString:
+    ignoredCharacters: ['\n', '\t']
   ThrowsCount:
     max: 5
   WildcardImport:
@@ -145,10 +147,8 @@ style:
 ORT:
   OrtImportOrder:
     active: true
-    autoCorrect: true
   OrtPackageNaming:
     # TODO: Implement package naming check for ort-server.
     active: false
   OrtSingleLineKDoc:
     active: true
-    autoCorrect: true
