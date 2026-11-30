@@ -33,6 +33,7 @@ import org.eclipse.apoapsis.ortserver.dao.utils.ArrayAggColumnEquals
 import org.eclipse.apoapsis.ortserver.dao.utils.ArrayAggTwoColumnsEquals
 import org.eclipse.apoapsis.ortserver.dao.utils.SortableEntityClass
 import org.eclipse.apoapsis.ortserver.dao.utils.SortableTable
+import org.eclipse.apoapsis.ortserver.dao.utils.enumerationListByName
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.dao.utils.transformToDatabasePrecision
 import org.eclipse.apoapsis.ortserver.model.SourceCodeOrigin
@@ -63,7 +64,7 @@ object PackagesTable : SortableTable("packages") {
     val publishedAt = timestamp("published_at").nullable()
     val isMetadataOnly = bool("is_metadata_only").default(false)
     val isModified = bool("is_modified").default(false)
-    val sourceCodeOrigins = text("source_code_origins").nullable()
+    val sourceCodeOrigins = enumerationListByName<SourceCodeOrigin>("source_code_origins").nullable()
 }
 
 class PackageDao(id: EntityID<Long>) : LongEntity(id) {
@@ -128,7 +129,7 @@ class PackageDao(id: EntityID<Long>) : LongEntity(id) {
                     ProcessedDeclaredLicensesTable.spdxExpression eq pkg.processedDeclaredLicense.spdxExpression
                 }
                 .andWhere {
-                    PackagesTable.sourceCodeOrigins eq pkg.sourceCodeOrigins?.joinToString(",") { it.toString() }
+                    PackagesTable.sourceCodeOrigins eq pkg.sourceCodeOrigins
                 }
                 .groupBy(
                     PackagesTable.id,
@@ -207,10 +208,7 @@ class PackageDao(id: EntityID<Long>) : LongEntity(id) {
         vcsProcessed = vcsProcessed.mapToModel(),
         isMetadataOnly = isMetadataOnly,
         isModified = isModified,
-        sourceCodeOrigins = sourceCodeOrigins
-            ?.split(',')
-            ?.filterNot { it.isEmpty() }
-            ?.map { SourceCodeOrigin.valueOf(it) },
+        sourceCodeOrigins = sourceCodeOrigins,
         labels = labels.associate { it.key to it.value }
     )
 }
