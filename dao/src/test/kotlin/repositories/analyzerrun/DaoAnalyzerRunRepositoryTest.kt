@@ -191,6 +191,28 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
         } shouldBe sourceCodeOrigins
     }
 
+    "create should not deduplicate packages with different labels" {
+        val labels = listOf(
+            mapOf("key1" to "value1", "key2" to "value2"),
+            mapOf("key1" to "value1"),
+            mapOf("key1" to "other value"),
+            emptyMap()
+        )
+
+        val createdRunIds = labels.map { packageLabels ->
+            analyzerRunRepository.create(
+                analyzerJobId,
+                analyzerRun.copy(packages = setOf(pkg.copy(labels = packageLabels)))
+            ).id
+        }
+
+        dbExtension.db.transaction { PackagesTable.selectAll().count() } shouldBe 4
+
+        createdRunIds.map { id ->
+            analyzerRunRepository.get(id)?.packages?.single()?.labels
+        } shouldBe labels
+    }
+
     "create should deduplicate projects with empty metadata" {
         val project = Project(
             identifier = Identifier("", "", "", ""),
@@ -426,7 +448,8 @@ private fun createPackage(index: Int) = Package(
         revision = "revisionProcessed",
         path = "pathProcessed"
     ),
-    sourceCodeOrigins = listOf(SourceCodeOrigin.VCS, SourceCodeOrigin.ARTIFACT)
+    sourceCodeOrigins = listOf(SourceCodeOrigin.VCS, SourceCodeOrigin.ARTIFACT),
+    labels = mapOf("key1" to "value1", "key2" to "value2")
 )
 
 private val dependencyGraphs = mapOf(
