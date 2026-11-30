@@ -410,7 +410,8 @@ fun OrtPackage.mapToModel() =
         vcsProcessed = vcsProcessed.mapToModel(),
         isMetadataOnly = isMetadataOnly,
         isModified = isModified,
-        sourceCodeOrigins = sourceCodeOrigins?.map { it.mapToModel() }
+        sourceCodeOrigins = sourceCodeOrigins?.map { it.mapToModel() },
+        labels = labels
     )
 
 fun OrtPackageConfiguration.mapToModel() = PackageConfiguration(
