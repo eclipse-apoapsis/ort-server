@@ -61,6 +61,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.Package
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.notifier.NotifierRun
@@ -451,12 +452,16 @@ class OrtRunService(
         )
     }
 
-    /** Store the provided [analyzerRun]. */
+    /**
+     * Store the provided [analyzerRun]. The [curatedPackages] are the packages of the [analyzerRun] with the curations
+     * applied by ORT, which are stored as the resolved packages of the ORT run.
+     */
     suspend fun storeAnalyzerRun(
         analyzerRun: AnalyzerRun,
         shortestDependencyPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap(),
         excludedPackageIds: Set<Identifier> = emptySet(),
-        excludedProjectIds: Set<Identifier> = emptySet()
+        excludedProjectIds: Set<Identifier> = emptySet(),
+        curatedPackages: Set<Package> = emptySet()
     ) {
         analyzerRunRepository.create(
             analyzerJobId = analyzerRun.analyzerJobId,
@@ -470,7 +475,8 @@ class OrtRunService(
             dependencyGraphs = analyzerRun.dependencyGraphs,
             shortestDependencyPaths = shortestDependencyPaths,
             excludedPackageIds = excludedPackageIds,
-            excludedProjectIds = excludedProjectIds
+            excludedProjectIds = excludedProjectIds,
+            curatedPackages = curatedPackages
         )
     }
 
