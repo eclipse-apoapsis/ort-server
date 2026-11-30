@@ -317,7 +317,6 @@ class DaoResolvedConfigurationRepository(private val db: Database) : ResolvedCon
      */
     private fun findRuleViolationId(ortRunId: Long, violation: RuleViolation): Long? {
         val identifierDao = violation.id?.let { IdentifierDao.findByIdentifier(it) }
-        val licenseSourcesStr = violation.licenseSources.takeIf { it.isNotEmpty() }?.joinToString(",")
 
         return RuleViolationsTable
             .innerJoin(EvaluatorRunsRuleViolationsTable)
@@ -330,7 +329,7 @@ class DaoResolvedConfigurationRepository(private val db: Database) : ResolvedCon
                     (RuleViolationsTable.severity eq violation.severity) and
                     (RuleViolationsTable.identifierId eq identifierDao?.id) and
                     (RuleViolationsTable.license eq violation.license) and
-                    (RuleViolationsTable.licenseSources eq licenseSourcesStr)
+                    (RuleViolationsTable.licenseSources eq violation.licenseSources.toList())
             }
             .firstOrNull { row ->
                 // Additional filtering that's harder to do in SQL due to text comparison

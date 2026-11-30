@@ -20,16 +20,22 @@
 package org.eclipse.apoapsis.ortserver.dao.repositories.evaluatorrun
 
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.collections.beEmpty
+import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.nulls.beNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 
 import kotlin.time.Clock
 
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.Environment
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.utils.test.Integration
+
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 class DaoEvaluatorRunRepositoryTest : StringSpec({
     tags(Integration)
@@ -65,6 +71,30 @@ class DaoEvaluatorRunRepositoryTest : StringSpec({
             environment = environment,
             violations = listOf(dbExtension.fixtures.ruleViolation)
         )
+    }
+
+    "create should store and deduplicate rule violations without license sources" {
+        val violation = dbExtension.fixtures.ruleViolation.copy(licenseSources = emptySet())
+
+        val createdRunIds = List(2) {
+            evaluatorRunRepository.create(
+                evaluatorJobId = evaluatorJobId,
+                startTime = Clock.System.now(),
+                endTime = Clock.System.now(),
+                environment = environment,
+                violations = listOf(violation)
+            ).id
+        }
+
+        dbExtension.db.transaction {
+            RuleViolationsTable.selectAll().map { it[RuleViolationsTable.licenseSources] }
+        }.shouldBeSingleton { it should beEmpty() }
+
+        createdRunIds.forEach { id ->
+            evaluatorRunRepository.get(id)?.violations.shouldNotBeNull().shouldBeSingleton {
+                it.licenseSources should beEmpty()
+            }
+        }
     }
 
     "get should return null if evaluator run was not found" {

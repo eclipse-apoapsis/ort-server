@@ -39,7 +39,6 @@ import org.eclipse.apoapsis.ortserver.model.CountByCategory
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
-import org.eclipse.apoapsis.ortserver.model.runs.LicenseSource
 import org.eclipse.apoapsis.ortserver.model.runs.RuleViolation
 import org.eclipse.apoapsis.ortserver.model.runs.RuleViolationFilters
 import org.eclipse.apoapsis.ortserver.model.runs.repository.AppliedRuleViolationResolution
@@ -384,7 +383,7 @@ class RuleViolationService(
                 rule = row[RuleViolationsTable.rule],
                 id = identifier,
                 license = row.getOrNull(RuleViolationsTable.license),
-                licenseSources = row[RuleViolationsTable.licenseSources].mapToLicenseSources(),
+                licenseSources = row[RuleViolationsTable.licenseSources].toSet(),
                 severity = row[RuleViolationsTable.severity],
                 message = row[RuleViolationsTable.message],
                 howToFix = row[RuleViolationsTable.howToFix],
@@ -404,9 +403,6 @@ class RuleViolationService(
                 purl = identifierId?.let { purlByIdentifierId[it] }
             )
         }
-
-    private fun String?.mapToLicenseSources(): Set<LicenseSource> =
-        this?.split(',')?.mapTo(mutableSetOf()) { enumValueOf<LicenseSource>(it) }.orEmpty()
 
     /** Count rule violations found in provided ORT runs. */
     suspend fun countForOrtRunIds(vararg ortRunIds: Long): Long = db.transaction {
