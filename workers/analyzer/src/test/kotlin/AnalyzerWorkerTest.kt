@@ -186,7 +186,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -233,7 +233,7 @@ class AnalyzerWorkerTest : StringSpec({
 
             coVerify(exactly = 1) {
                 ortRunService.updateResolvedRevision(ortRun.id, "resolvedRevision")
-                ortRunService.storeAnalyzerRun(withArg { it.analyzerJobId shouldBe JOB_ID }, any())
+                ortRunService.storeAnalyzerRun(withArg { it.analyzerJobId shouldBe JOB_ID }, any(), any(), any(), any())
                 ortRunService.storeRepositoryInformation(any(), any())
             }
 
@@ -255,7 +255,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -295,7 +295,7 @@ class AnalyzerWorkerTest : StringSpec({
             result shouldBe RunResult.Success
 
             coVerify(exactly = 1) {
-                ortRunService.storeAnalyzerRun(withArg { it.analyzerJobId shouldBe JOB_ID }, any())
+                ortRunService.storeAnalyzerRun(withArg { it.analyzerJobId shouldBe JOB_ID }, any(), any(), any(), any())
             }
 
             coVerify(exactly = 0) {
@@ -318,7 +318,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns job
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -358,7 +358,7 @@ class AnalyzerWorkerTest : StringSpec({
             result shouldBe RunResult.Success
 
             coVerify(exactly = 1) {
-                ortRunService.storeAnalyzerRun(withArg { it.analyzerJobId shouldBe JOB_ID }, any())
+                ortRunService.storeAnalyzerRun(withArg { it.analyzerJobId shouldBe JOB_ID }, any(), any(), any(), any())
             }
 
             coVerify {
@@ -381,7 +381,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns job
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -439,7 +439,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -505,7 +505,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns job
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -651,7 +651,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -745,7 +745,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -822,7 +822,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), capture(associationsSlot)) } just runs
@@ -884,7 +884,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -934,6 +934,62 @@ class AnalyzerWorkerTest : StringSpec({
         }
     }
 
+    "Curated packages should be stored with the analyzer run" {
+        val curatedPackagesSlot = slot<Set<Package>>()
+
+        val ortRunService = mockk<OrtRunService> {
+            coEvery { getAnalyzerJob(any()) } returns analyzerJob
+            coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
+            coEvery { getOrtRun(any()) } returns ortRun
+            coEvery { startAnalyzerJob(any()) } returns analyzerJob
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), capture(curatedPackagesSlot)) } just runs
+            coEvery { storeRepositoryInformation(any(), any()) } just runs
+            coEvery { storeResolvedPackageCurations(any(), any()) } just runs
+            coEvery { storePackageCurationAssociations(any(), any()) } just runs
+            coEvery { storeResolvedItems(any(), any()) } just runs
+            coEvery { updateResolvedRevision(any(), any()) } just runs
+        }
+
+        val downloader = mockk<AnalyzerDownloader> {
+            every { downloadRepository(any(), any()) } returns DownloadResult(projectDir, "main", "resolvedRevision")
+        }
+
+        val context = mockWorkerContext()
+
+        val contextFactory = mockContextFactory(context)
+
+        val envService = mockk<EnvironmentService> {
+            coEvery { findInfrastructureServicesForRepository(context, null) } returns emptyList()
+            coEvery { setUpEnvironment(context, projectDir, null, emptyList()) } returns ResolvedEnvironmentConfig()
+        }
+
+        val runnerMock = spyk(AnalyzerRunner(ConfigFactory.empty())) {
+            coEvery { run(any(), any(), any()) } returns OrtTestData.result
+        }
+
+        val phase = FullPhase(
+            mockk(),
+            ortRunService,
+            contextFactory,
+            envService,
+            mockk(relaxed = true),
+            mockIssueResolutionService()
+        )
+        val worker = AnalyzerWorker(downloader, runnerMock)
+
+        mockkTransaction {
+            val result = worker.testRun(phase)
+
+            result shouldBe RunResult.Success
+
+            val curatedPackage = curatedPackagesSlot.captured.single()
+
+            curatedPackage.identifier shouldBe Identifier("Maven", "com.example", "package", "1.0")
+            curatedPackage.concludedLicense shouldBe "LicenseRef-concluded"
+            curatedPackage.homepageUrl shouldBe "https://example.org/package-curated"
+        }
+    }
+
     "Excluded packages and projects should be captured correctly" {
         val excludedPackageIdsSlot = slot<Set<Identifier>>()
         val excludedProjectIdsSlot = slot<Set<Identifier>>()
@@ -944,7 +1000,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
             coEvery {
-                storeAnalyzerRun(any(), any(), capture(excludedPackageIdsSlot), capture(excludedProjectIdsSlot))
+                storeAnalyzerRun(any(), any(), capture(excludedPackageIdsSlot), capture(excludedProjectIdsSlot), any())
             } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
@@ -1004,7 +1060,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -1063,7 +1119,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -1138,7 +1194,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
             coEvery { startAnalyzerJob(any()) } returns analyzerJob
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -1495,7 +1551,7 @@ class AnalyzerWorkerTest : StringSpec({
             coEvery { getAnalyzerJob(any()) } returns analyzerJob
             coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
             coEvery { getOrtRun(any()) } returns ortRun
-            coEvery { storeAnalyzerRun(any(), any()) } just runs
+            coEvery { storeAnalyzerRun(any(), any(), any(), any(), any()) } just runs
             coEvery { storeRepositoryInformation(any(), any()) } just runs
             coEvery { storeResolvedPackageCurations(any(), any()) } just runs
             coEvery { storePackageCurationAssociations(any(), any()) } just runs
@@ -1548,6 +1604,9 @@ class AnalyzerWorkerTest : StringSpec({
                         it.packages.map(Package::identifier) shouldBe
                                 expectedAnalyzerRun?.packages?.map(Package::identifier)
                     },
+                    any(),
+                    any(),
+                    any(),
                     any()
                 )
                 ortRunService.storeRepositoryInformation(ortRun.id, OrtTestData.result.repository)
@@ -1577,7 +1636,7 @@ class AnalyzerWorkerTest : StringSpec({
         }
 
         coVerify(exactly = 0) {
-            ortRunService.storeAnalyzerRun(any(), any())
+            ortRunService.storeAnalyzerRun(any(), any(), any(), any(), any())
         }
     }
 })

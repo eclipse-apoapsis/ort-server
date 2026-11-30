@@ -244,18 +244,21 @@ internal class AnalyzerWorker(
             }
         }
 
+        val curatedPackages = ortResult.getPackages()
+
         db.transaction {
             ortRunService.getValidAnalyzerJob(job.id)
             ortRunService.storeAnalyzerRun(
                 analyzerRun.mapToModel(job.id),
                 shortestPathsByIdentifier,
                 excludedPackageIds,
-                excludedProjectIds
+                excludedProjectIds,
+                curatedPackages.mapTo(mutableSetOf()) { it.metadata.mapToModel() }
             )
             ortRunService.storeResolvedItems(job.ortRunId, resolvedItems)
         }
 
-        val packageIds = ortResult.getPackages().map { it.metadata.id }.toSet()
+        val packageIds = curatedPackages.mapTo(mutableSetOf()) { it.metadata.id }
 
         val packageCurationAssociations = packageIds.associate { pkgId ->
             val refs = buildList {

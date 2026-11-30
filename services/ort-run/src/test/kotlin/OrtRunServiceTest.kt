@@ -58,11 +58,13 @@ import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolut
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackageDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProjectsAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProjectsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunDao
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.CuratedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.PackageCurationProviderConfigsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedConfigurationsTable
@@ -1138,6 +1140,21 @@ class OrtRunServiceTest : WordSpec({
             issuesService.listForOrtRunId(fixtures.ortRun.id).data should containExactlyInAnyOrder(
                 listOf(expectedAnalyzerIssue, expectedGraphIssue)
             )
+        }
+
+        "store the curated packages as resolved packages" {
+            val pkg = fixtures.generatePackage(Identifier("Maven", "com.example", "curated-package", "1.0"))
+            val curatedPkg = pkg.copy(homepageUrl = "https://example.org/curated")
+            val analyzerRun = fixtures.createAnalyzerRun(packages = setOf(pkg))
+
+            service.storeAnalyzerRun(analyzerRun, curatedPackages = setOf(curatedPkg))
+
+            db.transaction {
+                val resolvedPackage = ResolvedPackagesTable.selectAll().single()
+
+                resolvedPackage[ResolvedPackagesTable.ortRunId].value shouldBe fixtures.ortRun.id
+                PackageDao[resolvedPackage[ResolvedPackagesTable.curatedPackageId]].mapToModel() shouldBe curatedPkg
+            }
         }
 
         "store the excluded status for packages and projects" {
