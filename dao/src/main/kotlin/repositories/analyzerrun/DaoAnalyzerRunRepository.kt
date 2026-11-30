@@ -273,6 +273,7 @@ private fun insertPackage(
         this.publishedAt = pkg.publishedAt
         this.isMetadataOnly = pkg.isMetadataOnly
         this.isModified = pkg.isModified
+        this.sourceCodeOrigins = pkg.sourceCodeOrigins
     }
 
     pkg.authors.forEach { author ->

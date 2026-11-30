@@ -41,6 +41,7 @@ import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.model.RepositoryType
 import org.eclipse.apoapsis.ortserver.model.Severity
+import org.eclipse.apoapsis.ortserver.model.SourceCodeOrigin
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerConfiguration
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.DependencyGraph
@@ -166,6 +167,28 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
         createdRunIds.map { id ->
             analyzerRunRepository.get(id)?.packages?.single()?.publishedAt
         } shouldBe publicationDates
+    }
+
+    "create should not deduplicate packages with different source code origins" {
+        val sourceCodeOrigins = listOf(
+            listOf(SourceCodeOrigin.VCS, SourceCodeOrigin.ARTIFACT),
+            listOf(SourceCodeOrigin.ARTIFACT, SourceCodeOrigin.VCS),
+            emptyList(),
+            null
+        )
+
+        val createdRunIds = sourceCodeOrigins.map { origins ->
+            analyzerRunRepository.create(
+                analyzerJobId,
+                analyzerRun.copy(packages = setOf(pkg.copy(sourceCodeOrigins = origins)))
+            ).id
+        }
+
+        dbExtension.db.transaction { PackagesTable.selectAll().count() } shouldBe 4
+
+        createdRunIds.map { id ->
+            analyzerRunRepository.get(id)?.packages?.single()?.sourceCodeOrigins
+        } shouldBe sourceCodeOrigins
     }
 
     "create should deduplicate projects with empty metadata" {
@@ -402,7 +425,8 @@ private fun createPackage(index: Int) = Package(
         url = "https://example.com/package${index}Processed.git",
         revision = "revisionProcessed",
         path = "pathProcessed"
-    )
+    ),
+    sourceCodeOrigins = listOf(SourceCodeOrigin.VCS, SourceCodeOrigin.ARTIFACT)
 )
 
 private val dependencyGraphs = mapOf(
