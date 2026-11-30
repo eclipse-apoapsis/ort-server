@@ -23,10 +23,20 @@ import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 
+/** The result of a single advisor for a single package. */
 data class AdvisorResult(
+    /** The name of the advisor that produced this result. */
     val advisorName: String,
+
+    /** The time when the advisor started to process the package. */
     val startTime: Instant,
+
+    /** The time when the advisor finished processing the package. */
     val endTime: Instant,
+
+    /** The issues that occurred while the advisor processed the package. */
     val issues: List<Issue>,
+
+    /** The vulnerabilities that the advisor found for the package. */
     val vulnerabilities: List<Vulnerability>
 )
