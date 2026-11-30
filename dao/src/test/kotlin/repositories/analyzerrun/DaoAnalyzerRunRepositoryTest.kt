@@ -121,6 +121,23 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
         dbExtension.db.transaction { PackagesTable.selectAll().count() } shouldBe 1
     }
 
+    "create should not deduplicate packages with different concluded licenses" {
+        val concludedLicenses = listOf("LicenseRef-concluded1", "LicenseRef-concluded2", null)
+
+        val createdRunIds = concludedLicenses.map { concludedLicense ->
+            analyzerRunRepository.create(
+                analyzerJobId,
+                analyzerRun.copy(packages = setOf(pkg.copy(concludedLicense = concludedLicense)))
+            ).id
+        }
+
+        dbExtension.db.transaction { PackagesTable.selectAll().count() } shouldBe 3
+
+        createdRunIds.map { id ->
+            analyzerRunRepository.get(id)?.packages?.single()?.concludedLicense
+        } shouldBe concludedLicenses
+    }
+
     "create should persist known and unknown publication dates of packages" {
         val pkgWithDate = createPackage(1).copy(publishedAt = publishedAt)
         val pkgWithoutDate = createPackage(2)
@@ -424,6 +441,7 @@ private fun createPackage(index: Int) = Package(
         ),
         unmappedLicenses = setOf("LicenseRef-unmapped1", "LicenseRef-unmapped2")
     ),
+    concludedLicense = "LicenseRef-concluded",
     description = "description",
     homepageUrl = "https://example.com",
     binaryArtifact = RemoteArtifact(

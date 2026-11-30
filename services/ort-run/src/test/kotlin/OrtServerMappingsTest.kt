@@ -103,6 +103,7 @@ import org.eclipse.apoapsis.ortserver.shared.orttestdata.OrtTestData
 
 import org.ossreviewtoolkit.model.CuratedPackage as OrtCuratedPackage
 import org.ossreviewtoolkit.model.VcsType
+import org.ossreviewtoolkit.utils.spdxexpression.toSpdx
 
 private const val TIME_STAMP_SECONDS = 1678119934L
 
@@ -663,6 +664,15 @@ class OrtServerMappingsTest : WordSpec({
             val ortVcsInfo = vcsInfo.mapToOrt()
 
             ortVcsInfo shouldBe org.ossreviewtoolkit.model.VcsInfo.EMPTY
+        }
+
+        "map the concluded license of packages in both directions" {
+            val concludedLicense = "Apache-2.0 OR MIT"
+
+            val ortPackage = createPackage(publishedAt = null).copy(concludedLicense = concludedLicense).mapToOrt()
+
+            ortPackage.concludedLicense shouldBe concludedLicense.toSpdx()
+            ortPackage.mapToModel().concludedLicense shouldBe concludedLicense
         }
 
         "map the labels of packages in both directions" {

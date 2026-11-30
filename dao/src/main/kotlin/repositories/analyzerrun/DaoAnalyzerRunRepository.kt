@@ -269,6 +269,7 @@ private fun insertPackage(
 
         this.purl = pkg.purl
         this.cpe = pkg.cpe
+        this.concludedLicense = pkg.concludedLicense
         this.description = pkg.description
         this.homepageUrl = pkg.homepageUrl
         this.publishedAt = pkg.publishedAt

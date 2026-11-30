@@ -47,6 +47,12 @@ data class Package(
     /** The result of processing the [declaredLicenses] into an SPDX expression. */
     val processedDeclaredLicense: ProcessedDeclaredLicense,
 
+    /**
+     * The license concluded for the package as an SPDX expression, or null if no license was concluded. It is set by
+     * package curations and overrides the declared and detected licenses.
+     */
+    val concludedLicense: String? = null,
+
     /** The description of the package, as provided by the package manager. */
     val description: String,
 

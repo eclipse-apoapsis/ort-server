@@ -142,6 +142,7 @@ class GetPackagesForAnalyzerRunQuery(
                 authors = authorsByPackageId[pkgId].orEmpty(),
                 declaredLicenses = declaredLicensesByPackageId[pkgId].orEmpty(),
                 processedDeclaredLicense = processedDeclaredLicense,
+                concludedLicense = resultRow[PackagesTable.concludedLicense],
                 description = resultRow[PackagesTable.description],
                 homepageUrl = resultRow[PackagesTable.homepageUrl],
                 binaryArtifact = binaryArtifact,
