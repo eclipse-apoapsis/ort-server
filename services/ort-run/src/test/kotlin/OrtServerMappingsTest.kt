@@ -665,6 +665,15 @@ class OrtServerMappingsTest : WordSpec({
             ortVcsInfo shouldBe org.ossreviewtoolkit.model.VcsInfo.EMPTY
         }
 
+        "map the labels of packages in both directions" {
+            val labels = mapOf("key1" to "value1", "key2" to "value2")
+
+            val ortPackage = createPackage(publishedAt = null).copy(labels = labels).mapToOrt()
+
+            ortPackage.labels shouldBe labels
+            ortPackage.mapToModel().labels shouldBe labels
+        }
+
         "map the publication date of packages in both directions" {
             val publishedAt = Instant.parse("2024-05-06T07:08:09.123456Z")
 
