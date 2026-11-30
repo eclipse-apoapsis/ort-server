@@ -458,6 +458,7 @@ fun Package.mapToOrt() =
         authors = authors,
         declaredLicenses = declaredLicenses,
         declaredLicensesProcessed = processedDeclaredLicense.mapToOrt(),
+        concludedLicense = concludedLicense?.toSpdx(),
         description = description,
         homepageUrl = homepageUrl,
         binaryArtifact = binaryArtifact.mapToOrt(),

@@ -401,6 +401,7 @@ fun OrtPackage.mapToModel() =
         authors = authors,
         declaredLicenses = declaredLicenses,
         processedDeclaredLicense = declaredLicensesProcessed.mapToModel(),
+        concludedLicense = concludedLicense?.toString(),
         description = description,
         homepageUrl = homepageUrl,
         binaryArtifact = binaryArtifact.mapToModel(),

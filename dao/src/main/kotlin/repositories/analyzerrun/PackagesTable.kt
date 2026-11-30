@@ -59,6 +59,7 @@ object PackagesTable : SortableTable("packages") {
 
     val purl = text("purl").sortable()
     val cpe = text("cpe").nullable()
+    val concludedLicense = text("concluded_license").nullable()
     val description = text("description")
     val homepageUrl = text("homepage_url")
     val publishedAt = timestamp("published_at").nullable()
@@ -102,6 +103,7 @@ class PackageDao(id: EntityID<Long>) : LongEntity(id) {
                 .select(PackagesTable.id)
                 .where { PackagesTable.purl eq pkg.purl }
                 .andWhere { PackagesTable.cpe eq pkg.cpe }
+                .andWhere { PackagesTable.concludedLicense eq pkg.concludedLicense }
                 .andWhere { PackagesTable.description eq pkg.description }
                 .andWhere { PackagesTable.homepageUrl eq pkg.homepageUrl }
                 .andWhere { PackagesTable.publishedAt eq pkg.publishedAt?.toDatabasePrecision() }
@@ -176,6 +178,7 @@ class PackageDao(id: EntityID<Long>) : LongEntity(id) {
 
     var purl by PackagesTable.purl
     var cpe by PackagesTable.cpe
+    var concludedLicense by PackagesTable.concludedLicense
     var description by PackagesTable.description
     var homepageUrl by PackagesTable.homepageUrl
     var publishedAt by PackagesTable.publishedAt.transformToDatabasePrecision()
@@ -199,6 +202,7 @@ class PackageDao(id: EntityID<Long>) : LongEntity(id) {
         authors = authors.mapTo(mutableSetOf()) { it.name },
         declaredLicenses = declaredLicenses.mapTo(mutableSetOf()) { it.name },
         processedDeclaredLicense = processedDeclaredLicense.mapToModel(),
+        concludedLicense = concludedLicense,
         description = description,
         homepageUrl = homepageUrl,
         binaryArtifact = binaryArtifact.mapToModel(),
