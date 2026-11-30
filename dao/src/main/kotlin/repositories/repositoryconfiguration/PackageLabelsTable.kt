@@ -22,10 +22,8 @@ package org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackageDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
 
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
-import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.dao.LongEntity
 import org.jetbrains.exposed.v1.dao.LongEntityClass
 
@@ -37,19 +35,7 @@ object PackageLabelsTable : LongIdTable("package_labels") {
 }
 
 class PackageLabelDao(id: EntityID<Long>) : LongEntity(id) {
-    companion object : LongEntityClass<PackageLabelDao>(PackageLabelsTable) {
-        fun findByKeyAndValue(key: String, value: String): PackageLabelDao? =
-            find {
-                PackageLabelsTable.key eq key and
-                        (PackageLabelsTable.value eq value)
-            }.firstOrNull()
-
-        fun getOrPut(key: String, value: String): PackageLabelDao =
-            findByKeyAndValue(key, value) ?: new {
-                this.key = key
-                this.value = value
-            }
-    }
+    companion object : LongEntityClass<PackageLabelDao>(PackageLabelsTable)
 
     var pkg by PackageDao referencedOn PackageLabelsTable.packageId
     var key by PackageLabelsTable.key
