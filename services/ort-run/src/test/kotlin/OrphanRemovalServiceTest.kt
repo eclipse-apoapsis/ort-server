@@ -22,7 +22,10 @@ package org.eclipse.apoapsis.ortserver.services.ortrun
 import com.typesafe.config.ConfigFactory
 
 import io.kotest.core.spec.style.WordSpec
+import io.kotest.matchers.collections.containExactly
+import io.kotest.matchers.collections.containExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 
@@ -54,6 +57,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProjectsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.UnmappedDeclaredLicensesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.organization.OrganizationsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.product.ProductsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repository.RepositoriesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataAuthors
@@ -85,7 +89,9 @@ import org.eclipse.apoapsis.ortserver.model.runs.DependencyGraphsWrapper
 import org.eclipse.apoapsis.ortserver.model.util.ProcessingResult
 import org.eclipse.apoapsis.ortserver.utils.test.Integration
 
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
@@ -170,6 +176,39 @@ class OrphanRemovalServiceTest : WordSpec() {
                     MappedDeclaredLicensesTable.selectAll().count() shouldBe 1
                     UnmappedDeclaredLicensesTable.selectAll().count() shouldBe 1
                     ProcessedDeclaredLicensesTable.selectAll().count() shouldBe 0
+                }
+            }
+
+            "keep packages that are only referenced as curated packages until their ORT run is deleted" {
+                val ortRunId = db.transaction {
+                    val packageId = createPackagesTableEntry(purl = "not.to.delete.1")
+                    createPackageAnalyzerRunsTableEntry(packageId.value, createAnalyzerRunTableEntry().value)
+
+                    val ortRunId = createOrtRunTableEntry()
+
+                    ResolvedPackagesTable.insert {
+                        it[this.ortRunId] = ortRunId
+                        it[identifierId] = createIdentifierTableEntry()
+                        it[this.packageId] = packageId
+                        it[curatedPackageId] = createPackagesTableEntry(purl = "curated")
+                    }
+
+                    ortRunId
+                }
+
+                service.deleteRunsOrphanedEntities(createConfigManager())
+
+                db.transaction {
+                    PackagesTable.selectAll().map { it[PackagesTable.purl] } should
+                            containExactlyInAnyOrder("not.to.delete.1", "curated")
+
+                    OrtRunsTable.deleteWhere { id eq ortRunId }
+                }
+
+                service.deleteRunsOrphanedEntities(createConfigManager())
+
+                db.transaction {
+                    PackagesTable.selectAll().map { it[PackagesTable.purl] } should containExactly("not.to.delete.1")
                 }
             }
 

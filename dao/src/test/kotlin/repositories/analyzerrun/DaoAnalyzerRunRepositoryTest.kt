@@ -19,6 +19,7 @@
 
 package org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.beEmpty
 import io.kotest.matchers.collections.containExactlyInAnyOrder
@@ -36,6 +37,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
@@ -326,6 +328,75 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
         }
     }
 
+    "create should store an unchanged curated package as the analyzed package" {
+        analyzerRunRepository.create(analyzerJobId, analyzerRun, curatedPackages = setOf(pkg))
+
+        dbExtension.db.transaction {
+            PackagesTable.selectAll().count() shouldBe 1
+
+            val resolvedPackage = ResolvedPackagesTable.selectAll().single()
+            val packageId = PackagesTable.selectAll().single()[PackagesTable.id]
+
+            resolvedPackage[ResolvedPackagesTable.ortRunId].value shouldBe dbExtension.fixtures.ortRun.id
+            resolvedPackage[ResolvedPackagesTable.packageId] shouldBe packageId
+            resolvedPackage[ResolvedPackagesTable.curatedPackageId] shouldBe packageId
+        }
+    }
+
+    "create should store a changed curated package as a separate package" {
+        val curatedPkg = pkg.copy(
+            concludedLicense = "LicenseRef-curated",
+            sourceCodeOrigins = listOf(SourceCodeOrigin.ARTIFACT),
+            labels = mapOf("curated" to "true")
+        )
+
+        val createdRun = analyzerRunRepository.create(analyzerJobId, analyzerRun, curatedPackages = setOf(curatedPkg))
+
+        createdRun.packages shouldBe setOf(pkg)
+
+        dbExtension.db.transaction {
+            PackagesTable.selectAll().count() shouldBe 2
+
+            val resolvedPackage = ResolvedPackagesTable.selectAll().single()
+
+            PackageDao[resolvedPackage[ResolvedPackagesTable.packageId]].mapToModel() shouldBe pkg
+            PackageDao[resolvedPackage[ResolvedPackagesTable.curatedPackageId]].mapToModel() shouldBe curatedPkg
+        }
+    }
+
+    "create should deduplicate curated packages across ORT runs" {
+        val curatedPkg = pkg.copy(labels = mapOf("curated" to "true"))
+        val otherAnalyzerJobId = dbExtension.fixtures.createAnalyzerJob(dbExtension.fixtures.createOrtRun().id).id
+
+        analyzerRunRepository.create(analyzerJobId, analyzerRun, curatedPackages = setOf(curatedPkg))
+        analyzerRunRepository.create(otherAnalyzerJobId, analyzerRun, curatedPackages = setOf(curatedPkg))
+
+        dbExtension.db.transaction {
+            PackagesTable.selectAll().count() shouldBe 2
+
+            ResolvedPackagesTable.selectAll()
+                .map { it[ResolvedPackagesTable.curatedPackageId] }
+                .distinct()
+                .shouldBeSingleton()
+        }
+    }
+
+    "create should fail for curated packages without an analyzed package" {
+        val otherPkg = createPackage(2)
+
+        shouldThrow<IllegalArgumentException> {
+            analyzerRunRepository.create(analyzerJobId, analyzerRun, curatedPackages = setOf(pkg, otherPkg))
+        }
+    }
+
+    "deleting the ORT run should delete its resolved packages" {
+        analyzerRunRepository.create(analyzerJobId, analyzerRun, curatedPackages = setOf(pkg))
+
+        dbExtension.fixtures.ortRunRepository.delete(dbExtension.fixtures.ortRun.id)
+
+        dbExtension.db.transaction { ResolvedPackagesTable.selectAll().count() } shouldBe 0
+    }
+
     "get should return null" {
         analyzerRunRepository.get(1L).shouldBeNull()
     }
@@ -336,7 +407,8 @@ private suspend fun DaoAnalyzerRunRepository.create(
     analyzerRun: AnalyzerRun,
     shortestDependencyPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap(),
     excludedPackageIds: Set<Identifier> = emptySet(),
-    excludedProjectIds: Set<Identifier> = emptySet()
+    excludedProjectIds: Set<Identifier> = emptySet(),
+    curatedPackages: Set<Package> = emptySet()
 ) = create(
     analyzerJobId = analyzerJobId,
     startTime = analyzerRun.startTime,
@@ -349,7 +421,8 @@ private suspend fun DaoAnalyzerRunRepository.create(
     dependencyGraphs = analyzerRun.dependencyGraphs,
     shortestDependencyPaths = shortestDependencyPaths,
     excludedPackageIds = excludedPackageIds,
-    excludedProjectIds = excludedProjectIds
+    excludedProjectIds = excludedProjectIds,
+    curatedPackages = curatedPackages
 )
 
 private val analyzerConfiguration = AnalyzerConfiguration(
