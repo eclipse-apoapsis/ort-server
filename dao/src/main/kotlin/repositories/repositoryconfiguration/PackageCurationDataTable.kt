@@ -23,6 +23,7 @@ import org.eclipse.apoapsis.ortserver.dao.mapAndDeduplicate
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AuthorDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.RemoteArtifactDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.RemoteArtifactsTable
+import org.eclipse.apoapsis.ortserver.dao.utils.enumerationListByName
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.dao.utils.transformToDatabasePrecision
 import org.eclipse.apoapsis.ortserver.model.SourceCodeOrigin
@@ -52,7 +53,7 @@ object PackageCurationDataTable : LongIdTable("package_curation_data") {
     val isMetadataOnly = bool("is_metadata_only").nullable()
     val isModified = bool("is_modified").nullable()
     val hasAuthors = bool("has_authors")
-    val sourceCodeOrigins = text("source_code_origins").nullable()
+    val sourceCodeOrigins = enumerationListByName<SourceCodeOrigin>("source_code_origins").nullable()
 }
 
 class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
@@ -78,10 +79,7 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
                             ?.mapTo(mutableSetOf()) { author -> author.name } == data.authors &&
                         it.declaredLicenseMappings
                             .associate { pair -> pair.license to pair.spdxLicense } == data.declaredLicenseMapping &&
-                        it.sourceCodeOrigins
-                            ?.split(',')
-                            ?.filterNot { origin -> origin.isEmpty() }
-                            ?.map { origin -> SourceCodeOrigin.valueOf(origin) } == data.sourceCodeOrigins &&
+                        it.sourceCodeOrigins == data.sourceCodeOrigins &&
                         it.labels.associate { label -> label.key to label.value } == data.labels
             }
 
@@ -104,7 +102,7 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
                 this.declaredLicenseMappings = mapAndDeduplicate(data.declaredLicenseMapping.entries) {
                     DeclaredLicenseMappingDao.getOrPut(it.key, it.value)
                 }
-                this.sourceCodeOrigins = data.sourceCodeOrigins?.joinToString(",") { it.name }
+                this.sourceCodeOrigins = data.sourceCodeOrigins
             }.also {
                 data.labels.forEach { (key, value) ->
                     PackageCurationDataLabelDao.new {
@@ -152,10 +150,7 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
         isMetadataOnly = isMetadataOnly,
         isModified = isModified,
         declaredLicenseMapping = declaredLicenseMappings.associate { it.license to it.spdxLicense },
-        sourceCodeOrigins = sourceCodeOrigins
-            ?.split(',')
-            ?.filterNot { it.isEmpty() }
-            ?.map { SourceCodeOrigin.valueOf(it) },
+        sourceCodeOrigins = sourceCodeOrigins,
         labels = labels.associate { it.key to it.value }
     )
 }
