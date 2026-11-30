@@ -246,21 +246,9 @@ internal class AnalyzerWorker(
 
         val curatedPackages = ortResult.getPackages()
 
-        db.transaction {
-            ortRunService.getValidAnalyzerJob(job.id)
-            ortRunService.storeAnalyzerRun(
-                analyzerRun.mapToModel(job.id),
-                shortestPathsByIdentifier,
-                excludedPackageIds,
-                excludedProjectIds,
-                curatedPackages.mapTo(mutableSetOf()) { it.metadata.mapToModel() }
-            )
-            ortRunService.storeResolvedItems(job.ortRunId, resolvedItems)
-        }
+        val packageCurationAssociations = curatedPackages.associate { curatedPkg ->
+            val pkgId = curatedPkg.metadata.id
 
-        val packageIds = curatedPackages.mapTo(mutableSetOf()) { it.metadata.id }
-
-        val packageCurationAssociations = packageIds.associate { pkgId ->
             val refs = buildList {
                 ortResult.resolvedConfiguration.packageCurations.forEach { resolvedPackageCurations ->
                     resolvedPackageCurations.curations.forEachIndexed { rank, curation ->
@@ -274,8 +262,21 @@ internal class AnalyzerWorker(
             pkgId.mapToModel() to refs
         }.filterValues { it.isNotEmpty() }
 
-        if (packageCurationAssociations.isNotEmpty()) {
-            ortRunService.storePackageCurationAssociations(job.ortRunId, packageCurationAssociations)
+        db.transaction {
+            ortRunService.getValidAnalyzerJob(job.id)
+            ortRunService.storeAnalyzerRun(
+                analyzerRun.mapToModel(job.id),
+                shortestPathsByIdentifier,
+                excludedPackageIds,
+                excludedProjectIds,
+                curatedPackages.mapTo(mutableSetOf()) { it.metadata.mapToModel() }
+            )
+
+            if (packageCurationAssociations.isNotEmpty()) {
+                ortRunService.storePackageCurationAssociations(job.ortRunId, packageCurationAssociations)
+            }
+
+            ortRunService.storeResolvedItems(job.ortRunId, resolvedItems)
         }
 
         return if (unresolvedIssues.any { it.severity >= Severity.WARNING }) {
