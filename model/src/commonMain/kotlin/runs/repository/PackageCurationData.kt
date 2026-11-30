@@ -34,11 +34,11 @@ data class PackageCurationData(
     val homepageUrl: String? = null,
     val binaryArtifact: RemoteArtifact? = null,
     val sourceArtifact: RemoteArtifact? = null,
+    val publishedAt: Instant? = null,
     val vcs: VcsInfoCurationData? = null,
     val isMetadataOnly: Boolean? = null,
     val isModified: Boolean? = null,
     val declaredLicenseMapping: Map<String, String> = emptyMap(),
     val sourceCodeOrigins: List<SourceCodeOrigin>? = null,
-    val labels: Map<String, String> = emptyMap(),
-    val publishedAt: Instant? = null
+    val labels: Map<String, String> = emptyMap()
 )

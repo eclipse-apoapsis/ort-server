@@ -405,12 +405,12 @@ fun OrtPackage.mapToModel() =
         homepageUrl = homepageUrl,
         binaryArtifact = binaryArtifact.mapToModel(),
         sourceArtifact = sourceArtifact.mapToModel(),
+        publishedAt = publishedAt?.toKotlinInstant(),
         vcs = vcs.mapToModel(),
         vcsProcessed = vcsProcessed.mapToModel(),
         isMetadataOnly = isMetadataOnly,
         isModified = isModified,
-        sourceCodeOrigins = sourceCodeOrigins?.map { it.mapToModel() },
-        publishedAt = publishedAt?.toKotlinInstant()
+        sourceCodeOrigins = sourceCodeOrigins?.map { it.mapToModel() }
     )
 
 fun OrtPackageConfiguration.mapToModel() = PackageConfiguration(
@@ -436,13 +436,13 @@ fun OrtPackageCurationData.mapToModel() = PackageCurationData(
     homepageUrl = homepageUrl,
     binaryArtifact = binaryArtifact?.mapToModel(),
     sourceArtifact = sourceArtifact?.mapToModel(),
+    publishedAt = publishedAt?.toKotlinInstant(),
     vcs = vcs?.mapToModel(),
     isMetadataOnly = isMetadataOnly,
     isModified = isModified,
     declaredLicenseMapping = declaredLicenseMapping.mapValues { it.value.toString() },
     sourceCodeOrigins = sourceCodeOrigins?.map { it.mapToModel() },
-    labels = labels,
-    publishedAt = publishedAt?.toKotlinInstant()
+    labels = labels
 )
 
 fun OrtPackageCurationProvider.mapToModel() = PackageCurationProviderConfig(name = id)

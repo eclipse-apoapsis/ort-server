@@ -35,15 +35,16 @@ data class Package(
     val homepageUrl: String,
     val binaryArtifact: RemoteArtifact,
     val sourceArtifact: RemoteArtifact,
+
+    /** The time when the package was published, or null if it is unknown. */
+    val publishedAt: Instant? = null,
+
     val vcs: VcsInfo,
     val vcsProcessed: VcsInfo,
     val isMetadataOnly: Boolean = false,
     val isModified: Boolean = false,
     val sourceCodeOrigins: List<SourceCodeOrigin>? = null,
-    val labels: Map<String, String> = emptyMap(),
-
-    /** The time when the package was published, or null if it is unknown. */
-    val publishedAt: Instant? = null
+    val labels: Map<String, String> = emptyMap()
 )
 
 /** Object containing values to filter a packages listing with. */

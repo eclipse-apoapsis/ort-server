@@ -175,6 +175,7 @@ object OrtTestData {
                 url = PKG_CURATED_SOURCE_ARTIFACT_URL,
                 hash = Hash.Companion.create("0123456789abcdef0123456789abcdef01234567")
             ),
+            publishedAt = Instant.parse("2024-05-06T00:00:00Z").toJavaInstant(),
             vcs = VcsInfoCurationData(
                 type = VcsType.GIT,
                 url = PKG_CURATED_REPOSITORY_URL,
@@ -188,8 +189,7 @@ object OrtTestData {
                 "LicenseRef-toBeMapped2" to "LicenseRef-mapped2".toSpdx()
             ),
             sourceCodeOrigins = listOf(SourceCodeOrigin.VCS),
-            labels = mapOf("key1" to "val1"),
-            publishedAt = Instant.parse("2024-05-06T00:00:00Z").toJavaInstant()
+            labels = mapOf("key1" to "val1")
         )
     )
 

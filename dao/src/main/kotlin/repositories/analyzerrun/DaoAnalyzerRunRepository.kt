@@ -266,13 +266,13 @@ private fun insertPackage(
         this.binaryArtifact = binaryArtifact
         this.sourceArtifact = sourceArtifact
 
-        this.cpe = pkg.cpe
         this.purl = pkg.purl
+        this.cpe = pkg.cpe
         this.description = pkg.description
         this.homepageUrl = pkg.homepageUrl
+        this.publishedAt = pkg.publishedAt
         this.isMetadataOnly = pkg.isMetadataOnly
         this.isModified = pkg.isModified
-        this.publishedAt = pkg.publishedAt
     }
 
     pkg.authors.forEach { author ->

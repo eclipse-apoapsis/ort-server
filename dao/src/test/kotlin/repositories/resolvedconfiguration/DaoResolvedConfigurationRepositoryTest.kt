@@ -1274,9 +1274,9 @@ private val packageCurations1 = ResolvedPackageCurations(
             id = identifier1,
             data = PackageCurationData(
                 comment = "comment1",
-                labels = mapOf("key1" to "value1", "key2" to "value2"),
+                publishedAt = Instant.parse("2024-05-06T07:08:09.123456Z"),
                 sourceCodeOrigins = listOf(SourceCodeOrigin.ARTIFACT, SourceCodeOrigin.VCS),
-                publishedAt = Instant.parse("2024-05-06T07:08:09.123456Z")
+                labels = mapOf("key1" to "value1", "key2" to "value2")
             )
         ),
         PackageCuration(

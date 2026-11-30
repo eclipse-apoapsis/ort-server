@@ -60,10 +60,10 @@ object PackagesTable : SortableTable("packages") {
     val cpe = text("cpe").nullable()
     val description = text("description")
     val homepageUrl = text("homepage_url")
+    val publishedAt = timestamp("published_at").nullable()
     val isMetadataOnly = bool("is_metadata_only").default(false)
     val isModified = bool("is_modified").default(false)
     val sourceCodeOrigins = text("source_code_origins").nullable()
-    val publishedAt = timestamp("published_at").nullable()
 }
 
 class PackageDao(id: EntityID<Long>) : LongEntity(id) {
@@ -103,9 +103,9 @@ class PackageDao(id: EntityID<Long>) : LongEntity(id) {
                 .andWhere { PackagesTable.cpe eq pkg.cpe }
                 .andWhere { PackagesTable.description eq pkg.description }
                 .andWhere { PackagesTable.homepageUrl eq pkg.homepageUrl }
+                .andWhere { PackagesTable.publishedAt eq pkg.publishedAt?.toDatabasePrecision() }
                 .andWhere { PackagesTable.isMetadataOnly eq pkg.isMetadataOnly }
                 .andWhere { PackagesTable.isModified eq pkg.isModified }
-                .andWhere { PackagesTable.publishedAt eq pkg.publishedAt?.toDatabasePrecision() }
                 .andWhere { IdentifiersTable.type eq pkg.identifier.type }
                 .andWhere { IdentifiersTable.namespace eq pkg.identifier.namespace }
                 .andWhere { IdentifiersTable.name eq pkg.identifier.name }
@@ -177,9 +177,9 @@ class PackageDao(id: EntityID<Long>) : LongEntity(id) {
     var cpe by PackagesTable.cpe
     var description by PackagesTable.description
     var homepageUrl by PackagesTable.homepageUrl
+    var publishedAt by PackagesTable.publishedAt.transformToDatabasePrecision()
     var isMetadataOnly by PackagesTable.isMetadataOnly
     var isModified by PackagesTable.isModified
-    var publishedAt by PackagesTable.publishedAt.transformToDatabasePrecision()
 
     var authors by AuthorDao via PackagesAuthorsTable
     var declaredLicenses by DeclaredLicenseDao via PackagesDeclaredLicensesTable
@@ -202,6 +202,7 @@ class PackageDao(id: EntityID<Long>) : LongEntity(id) {
         homepageUrl = homepageUrl,
         binaryArtifact = binaryArtifact.mapToModel(),
         sourceArtifact = sourceArtifact.mapToModel(),
+        publishedAt = publishedAt,
         vcs = vcs.mapToModel(),
         vcsProcessed = vcsProcessed.mapToModel(),
         isMetadataOnly = isMetadataOnly,
@@ -210,7 +211,6 @@ class PackageDao(id: EntityID<Long>) : LongEntity(id) {
             ?.split(',')
             ?.filterNot { it.isEmpty() }
             ?.map { SourceCodeOrigin.valueOf(it) },
-        labels = labels.associate { it.key to it.value },
-        publishedAt = publishedAt
+        labels = labels.associate { it.key to it.value }
     )
 }
