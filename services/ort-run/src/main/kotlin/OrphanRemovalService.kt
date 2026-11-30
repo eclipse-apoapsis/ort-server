@@ -30,6 +30,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProjectsAutho
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProjectsDeclaredLicensesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProjectsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataAuthors
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.scannerrun.ScannerRunsScanResultsTable
@@ -137,8 +138,14 @@ class OrphanRemovalService(
 
     private suspend fun deleteOrphanedPackages() =
         PackagesTable.deleteWhereNotExists { id ->
-            PackagesAnalyzerRunsTable.select(PackagesAnalyzerRunsTable.packageId)
+            PackagesAnalyzerRunsTable
+                .select(PackagesAnalyzerRunsTable.packageId.alias("id"))
                 .where(PackagesAnalyzerRunsTable.packageId eq id)
+                .union(
+                    ResolvedPackagesTable
+                        .select(ResolvedPackagesTable.curatedPackageId.alias("id"))
+                        .where(ResolvedPackagesTable.curatedPackageId eq id)
+                )
         }
 
     private suspend fun deleteOrphanedProjects() =

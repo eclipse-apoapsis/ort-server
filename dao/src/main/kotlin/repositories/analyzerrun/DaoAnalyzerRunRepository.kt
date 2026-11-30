@@ -25,6 +25,7 @@ import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.dao.mapAndDeduplicate
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobDao
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageLabelsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.DeclaredLicenseDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.EnvironmentDao
@@ -46,6 +47,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 
@@ -63,8 +65,19 @@ class DaoAnalyzerRunRepository(private val db: Database) : AnalyzerRunRepository
         dependencyGraphs: Map<String, DependencyGraph>,
         shortestDependencyPaths: Map<Identifier, List<ShortestDependencyPath>>,
         excludedPackageIds: Set<Identifier>,
-        excludedProjectIds: Set<Identifier>
+        excludedProjectIds: Set<Identifier>,
+        curatedPackages: Set<Package>
     ): AnalyzerRun = db.transaction {
+        val curatedPackagesById = curatedPackages.associateBy { it.identifier }
+
+        require(curatedPackagesById.size == curatedPackages.size) {
+            "The curated packages must not contain multiple packages with the same identifier."
+        }
+
+        val unknownIds = curatedPackagesById.keys - packages.mapTo(mutableSetOf()) { it.identifier }
+
+        require(unknownIds.isEmpty()) { "There are curated packages without an analyzed package: $unknownIds." }
+
         val jobDao = AnalyzerJobDao[analyzerJobId]
         val environmentDao = EnvironmentDao.getOrPut(environment)
 
@@ -84,6 +97,10 @@ class DaoAnalyzerRunRepository(private val db: Database) : AnalyzerRunRepository
 
         packages.forEach {
             val pkgDao = createPackage(analyzerRun, it, it.identifier in excludedPackageIds)
+
+            curatedPackagesById[it.identifier]?.also { curatedPkg ->
+                createResolvedPackage(jobDao.ortRun.id, pkgDao, it, curatedPkg)
+            }
 
             shortestDependencyPaths[it.identifier]?.forEach { shortestDependencyPath ->
                 projectsMap[shortestDependencyPath.projectIdentifier]?.also { projectDao ->
@@ -234,6 +251,22 @@ private fun createPackage(
     }
 
     return pkgDao
+}
+
+/**
+ * Store the resolved package of the ORT run with the given [ortRunId] for the package [pkg], which is stored as
+ * [pkgDao], and the package [curatedPkg] that has the curations applied.
+ */
+private fun createResolvedPackage(ortRunId: EntityID<Long>, pkgDao: PackageDao, pkg: Package, curatedPkg: Package) {
+    // Avoid looking up the curated package if no curation changed it, as this is the case for most packages.
+    val curatedPkgDao = if (curatedPkg == pkg) pkgDao else getOrCreatePackage(curatedPkg)
+
+    ResolvedPackagesTable.insert {
+        it[this.ortRunId] = ortRunId
+        it[identifierId] = pkgDao.identifier.id
+        it[packageId] = pkgDao.id
+        it[curatedPackageId] = curatedPkgDao.id
+    }
 }
 
 /** Return the [PackageDao] for the given [pkg], inserting it if no package with the same metadata exists yet. */

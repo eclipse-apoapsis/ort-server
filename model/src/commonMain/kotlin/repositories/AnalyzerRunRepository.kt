@@ -33,7 +33,10 @@ import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 
 /** A repository of [analyzer runs][AnalyzerRun]. */
 interface AnalyzerRunRepository {
-    /** Create an analyzer run. */
+    /**
+     * Create an analyzer run. If [curatedPackages] are given, they are stored as the resolved packages of the ORT run,
+     * linking each of the [packages] to the package with the same identifier that has the curations applied.
+     */
     @Suppress("LongParameterList")
     suspend fun create(
         analyzerJobId: Long,
@@ -47,7 +50,8 @@ interface AnalyzerRunRepository {
         dependencyGraphs: Map<String, DependencyGraph>,
         shortestDependencyPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap(),
         excludedPackageIds: Set<Identifier> = emptySet(),
-        excludedProjectIds: Set<Identifier> = emptySet()
+        excludedProjectIds: Set<Identifier> = emptySet(),
+        curatedPackages: Set<Package> = emptySet()
     ): AnalyzerRun
 
     /** Get an analyzer run by [id]. Returns null if the analyzer run is not found. */
