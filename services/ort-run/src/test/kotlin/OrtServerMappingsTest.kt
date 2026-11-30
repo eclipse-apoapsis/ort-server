@@ -415,6 +415,7 @@ class OrtServerMappingsTest : WordSpec({
                         hashValue = "0123456789abcdef0123456789abcdef01234567",
                         hashAlgorithm = "SHA-1"
                     ),
+                    publishedAt = Instant.parse("2024-05-06T00:00:00Z"),
                     vcs = VcsInfoCurationData(
                         type = RepositoryType.GIT,
                         url = OrtTestData.PKG_CURATED_REPOSITORY_URL,
@@ -428,8 +429,7 @@ class OrtServerMappingsTest : WordSpec({
                         "LicenseRef-toBeMapped2" to "LicenseRef-mapped2"
                     ),
                     sourceCodeOrigins = listOf(SourceCodeOrigin.VCS),
-                    labels = mapOf("key1" to "val1"),
-                    publishedAt = Instant.parse("2024-05-06T00:00:00Z")
+                    labels = mapOf("key1" to "val1")
                 )
             )
 
@@ -733,7 +733,7 @@ private fun createPackage(publishedAt: Instant?) = Package(
     homepageUrl = "https://example.org/package",
     binaryArtifact = RemoteArtifact("", "", ""),
     sourceArtifact = RemoteArtifact("", "", ""),
+    publishedAt = publishedAt,
     vcs = VcsInfo(RepositoryType.UNKNOWN, "", "", ""),
-    vcsProcessed = VcsInfo(RepositoryType.UNKNOWN, "", "", ""),
-    publishedAt = publishedAt
+    vcsProcessed = VcsInfo(RepositoryType.UNKNOWN, "", "", "")
 )

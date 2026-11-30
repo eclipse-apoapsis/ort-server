@@ -462,13 +462,13 @@ fun Package.mapToOrt() =
         homepageUrl = homepageUrl,
         binaryArtifact = binaryArtifact.mapToOrt(),
         sourceArtifact = sourceArtifact.mapToOrt(),
+        publishedAt = publishedAt?.toJavaInstant(),
         vcs = vcs.mapToOrt(),
         vcsProcessed = vcsProcessed.mapToOrt(),
         isMetadataOnly = isMetadataOnly,
         isModified = isModified,
         sourceCodeOrigins = sourceCodeOrigins?.map { it.mapToOrt() },
-        labels = labels,
-        publishedAt = publishedAt?.toJavaInstant()
+        labels = labels
     )
 
 fun PackageConfiguration.mapToOrt() =
@@ -492,13 +492,13 @@ fun PackageCurationData.mapToOrt() = OrtPackageCurationData(
     homepageUrl = homepageUrl,
     binaryArtifact = binaryArtifact?.mapToOrt(),
     sourceArtifact = sourceArtifact?.mapToOrt(),
+    publishedAt = publishedAt?.toJavaInstant(),
     vcs = vcs?.mapToOrt(),
     isMetadataOnly = isMetadataOnly,
     isModified = isModified,
     declaredLicenseMapping = declaredLicenseMapping.mapValues { it.value.toSpdx() },
     sourceCodeOrigins = sourceCodeOrigins?.map { it.mapToOrt() },
-    labels = labels.entries.associate { (key, value) -> key to value },
-    publishedAt = publishedAt?.toJavaInstant()
+    labels = labels.entries.associate { (key, value) -> key to value }
 )
 
 fun PackageCurationProviderConfig.mapToOrt() = OrtResolvedPackageCurations.Provider(id = name)

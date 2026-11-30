@@ -144,11 +144,11 @@ class GetPackagesForAnalyzerRunQuery(
                 homepageUrl = resultRow[PackagesTable.homepageUrl],
                 binaryArtifact = binaryArtifact,
                 sourceArtifact = sourceArtifact,
+                publishedAt = resultRow[PackagesTable.publishedAt],
                 vcs = vcs,
                 vcsProcessed = vcsProcessed,
                 isMetadataOnly = resultRow[PackagesTable.isMetadataOnly],
-                isModified = resultRow[PackagesTable.isModified],
-                publishedAt = resultRow[PackagesTable.publishedAt]
+                isModified = resultRow[PackagesTable.isModified]
             )
         }
     }

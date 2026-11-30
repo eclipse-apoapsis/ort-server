@@ -48,11 +48,11 @@ object PackageCurationDataTable : LongIdTable("package_curation_data") {
     val concludedLicense = text("concluded_license").nullable()
     val description = text("description").nullable()
     val homepageUrl = text("homepage_url").nullable()
+    val publishedAt = timestamp("published_at").nullable()
     val isMetadataOnly = bool("is_metadata_only").nullable()
     val isModified = bool("is_modified").nullable()
     val hasAuthors = bool("has_authors")
     val sourceCodeOrigins = text("source_code_origins").nullable()
-    val publishedAt = timestamp("published_at").nullable()
 }
 
 class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
@@ -66,9 +66,9 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
                             (this.concludedLicense eq data.concludedLicense) and
                             (this.description eq data.description) and
                             (this.homepageUrl eq data.homepageUrl) and
+                            (this.publishedAt eq data.publishedAt?.toDatabasePrecision()) and
                             (this.isMetadataOnly eq data.isMetadataOnly) and
-                            (this.isModified eq data.isModified) and
-                            (this.publishedAt eq data.publishedAt?.toDatabasePrecision())
+                            (this.isModified eq data.isModified)
                 }
             }.firstOrNull {
                 it.binaryArtifact?.mapToModel() == data.binaryArtifact &&
@@ -93,6 +93,7 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
                 this.concludedLicense = data.concludedLicense
                 this.description = data.description
                 this.homepageUrl = data.homepageUrl
+                this.publishedAt = data.publishedAt
                 this.isMetadataOnly = data.isMetadataOnly
                 this.isModified = data.isModified
                 this.binaryArtifact = data.binaryArtifact?.let { RemoteArtifactDao.getOrPut(it) }
@@ -104,7 +105,6 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
                     DeclaredLicenseMappingDao.getOrPut(it.key, it.value)
                 }
                 this.sourceCodeOrigins = data.sourceCodeOrigins?.joinToString(",") { it.name }
-                this.publishedAt = data.publishedAt
             }.also {
                 data.labels.forEach { (key, value) ->
                     PackageCurationDataLabelDao.new {
@@ -127,6 +127,7 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
     var concludedLicense by PackageCurationDataTable.concludedLicense
     var description by PackageCurationDataTable.description
     var homepageUrl by PackageCurationDataTable.homepageUrl
+    var publishedAt by PackageCurationDataTable.publishedAt.transformToDatabasePrecision()
     var isMetadataOnly by PackageCurationDataTable.isMetadataOnly
     var isModified by PackageCurationDataTable.isModified
 
@@ -134,7 +135,6 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
     var hasAuthors by PackageCurationDataTable.hasAuthors
     var declaredLicenseMappings by DeclaredLicenseMappingDao via PackageCurationDataDeclaredLicenseMappingsTable
     var sourceCodeOrigins by PackageCurationDataTable.sourceCodeOrigins
-    var publishedAt by PackageCurationDataTable.publishedAt.transformToDatabasePrecision()
     val labels by PackageCurationDataLabelDao referrersOn PackageCurationDataLabelsTable.packageCurationDataId
 
     fun mapToModel() = PackageCurationData(
@@ -147,6 +147,7 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
         homepageUrl = homepageUrl,
         binaryArtifact = binaryArtifact?.mapToModel(),
         sourceArtifact = sourceArtifact?.mapToModel(),
+        publishedAt = publishedAt,
         vcs = vcsInfoCurationData?.mapToModel(),
         isMetadataOnly = isMetadataOnly,
         isModified = isModified,
@@ -155,7 +156,6 @@ class PackageCurationDataDao(id: EntityID<Long>) : LongEntity(id) {
             ?.split(',')
             ?.filterNot { it.isEmpty() }
             ?.map { SourceCodeOrigin.valueOf(it) },
-        labels = labels.associate { it.key to it.value },
-        publishedAt = publishedAt
+        labels = labels.associate { it.key to it.value }
     )
 }
