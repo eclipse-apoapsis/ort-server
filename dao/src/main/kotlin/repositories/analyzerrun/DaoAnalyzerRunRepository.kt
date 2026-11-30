@@ -225,22 +225,7 @@ private fun createPackage(
     pkg: Package,
     isExcluded: Boolean
 ): PackageDao {
-    val identifier = IdentifierDao.getOrPut(pkg.identifier)
-
-    val vcs = VcsInfoDao.getOrPut(pkg.vcs)
-    val vcsProcessed = VcsInfoDao.getOrPut(pkg.vcsProcessed)
-
-    val binaryArtifact = RemoteArtifactDao.getOrPut(pkg.binaryArtifact)
-    val sourceArtifact = RemoteArtifactDao.getOrPut(pkg.sourceArtifact)
-
-    val pkgDao = PackageDao.findByPackage(pkg) ?: insertPackage(
-        identifier,
-        vcs,
-        vcsProcessed,
-        binaryArtifact,
-        sourceArtifact,
-        pkg
-    )
+    val pkgDao = getOrCreatePackage(pkg)
 
     PackagesAnalyzerRunsTable.insert {
         it[analyzerRunId] = analyzerRun.id
@@ -249,6 +234,26 @@ private fun createPackage(
     }
 
     return pkgDao
+}
+
+/** Return the [PackageDao] for the given [pkg], inserting it if no package with the same metadata exists yet. */
+private fun getOrCreatePackage(pkg: Package): PackageDao {
+    val identifier = IdentifierDao.getOrPut(pkg.identifier)
+
+    val vcs = VcsInfoDao.getOrPut(pkg.vcs)
+    val vcsProcessed = VcsInfoDao.getOrPut(pkg.vcsProcessed)
+
+    val binaryArtifact = RemoteArtifactDao.getOrPut(pkg.binaryArtifact)
+    val sourceArtifact = RemoteArtifactDao.getOrPut(pkg.sourceArtifact)
+
+    return PackageDao.findByPackage(pkg) ?: insertPackage(
+        identifier,
+        vcs,
+        vcsProcessed,
+        binaryArtifact,
+        sourceArtifact,
+        pkg
+    )
 }
 
 /** Create a new [PackageDao] entity in the database with the given values. */
