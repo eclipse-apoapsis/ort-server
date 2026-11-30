@@ -21,6 +21,8 @@ package org.eclipse.apoapsis.ortserver.storage.s3
 
 import aws.sdk.kotlin.runtime.auth.credentials.StaticCredentialsProvider
 import aws.sdk.kotlin.services.s3.S3Client
+import aws.sdk.kotlin.services.s3.model.BucketLocationConstraint
+import aws.sdk.kotlin.services.s3.model.CreateBucketConfiguration
 import aws.sdk.kotlin.services.s3.model.CreateBucketRequest
 import aws.sdk.kotlin.services.s3.model.DeleteBucketRequest
 import aws.sdk.kotlin.services.s3.model.DeleteObjectRequest
@@ -75,12 +77,19 @@ class S3StorageTest : WordSpec({
             }
             endpointUrl = Url.parse(floci.endpoint.toString())
             forcePathStyle = true
-            region = floci.region
+            region = S3_REGION
         }
     }
 
     beforeEach {
-        s3Client.createBucket(CreateBucketRequest { bucket = TEST_BUCKET_NAME })
+        s3Client.createBucket(
+            CreateBucketRequest {
+                bucket = TEST_BUCKET_NAME
+                createBucketConfiguration = CreateBucketConfiguration {
+                    locationConstraint = BucketLocationConstraint.fromValue(S3_REGION)
+                }
+            }
+        )
     }
 
     afterEach {
