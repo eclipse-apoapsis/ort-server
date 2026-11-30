@@ -25,6 +25,7 @@ import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.dao.mapAndDeduplicate
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobDao
+import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageLabelsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.DeclaredLicenseDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.EnvironmentDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifierDao
@@ -289,6 +290,14 @@ private fun insertPackage(
         PackagesDeclaredLicensesTable.insert {
             it[declaredLicenseId] = declaredLicenseDao.id
             it[packageId] = pkgDao.id
+        }
+    }
+
+    pkg.labels.forEach { (key, value) ->
+        PackageLabelsTable.insert {
+            it[packageId] = pkgDao.id
+            it[this.key] = key
+            it[this.value] = value
         }
     }
 

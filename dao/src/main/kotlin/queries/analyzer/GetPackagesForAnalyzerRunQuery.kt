@@ -32,6 +32,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProcessedDecl
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProcessedDeclaredLicensesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProcessedDeclaredLicensesUnmappedDeclaredLicensesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.UnmappedDeclaredLicensesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageLabelsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.DeclaredLicensesTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.RemoteArtifactsTable
@@ -90,6 +91,7 @@ class GetPackagesForAnalyzerRunQuery(
         val authorsByPackageId = getAuthors(packageIds)
         val declaredLicensesByPackageId = getDeclaredLicenses(packageIds)
         val processedDeclaredLicenseByPackageId = getProcessedDeclaredLicenses(packageIds)
+        val labelsByPackageId = getLabels(packageIds)
 
         return resultRows.mapTo(mutableSetOf()) { resultRow ->
             val pkgId = resultRow[PackagesTable.id].value
@@ -149,10 +151,21 @@ class GetPackagesForAnalyzerRunQuery(
                 vcsProcessed = vcsProcessed,
                 isMetadataOnly = resultRow[PackagesTable.isMetadataOnly],
                 isModified = resultRow[PackagesTable.isModified],
-                sourceCodeOrigins = resultRow[PackagesTable.sourceCodeOrigins]
+                sourceCodeOrigins = resultRow[PackagesTable.sourceCodeOrigins],
+                labels = labelsByPackageId[pkgId].orEmpty()
             )
         }
     }
+
+    /** Get the labels for the provided [packageIds]. */
+    private fun getLabels(packageIds: Set<Long>): Map<Long, Map<String, String>> =
+        PackageLabelsTable
+            .select(PackageLabelsTable.packageId, PackageLabelsTable.key, PackageLabelsTable.value)
+            .where { PackageLabelsTable.packageId inList packageIds }
+            .groupBy({ it[PackageLabelsTable.packageId].value }) {
+                it[PackageLabelsTable.key] to it[PackageLabelsTable.value]
+            }
+            .mapValues { it.value.toMap() }
 
     /** Get the authors for the provided [packageIds]. */
     private fun getAuthors(packageIds: Set<Long>): Map<Long, Set<String>> =
