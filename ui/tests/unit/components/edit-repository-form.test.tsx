@@ -23,7 +23,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { HelpPanel } from '@/components/help/help-panel';
 import { EditRepositoryForm } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/settings/-components/edit-repository-form';
+import { renderInteractiveWithRouter } from '../fixtures/render-interactive';
 
 describe('EditRepositoryForm', () => {
   // The form reads `formState.isValid` during render, on the compiled form.
@@ -59,5 +61,42 @@ describe('EditRepositoryForm', () => {
     await user.clear(urlInput);
     await user.type(urlInput, 'https://example.com/updated-repository.git');
     expect(submitButton).toBeEnabled();
+  });
+
+  it('opens the same help for the URL as the create form', async () => {
+    const { user } = renderInteractiveWithRouter(
+      <>
+        <EditRepositoryForm
+          defaultValues={{
+            description: '',
+            name: '',
+            type: 'GIT',
+            url: 'https://example.com/repository.git',
+          }}
+          isPending={false}
+          onCancel={vi.fn()}
+          onSubmit={vi.fn()}
+        />
+        <HelpPanel />
+      </>,
+      {
+        path: '/organizations/1/products/2/repositories/3/settings',
+        routes: [
+          {
+            path: '/organizations/$orgId/products/$productId/repositories/$repoId/settings',
+          },
+        ],
+        withQueryClient: true,
+      }
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Help: URL' }));
+
+    await screen.findByRole('dialog', { name: 'Repositories' });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'URL' }).closest('section')
+      ).toHaveAttribute('data-highlighted-section')
+    );
   });
 });

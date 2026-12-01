@@ -23,6 +23,7 @@ import { useForm } from 'react-hook-form';
 
 import { zRepositoryType } from '@/api/zod.gen';
 import { OptionalInput } from '@/components/form/optional-input.tsx';
+import { HelpButton } from '@/components/help/help-button';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -72,7 +73,10 @@ export const EditRepositoryForm = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Edit Repository</CardTitle>
+        <div className='flex items-center gap-1'>
+          <CardTitle>Edit Repository</CardTitle>
+          <HelpButton topic='repositories' />
+        </div>
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
@@ -83,7 +87,10 @@ export const EditRepositoryForm = ({
                 name='url'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>URL</FormLabel>
+                    <div className='flex items-center gap-1'>
+                      <FormLabel>URL</FormLabel>
+                      <HelpButton topic='repositories#url' />
+                    </div>
                     <FormControl autoFocus>
                       <Input {...field} />
                     </FormControl>
@@ -96,7 +103,10 @@ export const EditRepositoryForm = ({
                 name='type'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Type</FormLabel>
+                    <div className='flex items-center gap-1'>
+                      <FormLabel>Type</FormLabel>
+                      <HelpButton topic='repositories#type' />
+                    </div>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}

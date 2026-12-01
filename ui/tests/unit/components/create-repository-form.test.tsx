@@ -19,11 +19,13 @@
 
 // @vitest-environment jsdom
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { HelpPanel } from '@/components/help/help-panel';
 import { CreateRepositoryForm } from '@/routes/organizations/$orgId/products/$productId/create-repository';
+import { renderInteractiveWithRouter } from '../fixtures/render-interactive';
 
 const repositoryUrl = 'https://example.com/repository.git';
 const passwordLabel = 'Password or Personal Access Token (PAT)';
@@ -132,5 +134,40 @@ describe('CreateRepositoryForm', () => {
       url: repositoryUrl,
       username: 'jdoe',
     });
+  });
+
+  it('opens the help for the username and follows its link to the secrets', async () => {
+    const { user } = renderInteractiveWithRouter(
+      <>
+        <CreateRepositoryForm isPending={false} onSubmit={vi.fn()} />
+        <HelpPanel />
+      </>,
+      {
+        path: '/organizations/1/products/2/create-repository',
+        routes: [
+          {
+            path: '/organizations/$orgId/products/$productId/create-repository',
+          },
+        ],
+        withQueryClient: true,
+      }
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Help: Username' })
+    );
+
+    const panel = await screen.findByRole('dialog', { name: 'Repositories' });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Username' }).closest('section')
+      ).toHaveAttribute('data-highlighted-section')
+    );
+
+    await user.click(within(panel).getByRole('button', { name: 'secrets' }));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Secrets' })
+    ).toBeInTheDocument();
   });
 });
