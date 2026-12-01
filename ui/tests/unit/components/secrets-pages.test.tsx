@@ -25,10 +25,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Secret } from '@/api';
 import { HelpPanel } from '@/components/help/help-panel';
 import { Route as RepositoryRoute } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/secrets';
+import { Route as RepositoryEditRoute } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/secrets/$secretName/edit';
 import { Route as RepositoryCreateRoute } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/secrets/create-secret';
 import { Route as ProductRoute } from '@/routes/organizations/$orgId/products/$productId/secrets';
+import { Route as ProductEditRoute } from '@/routes/organizations/$orgId/products/$productId/secrets/$secretName/edit';
 import { Route as ProductCreateRoute } from '@/routes/organizations/$orgId/products/$productId/secrets/create-secret';
 import { Route as OrganizationRoute } from '@/routes/organizations/$orgId/secrets';
+import { Route as OrganizationEditRoute } from '@/routes/organizations/$orgId/secrets/$secretName/edit';
 import { Route as OrganizationCreateRoute } from '@/routes/organizations/$orgId/secrets/create-secret';
 import { renderInteractiveWithRouter } from '../fixtures/render-interactive';
 import { hierarchyLevels, pageOf } from '../fixtures/table';
@@ -40,6 +43,9 @@ const mocks = vi.hoisted(() => ({
   getOrganizationSecrets: vi.fn(),
   getProductSecrets: vi.fn(),
   getRepositorySecrets: vi.fn(),
+  getOrganizationSecret: vi.fn(),
+  getProductSecret: vi.fn(),
+  getRepositorySecret: vi.fn(),
   deleteOrganizationSecret: vi.fn(),
   deleteProductSecret: vi.fn(),
   deleteRepositorySecret: vi.fn(),
@@ -72,6 +78,15 @@ const createRoutes = [
 ];
 const createLevels = hierarchyLevels('secrets/create-secret').map(
   (level, index) => ({ ...level, route: createRoutes[index]! })
+);
+
+const editRoutes = [
+  { route: OrganizationEditRoute, secret: mocks.getOrganizationSecret },
+  { route: ProductEditRoute, secret: mocks.getProductSecret },
+  { route: RepositoryEditRoute, secret: mocks.getRepositorySecret },
+];
+const editLevels = hierarchyLevels('secrets/$secretName/edit').map(
+  (level, index) => ({ ...level, ...editRoutes[index]! })
 );
 
 const createSecrets = (prefix: string, count: number): Secret[] =>
@@ -451,6 +466,34 @@ describe('secrets pages', () => {
           screen
             .getByRole('heading', { name: 'Username Secret' })
             .closest('section')
+        ).toHaveAttribute('data-highlighted-section')
+      );
+    }
+  );
+
+  it.each(editLevels)(
+    'opens the same help for a field of the $level edit form as the create form',
+    async (level) => {
+      level.secret.mockResolvedValue({
+        data: { name: 'token', description: 'A token' },
+      });
+      const EditComponent = level.route.options.component!;
+      const { user } = renderInteractiveWithRouter(
+        <>
+          <EditComponent />
+          <HelpPanel />
+        </>,
+        { path: level.path, routes: level.routes, withQueryClient: true }
+      );
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Help: Value' })
+      );
+
+      await screen.findByRole('dialog', { name: 'Secrets' });
+      await waitFor(() =>
+        expect(
+          screen.getByRole('heading', { name: 'Value' }).closest('section')
         ).toHaveAttribute('data-highlighted-section')
       );
     }
