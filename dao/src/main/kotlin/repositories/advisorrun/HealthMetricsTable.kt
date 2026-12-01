@@ -25,10 +25,12 @@ import org.eclipse.apoapsis.ortserver.model.runs.advisor.Criticality
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.HealthMetric
 
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 
@@ -75,6 +77,21 @@ object HealthMetricsTable : LongIdTable("health_metrics") {
      * included.
      */
     fun getByAdvisorRunId(advisorRunId: Long): Map<Long, List<HealthMetric>> =
+        getByAdvisorResults { AdvisorRunsIdentifiersTable.advisorRunId eq advisorRunId }
+
+    /**
+     * Return the metrics of the advisor results with the given [advisorResultIds], grouped by the ID of the advisor
+     * result. Each list keeps the order in which the advisor reported the metrics. Overall scores are not included.
+     */
+    fun getByAdvisorResultIds(advisorResultIds: Collection<Long>): Map<Long, List<HealthMetric>> =
+        if (advisorResultIds.isEmpty()) {
+            emptyMap()
+        } else {
+            getByAdvisorResults { advisorResultId inList advisorResultIds }
+        }
+
+    /** Return the metrics of the advisor results that match the given [condition], grouped by advisor result ID. */
+    private fun getByAdvisorResults(condition: () -> Op<Boolean>): Map<Long, List<HealthMetric>> =
         join(HealthMetricDefinitionsTable, JoinType.INNER, healthMetricDefinitionId, HealthMetricDefinitionsTable.id)
             .join(AdvisorResultsTable, JoinType.INNER, advisorResultId, AdvisorResultsTable.id)
             .join(
@@ -84,7 +101,7 @@ object HealthMetricsTable : LongIdTable("health_metrics") {
                 AdvisorRunsIdentifiersTable.id
             )
             .select(columns + HealthMetricDefinitionsTable.columns)
-            .where { AdvisorRunsIdentifiersTable.advisorRunId eq advisorRunId }
+            .where(condition)
             .orderBy(id)
             .map { row -> checkNotNull(row[advisorResultId]).value to row.toHealthMetric() }
             .groupBy({ it.first }, { it.second })
