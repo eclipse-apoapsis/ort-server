@@ -23,9 +23,11 @@ import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.HealthSummary
 
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.select
@@ -55,6 +57,21 @@ object HealthSummariesTable : LongIdTable("health_summaries") {
      * overall scores, by the ID of the advisor result.
      */
     fun getByAdvisorRunId(advisorRunId: Long): Map<Long, HealthSummary> =
+        getByAdvisorResults { AdvisorRunsIdentifiersTable.advisorRunId eq advisorRunId }
+
+    /**
+     * Return the summaries of the advisor results with the given [advisorResultIds], together with their overall
+     * scores, by the ID of the advisor result.
+     */
+    fun getByAdvisorResultIds(advisorResultIds: Collection<Long>): Map<Long, HealthSummary> =
+        if (advisorResultIds.isEmpty()) {
+            emptyMap()
+        } else {
+            getByAdvisorResults { advisorResultId inList advisorResultIds }
+        }
+
+    /** Return the summaries of the advisor results that match the given [condition], by advisor result ID. */
+    private fun getByAdvisorResults(condition: () -> Op<Boolean>): Map<Long, HealthSummary> =
         join(AdvisorResultsTable, JoinType.INNER, advisorResultId, AdvisorResultsTable.id)
             .join(
                 AdvisorRunsIdentifiersTable,
@@ -71,7 +88,7 @@ object HealthSummariesTable : LongIdTable("health_summaries") {
                 HealthMetricDefinitionsTable.id
             )
             .select(columns + HealthMetricsTable.columns + HealthMetricDefinitionsTable.columns)
-            .where { AdvisorRunsIdentifiersTable.advisorRunId eq advisorRunId }
+            .where(condition)
             .associate { row ->
                 row[advisorResultId].value to HealthSummary(
                     overallScore = row.getOrNull(HealthMetricsTable.id)?.let { row.toHealthMetric() },
