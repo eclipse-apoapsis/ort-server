@@ -63,7 +63,7 @@ ARG PROVENANT_VERSION=1.0.18
 # renovate: datasource=ruby-version depName=ruby
 ARG RUBY_VERSION=4.0.10
 # renovate: datasource=pypi depName=scancode-toolkit
-ARG SCANCODE_VERSION=32.5.0
+ARG SCANCODE_VERSION=33.0.0
 
 # Use rbenv to install Licensee.
 ENV RBENV_ROOT=/opt/rbenv
