@@ -29,6 +29,15 @@ export const helpIndex = {
       'credentials-types': 'Add Credentials To Files',
     },
   },
+  repositories: {
+    title: 'Repositories',
+    sections: {
+      url: 'URL',
+      type: 'Type',
+      username: 'Username',
+      password: 'Password or Personal Access Token (PAT)',
+    },
+  },
   runs: {
     title: 'Runs',
     sections: {

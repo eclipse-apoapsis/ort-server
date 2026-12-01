@@ -28,6 +28,7 @@ import { zRepositoryType } from '@/api/zod.gen';
 import { withProductPermission } from '@/components/authorization';
 import { OptionalInput } from '@/components/form/optional-input.tsx';
 import { PasswordInput } from '@/components/form/password-input';
+import { HelpButton } from '@/components/help/help-button';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -87,7 +88,10 @@ export const CreateRepositoryForm = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Add Repository</CardTitle>
+        <div className='flex items-center gap-1'>
+          <CardTitle>Add Repository</CardTitle>
+          <HelpButton topic='repositories' />
+        </div>
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
@@ -98,7 +102,10 @@ export const CreateRepositoryForm = ({
                 name='url'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>URL</FormLabel>
+                    <div className='flex items-center gap-1'>
+                      <FormLabel>URL</FormLabel>
+                      <HelpButton topic='repositories#url' />
+                    </div>
                     <FormControl autoFocus>
                       <Input {...field} />
                     </FormControl>
@@ -111,7 +118,10 @@ export const CreateRepositoryForm = ({
                 name='type'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Type</FormLabel>
+                    <div className='flex items-center gap-1'>
+                      <FormLabel>Type</FormLabel>
+                      <HelpButton topic='repositories#type' />
+                    </div>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
@@ -166,7 +176,10 @@ export const CreateRepositoryForm = ({
                 name='username'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Username</FormLabel>
+                    <div className='flex items-center gap-1'>
+                      <FormLabel>Username</FormLabel>
+                      <HelpButton topic='repositories#username' />
+                    </div>
                     <FormControl>
                       <OptionalInput
                         placeholder='(optional, only needed for private repositories)'
@@ -186,9 +199,12 @@ export const CreateRepositoryForm = ({
                 name='password'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      Password or Personal Access Token (PAT)
-                    </FormLabel>
+                    <div className='flex items-center gap-1'>
+                      <FormLabel>
+                        Password or Personal Access Token (PAT)
+                      </FormLabel>
+                      <HelpButton topic='repositories#password' />
+                    </div>
                     <FormControl>
                       <PasswordInput
                         {...field}
