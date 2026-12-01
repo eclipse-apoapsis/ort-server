@@ -29,6 +29,7 @@ import type {
   RepositoryPermission,
   UserInfo,
 } from '@/api';
+import { HelpPanel } from '@/components/help/help-panel';
 import type { UserWithRole } from '@/helpers/role-helpers';
 import { RepositoryUsersTable } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/users/-components/repository-users-table';
 import { Route as RepositoryUsersRoute } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/users/index';
@@ -290,7 +291,15 @@ describe('users tables', () => {
 });
 
 // The users page of each level, which has the form for adding a user above the table. The page
-// is rendered as the index route under the users route, whose parameters the table reads.
+// is rendered as the index route under the users route, whose parameters the table reads. The
+// help panel is rendered next to it, as it is in the application.
+const OutletWithHelp = () => (
+  <>
+    <Outlet />
+    <HelpPanel />
+  </>
+);
+
 const pages = [
   {
     ...levels[0]!,
@@ -299,7 +308,7 @@ const pages = [
     routes: [
       {
         path: '/organizations/$orgId/users',
-        component: Outlet,
+        component: OutletWithHelp,
         children: [
           { path: '/', component: OrganizationUsersRoute.options.component },
         ],
@@ -316,7 +325,7 @@ const pages = [
     routes: [
       {
         path: '/organizations/$orgId/products/$productId/users',
-        component: Outlet,
+        component: OutletWithHelp,
         children: [
           { path: '/', component: ProductUsersRoute.options.component },
         ],
@@ -333,7 +342,7 @@ const pages = [
     routes: [
       {
         path: '/organizations/$orgId/products/$productId/repositories/$repoId',
-        component: Outlet,
+        component: OutletWithHelp,
         children: [
           {
             id: '_repo-layout',
@@ -457,6 +466,27 @@ describe('users pages', () => {
             body: { username: 'newcomer' },
           })
         )
+      );
+    }
+  );
+
+  it.each(pages)(
+    'opens the help for the role on the $level level',
+    async (page) => {
+      mocks.getUserInfo.mockResolvedValue(
+        userInfo(page.permissionsOf(['READ', 'MANAGE_ROLES']))
+      );
+      const { user } = renderPage(page);
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Help: Role' })
+      );
+
+      await screen.findByRole('dialog', { name: 'Users' });
+      await waitFor(() =>
+        expect(
+          screen.getByRole('heading', { name: 'Role' }).closest('section')
+        ).toHaveAttribute('data-highlighted-section')
       );
     }
   );
