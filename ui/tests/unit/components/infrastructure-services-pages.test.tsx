@@ -49,6 +49,7 @@ const mocks = vi.hoisted(() => ({
   deleteOrganizationInfrastructureService: vi.fn(),
   deleteProductInfrastructureService: vi.fn(),
   deleteRepositoryInfrastructureService: vi.fn(),
+  postOrganizationInfrastructureService: vi.fn(),
 }));
 
 const permissions = vi.hoisted(() => ({
@@ -322,6 +323,39 @@ describe('infrastructure services pages', () => {
       );
     }
   );
+
+  it('creates a service whose credentials runs do not use for authentication', async () => {
+    mocks.postOrganizationInfrastructureService.mockResolvedValue({
+      data: services[0],
+    });
+    const level = createLevels[0]!;
+    const CreateComponent = level.route.options.component!;
+    const { user } = renderInteractiveWithRouter(<CreateComponent />, {
+      path: level.path,
+      routes: level.routes,
+      withQueryClient: true,
+    });
+
+    await user.type(await screen.findByLabelText('Name'), 'central');
+    await user.type(
+      screen.getByLabelText('URL Prefix'),
+      'https://repo.example.com/public'
+    );
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Do not use for authentication' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    await waitFor(() =>
+      expect(mocks.postOrganizationInfrastructureService).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({
+            credentialsTypes: ['NETRC_FILE', 'NO_AUTHENTICATION'],
+          }),
+        })
+      )
+    );
+  });
 
   it.each(editLevels)(
     'opens the same help for a field of the $level edit form as the create form',

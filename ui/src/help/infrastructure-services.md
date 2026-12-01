@@ -44,14 +44,19 @@ the [name of an existing secret](secrets.md#name), not the password itself.
 
 ## Add Credentials To Files {#credentials-types}
 
-Runs always use the credentials of the service when accessing its URL directly. However, some
-tools used during a run can only read credentials from their own configuration files. Select the
-files that the credentials should be added to:
+Runs use the credentials of the service when accessing its URL directly. However, some tools used
+during a run can only read credentials from their own configuration files. Select the files that
+the credentials should be added to:
 
 - **Git Credentials File**: Used by Git. Select this option for services that are Git
   repositories.
 - **Netrc File**: Used by many other command line tools. This option is rarely needed, for example
   for Git repositories that use Git LFS.
+
+Select **Do not use for authentication** if runs should not use the credentials of the service
+when accessing its URL directly. Runs then ignore the service when choosing the credentials for a
+URL and use another service that matches the URL instead, if there is one. Runs still add the
+credentials to the files that you select above.
 
 Artifact repositories, such as Maven or npm registries, usually require neither file.
 
