@@ -34,6 +34,7 @@ import {
   putOrganizationRoleToUserMutation,
 } from '@/api/@tanstack/react-query.gen';
 import { DisabledReasonTooltip } from '@/components/action-tooltip-trigger';
+import { HelpButton } from '@/components/help/help-button';
 import { RoleSelect } from '@/components/role-select';
 import { Button } from '@/components/ui/button';
 import {
@@ -130,7 +131,10 @@ const ManageUsers = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Manage Users</CardTitle>
+        <div className='flex items-center gap-1'>
+          <CardTitle>Manage Users</CardTitle>
+          <HelpButton topic='users' />
+        </div>
         <CardDescription>
           Assign or remove roles to users in the{' '}
           <span className='font-semibold'>{organization.name}</span>{' '}
@@ -146,7 +150,10 @@ const ManageUsers = () => {
                 name='username'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Username</FormLabel>
+                    <div className='flex items-center gap-1'>
+                      <FormLabel>Username</FormLabel>
+                      <HelpButton topic='users#username' />
+                    </div>
                     <DisabledReasonTooltip
                       disabled={!canManageRoles}
                       className='w-full'
@@ -167,7 +174,10 @@ const ManageUsers = () => {
                 name='role'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Role</FormLabel>
+                    <div className='flex items-center gap-1'>
+                      <FormLabel>Role</FormLabel>
+                      <HelpButton topic='users#role' />
+                    </div>
                     <DisabledReasonTooltip
                       disabled={!canManageRoles}
                       className='w-full'
