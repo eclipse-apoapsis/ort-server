@@ -30,6 +30,7 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { withRepositoryPermission } from '@/components/authorization';
 import { PasswordInput } from '@/components/form/password-input';
+import { HelpButton } from '@/components/help/help-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,6 +38,7 @@ import {
   CardContent,
   CardFooter,
   CardHeader,
+  CardTitle,
 } from '@/components/ui/card';
 import {
   Form,
@@ -116,7 +118,12 @@ const EditRepositorySecretPage = () => {
 
   return (
     <Card>
-      <CardHeader>Edit Repository Secret</CardHeader>
+      <CardHeader>
+        <div className='flex items-center gap-1'>
+          <CardTitle>Edit Repository Secret</CardTitle>
+          <HelpButton topic='secrets' />
+        </div>
+      </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
           <CardContent className='space-y-4'>
@@ -125,7 +132,10 @@ const EditRepositorySecretPage = () => {
               name='name'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <div className='flex items-center gap-1'>
+                    <FormLabel>Name</FormLabel>
+                    <HelpButton topic='secrets#name' />
+                  </div>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
@@ -142,7 +152,10 @@ const EditRepositorySecretPage = () => {
               name='value'
               render={({ field }) => (
                 <FormItem className='mt-0'>
-                  <FormLabel>Value</FormLabel>
+                  <div className='flex items-center gap-1'>
+                    <FormLabel>Value</FormLabel>
+                    <HelpButton topic='secrets#value' />
+                  </div>
                   <FormControl autoFocus>
                     <PasswordInput {...field} />
                   </FormControl>
