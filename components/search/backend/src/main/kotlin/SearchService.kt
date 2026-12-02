@@ -23,6 +23,7 @@ import org.eclipse.apoapsis.ortserver.components.authorization.rights.Repository
 import org.eclipse.apoapsis.ortserver.components.authorization.service.AuthorizationService
 import org.eclipse.apoapsis.ortserver.components.search.apimodel.RunWithPackage
 import org.eclipse.apoapsis.ortserver.components.search.apimodel.RunWithVulnerability
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.buildPurlByRunIdentifier
 import org.eclipse.apoapsis.ortserver.dao.repositories.advisorjob.AdvisorJobsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.advisorrun.AdvisorResultsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.advisorrun.AdvisorResultsVulnerabilitiesTable
@@ -37,11 +38,6 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.product.ProductsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repository.RepositoriesTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationsTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedConfigurationsTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationProvidersTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.apply
@@ -56,16 +52,17 @@ import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.util.HierarchyFilter
 import org.eclipse.apoapsis.ortserver.shared.apimodel.Identifier
 
-import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Join
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.innerJoin
-import org.jetbrains.exposed.v1.core.isNotNull
-import org.jetbrains.exposed.v1.core.wrapAsExpression
+import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.select
 
@@ -195,34 +192,35 @@ private fun findByPurl(
     query: Join,
     hierarchyFilter: HierarchyFilter
 ): List<RunWithPackage> {
-    val effectivePurl = createEffectivePurlExpression()
-    val purlCondition = effectivePurl.applyIRegex(purl)
-
-    val whereClause = hierarchyFilter.apply(purlCondition) { level, ids ->
+    val hierarchyCondition = hierarchyFilter.apply { level, ids ->
         generateHierarchyCondition(level, ids, hierarchyFilter)
     }
+    val (queryWithPurls, effectivePurl) = query.joinPurls(hierarchyCondition)
 
-    return query.select(OrtRunsTable.columns + IdentifiersTable.columns + effectivePurl).where(whereClause).map { row ->
-        val ortRun = OrtRunDao.wrapRow(row).mapToModel()
-        val packageId = Identifier(
-            type = row[IdentifiersTable.type],
-            namespace = row[IdentifiersTable.namespace],
-            name = row[IdentifiersTable.name],
-            version = row[IdentifiersTable.version]
-        )
+    return queryWithPurls
+        .select(OrtRunsTable.columns + IdentifiersTable.columns + effectivePurl)
+        .where(hierarchyCondition and effectivePurl.applyIRegex(purl))
+        .map { row ->
+            val ortRun = OrtRunDao.wrapRow(row).mapToModel()
+            val packageId = Identifier(
+                type = row[IdentifiersTable.type],
+                namespace = row[IdentifiersTable.namespace],
+                name = row[IdentifiersTable.name],
+                version = row[IdentifiersTable.version]
+            )
 
-        RunWithPackage(
-            organizationId = ortRun.organizationId,
-            productId = ortRun.productId,
-            repositoryId = ortRun.repositoryId,
-            ortRunId = ortRun.id,
-            ortRunIndex = ortRun.index,
-            revision = ortRun.revision,
-            createdAt = ortRun.createdAt,
-            packageId = packageId,
-            purl = row[effectivePurl]
-        )
-    }
+            RunWithPackage(
+                organizationId = ortRun.organizationId,
+                productId = ortRun.productId,
+                repositoryId = ortRun.repositoryId,
+                ortRunId = ortRun.id,
+                ortRunIndex = ortRun.index,
+                revision = ortRun.revision,
+                createdAt = ortRun.createdAt,
+                packageId = packageId,
+                purl = row[effectivePurl]
+            )
+        }
 }
 
 private fun createVulnerabilityBaseQuery() = OrtRunsTable
@@ -277,70 +275,62 @@ private fun findVulnerabilitiesWithIdentifier(
     }
 }
 
-/** Search for vulnerabilities and return effective PURLs with curation resolution. */
+/**
+ * Search for vulnerabilities and return effective PURLs with curation resolution. Vulnerabilities of identifiers
+ * without a PURL, like those of projects, are not returned.
+ */
 private fun findVulnerabilitiesWithPurl(
     externalId: String,
     query: Join,
     hierarchyFilter: HierarchyFilter
 ): List<RunWithVulnerability> {
-    // Join with PackagesTable to get the PURL
-    val queryWithPackages = query
-        .innerJoin(PackagesTable, { IdentifiersTable.id }, { identifierId })
-
-    val effectivePurl = createEffectivePurlExpression()
-    val vulnerabilityCondition = VulnerabilitiesTable.externalId.applyIRegex(externalId)
-
-    val whereClause = hierarchyFilter.apply(vulnerabilityCondition) { level, ids ->
+    val externalIdCondition = VulnerabilitiesTable.externalId.applyIRegex(externalId)
+    val vulnerabilityCondition = hierarchyFilter.apply(externalIdCondition) { level, ids ->
         generateHierarchyCondition(level, ids, hierarchyFilter)
     }
+    val (queryWithPurls, effectivePurl) = query.joinPurls(vulnerabilityCondition)
 
-    return queryWithPackages.select(
-        OrtRunsTable.columns + VulnerabilitiesTable.externalId + effectivePurl
-    ).where(whereClause).map { row ->
-        val ortRun = OrtRunDao.wrapRow(row).mapToModel()
-        RunWithVulnerability(
-            organizationId = ortRun.organizationId,
-            productId = ortRun.productId,
-            repositoryId = ortRun.repositoryId,
-            ortRunId = ortRun.id,
-            ortRunIndex = ortRun.index,
-            revision = ortRun.revision,
-            createdAt = ortRun.createdAt,
-            externalId = row[VulnerabilitiesTable.externalId],
-            packageId = null,
-            purl = row[effectivePurl]
-        )
-    }
+    return queryWithPurls
+        .select(OrtRunsTable.columns + VulnerabilitiesTable.externalId + effectivePurl)
+        .where(vulnerabilityCondition and (effectivePurl neq stringLiteral("")))
+        .map { row ->
+            val ortRun = OrtRunDao.wrapRow(row).mapToModel()
+            RunWithVulnerability(
+                organizationId = ortRun.organizationId,
+                productId = ortRun.productId,
+                repositoryId = ortRun.repositoryId,
+                ortRunId = ortRun.id,
+                ortRunIndex = ortRun.index,
+                revision = ortRun.revision,
+                createdAt = ortRun.createdAt,
+                externalId = row[VulnerabilitiesTable.externalId],
+                packageId = null,
+                purl = row[effectivePurl]
+            )
+        }
 }
 
 /**
- * Create an expression for the effective PURL that respects curations. Return `COALESCE(curated_purl, original_purl)`
- * where the curated PURL is looked up from the resolved configuration for the current ORT run.
+ * Join this query with the effective PURLs of the packages of the ORT runs it contains, using the shared PURL query
+ * builder. Only the (ORT run, identifier) pairs of rows matching the given [condition] are considered, so that the
+ * PURLs are not determined for ORT runs outside the scope of the search. Return the joined query together with the
+ * expression for the PURL.
  */
-private fun createEffectivePurlExpression(): CustomFunction<String> {
-    val curatedPurlSubquery = PackageCurationDataTable
-        .innerJoin(PackageCurationsTable)
-        .innerJoin(ResolvedPackageCurationsTable)
-        .innerJoin(ResolvedPackageCurationProvidersTable)
-        .innerJoin(ResolvedConfigurationsTable)
-        .select(PackageCurationDataTable.purl)
-        .where {
-            (ResolvedConfigurationsTable.ortRunId eq OrtRunsTable.id) and
-                    (PackageCurationsTable.identifierId eq IdentifiersTable.id) and
-                    (PackageCurationDataTable.purl.isNotNull())
-        }
-        .orderBy(ResolvedPackageCurationProvidersTable.rank)
-        .orderBy(ResolvedPackageCurationsTable.rank)
-        .limit(1)
+private fun Join.joinPurls(condition: Op<Boolean>): Pair<Join, Expression<String>> {
+    val riOrtRunId = OrtRunsTable.id.alias("ri_ort_run_id")
+    val riIdentifierId = IdentifiersTable.id.alias("ri_identifier_id")
+    val runIdPairs = select(riOrtRunId, riIdentifierId)
+        .where(condition)
+        .withDistinct()
+        .alias("run_identifier_pairs")
 
-    val curatedPurlExpression: Expression<String?> = wrapAsExpression(curatedPurlSubquery)
+    val purls = buildPurlByRunIdentifier(runIdPairs, runIdPairs[riOrtRunId], runIdPairs[riIdentifierId])
+    val join = join(purls.alias, JoinType.INNER) {
+        (OrtRunsTable.id eq purls.alias[purls.ortRunId]) and
+            (IdentifiersTable.id eq purls.alias[purls.identifierId])
+    }
 
-    return CustomFunction(
-        "COALESCE",
-        PackagesTable.purl.columnType,
-        curatedPurlExpression,
-        PackagesTable.purl
-    )
+    return join to purls.alias[purls.purl]
 }
 
 /** Generate a condition defined by a [HierarchyFilter] for the given [level] and [ids]. */
