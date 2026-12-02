@@ -32,6 +32,7 @@ dependencies {
     api(ktorLibs.server.auth)
     api(ktorLibs.server.auth.jwt)
     api(ktorLibs.server.core)
+    api(libs.aedile)
     api(libs.exposed.core)
     api(libs.exposed.jdbc)
     api(libs.ktor.openApi)
@@ -39,8 +40,6 @@ dependencies {
     implementation(projects.dao)
     implementation(projects.shared.coroutines)
     implementation(projects.shared.ktorUtils)
-
-    implementation(libs.aedile)
 
     routesApi(projects.api.v1.apiV1Model)
 
