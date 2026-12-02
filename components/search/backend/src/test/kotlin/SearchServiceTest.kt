@@ -301,6 +301,23 @@ class SearchServiceTest : WordSpec({
             result should beEmpty()
         }
 
+        "support PURL-based search for the PURL of a resolved package" {
+            val pkgId = Identifier("maven", "org.example", "library", "1.0.0")
+            val resolvedPurl = "pkg:maven/org.example/library-resolved@1.0.0"
+            val run = createRunWithResolvedPurl(fixtures, repositoryId, pkgId, resolvedPurl)
+
+            val result = searchService.findOrtRunsByPackage(identifier = null, purl = resolvedPurl, userId = userId)
+            val originalResult =
+                searchService.findOrtRunsByPackage(identifier = null, purl = pkgId.toPurl(), userId = userId)
+
+            result.shouldBeSingleton {
+                it.ortRunId shouldBe run.id
+                it.purl shouldBe resolvedPurl
+                it.packageId shouldBe pkgId.toApiIdentifier()
+            }
+            originalResult should beEmpty()
+        }
+
         "return purl and packageId fields for PURL search" {
             val pkgId = Identifier("maven", "org.example", "library", "1.0.0")
             createRunWithPackageForPurlSearch(fixtures = fixtures, repoId = repositoryId, pkgId = pkgId)
@@ -640,6 +657,24 @@ class SearchServiceTest : WordSpec({
             )
 
             result should containExactly(run)
+        }
+
+        "return the purl of the resolved package once per finding when returnPurl is true" {
+            val pkgId = Identifier("maven", "org.example", "resolved-purl-test", "1.0.0")
+            val vulnId = "CVE-2021-resolved-purl"
+            val resolvedPurl = "pkg:maven/org.example/resolved-lib@1.0.0"
+            val run = createRunWithResolvedPurl(fixtures, repositoryId, pkgId, resolvedPurl, vulnId)
+
+            val result = searchService.findOrtRunsByVulnerability(
+                externalId = vulnId,
+                returnPurl = true,
+                userId = userId
+            )
+
+            result.shouldBeSingleton {
+                it.ortRunId shouldBe run.id
+                it.purl shouldBe resolvedPurl
+            }
         }
 
         "support regex pattern matching for externalId" {

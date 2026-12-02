@@ -24,6 +24,7 @@ import kotlin.time.Clock
 import org.eclipse.apoapsis.ortserver.components.search.apimodel.RunWithPackage
 import org.eclipse.apoapsis.ortserver.components.search.apimodel.RunWithVulnerability
 import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
+import org.eclipse.apoapsis.ortserver.model.OrtRun
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.PackageCurationProviderConfig
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedPackageCurations
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
@@ -115,6 +116,50 @@ suspend fun createRunWithPackageForPurlSearch(
         packageId = pkgId.toApiIdentifier(),
         purl = pkgId.toPurl()
     )
+}
+
+/**
+ * Create a run with a package that is stored as resolved package with the given [resolvedPurl], which differs from the
+ * PURL of the analyzed package. If a [vulnerabilityExternalId] is given, also create an advisor result for the package
+ * with this vulnerability.
+ */
+suspend fun createRunWithResolvedPurl(
+    fixtures: Fixtures,
+    repoId: Long,
+    pkgId: Identifier,
+    resolvedPurl: String,
+    vulnerabilityExternalId: String? = null
+): OrtRun {
+    val pkg = fixtures.generatePackage(pkgId)
+    val ortRun = fixtures.createAnalyzerRunWithPackages(
+        packages = setOf(pkg),
+        repositoryId = repoId,
+        curatedPackages = setOf(pkg.copy(purl = resolvedPurl))
+    )
+
+    if (vulnerabilityExternalId != null) {
+        val advisorJob = fixtures.createAdvisorJob(ortRunId = ortRun.id)
+        val advisorResult = AdvisorResult(
+            advisorName = "TestAdvisor",
+            startTime = Clock.System.now(),
+            endTime = Clock.System.now(),
+            issues = emptyList(),
+            vulnerabilities = listOf(
+                Vulnerability(
+                    externalId = vulnerabilityExternalId,
+                    summary = "Test vulnerability",
+                    description = "Description for $vulnerabilityExternalId",
+                    references = emptyList()
+                )
+            ),
+            healthMetrics = emptyList(),
+            healthSummary = null
+        )
+
+        fixtures.createAdvisorRun(advisorJobId = advisorJob.id, results = mapOf(pkgId to listOf(advisorResult)))
+    }
+
+    return ortRun
 }
 
 fun Identifier.toPurl(): String = "pkg:$type/$namespace/$name@$version"
