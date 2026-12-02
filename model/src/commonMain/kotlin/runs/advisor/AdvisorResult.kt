@@ -21,6 +21,7 @@ package org.eclipse.apoapsis.ortserver.model.runs.advisor
 
 import kotlin.time.Instant
 
+import org.eclipse.apoapsis.ortserver.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 
 /** The result of a single advisor for a single package. */
@@ -44,5 +45,11 @@ data class AdvisorResult(
     val healthMetrics: List<HealthMetric>,
 
     /** The summary of the health of the package as a whole, or null if the advisor did not report one. */
-    val healthSummary: HealthSummary?
+    val healthSummary: HealthSummary?,
+
+    /**
+     * The overall ratings of the [vulnerabilities], computed with ORT's logic when the advisor run was stored. A
+     * vulnerability is missing from this map if the advisor run was stored before ratings were stored.
+     */
+    val vulnerabilityRatings: Map<Vulnerability, VulnerabilityRating> = emptyMap()
 )
