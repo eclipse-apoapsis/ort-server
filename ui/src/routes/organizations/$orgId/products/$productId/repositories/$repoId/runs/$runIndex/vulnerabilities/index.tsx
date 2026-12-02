@@ -21,7 +21,6 @@ import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ExpandedState, SortingState } from '@tanstack/react-table';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { PackageURL } from 'packageurl-js';
 import { useState } from 'react';
 import z from 'zod';
 
@@ -542,16 +541,9 @@ const VulnerabilitiesComponent = () => {
     row: AppRow<VulnerabilityWithDetails>;
   }) => {
     const vulnerability = row.original.vulnerability;
-    let pkgVersion;
-    try {
-      pkgVersion = PackageURL.fromString(row.original.purl).version;
-    } catch {
-      pkgVersion = undefined;
-    }
-
     const relativeVersions = getVersionsRelativeToReference(
       row.original.firstFixedVersions || [],
-      pkgVersion || ''
+      row.original.identifier.version
     );
 
     return (
