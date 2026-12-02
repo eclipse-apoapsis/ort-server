@@ -24,6 +24,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsT
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedConfigurationsTable
@@ -44,10 +45,12 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.castTo
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.min
+import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.core.stringLiteral
@@ -57,7 +60,7 @@ import org.jetbrains.exposed.v1.jdbc.select
 /** The exclusive upper limit of the rank of a curation within its provider, as ranks are stored as integers. */
 private const val CURATION_RANK_LIMIT = 1L shl 31
 
-private class CuratedPurlResult(
+private class NullablePurlResult(
     val alias: QueryAlias,
     val ortRunId: ExpressionWithColumnTypeAlias<EntityID<Long>>,
     val identifierId: ExpressionWithColumnTypeAlias<EntityID<Long>>,
@@ -72,14 +75,103 @@ class PurlResult(
 )
 
 /**
- * Build a `purl_by_run_identifier` relation keyed by (ort_run_id, identifier_id).
- * PURL = COALESCE(curated_purl, base_purl, '').
+ * Build a `purl_by_run_identifier` relation keyed by (ort_run_id, identifier_id) for the pairs in [runIdPairs], whose
+ * columns are given by [riOrtRunIdCol] and [riIdentifierIdCol].
+ *
+ * For ORT runs with resolved packages, the PURL is the one of the package with the curations applied by ORT. For older
+ * ORT runs, the PURL is determined from the curations of the resolved configuration, see
+ * [buildLegacyPurlByRunIdentifier].
+ * Identifiers without a PURL, like those of projects, get an empty PURL.
  */
 fun buildPurlByRunIdentifier(
     runIdPairs: QueryAlias,
     riOrtRunIdCol: ExpressionWithColumnType<EntityID<Long>>,
     riIdentifierIdCol: ExpressionWithColumnType<EntityID<Long>>
 ): PurlResult {
+    val resolved = buildResolvedPurlByRunIdentifier(runIdPairs, riOrtRunIdCol, riIdentifierIdCol)
+    val legacy = buildLegacyPurlByRunIdentifier(runIdPairs, riOrtRunIdCol, riIdentifierIdCol)
+
+    // TODO: Remove the fallback for ORT runs without resolved packages.
+    val purl = Case()
+        .When(exists(resolvedPackagesOfRun(riOrtRunIdCol)), coalesce(resolved.alias[resolved.purl]))
+        .Else(coalesce(legacy.alias[legacy.purl]))
+        .alias("purl")
+    val outOrtRunId = riOrtRunIdCol.alias("purl_ort_run_id")
+    val outIdentifierId = riIdentifierIdCol.alias("purl_identifier_id")
+
+    val query = runIdPairs
+        .join(resolved.alias, JoinType.LEFT) {
+            (riOrtRunIdCol eq resolved.alias[resolved.ortRunId]) and
+                (riIdentifierIdCol eq resolved.alias[resolved.identifierId])
+        }
+        .join(legacy.alias, JoinType.LEFT) {
+            (riOrtRunIdCol eq legacy.alias[legacy.ortRunId]) and
+                (riIdentifierIdCol eq legacy.alias[legacy.identifierId])
+        }
+        .select(outOrtRunId, outIdentifierId, purl)
+        .alias("purl_by_run_identifier")
+
+    return PurlResult(query, outOrtRunId, outIdentifierId, purl)
+}
+
+/** Return the given nullable [purl], or an empty string if it is null. */
+private fun coalesce(purl: ExpressionWithColumnType<String?>): ExpressionWithColumnType<String> =
+    CustomFunction("COALESCE", TextColumnType(), purl, stringLiteral(""))
+
+/** Return a query for the resolved packages of the ORT run with the given [ortRunId]. */
+private fun resolvedPackagesOfRun(ortRunId: ExpressionWithColumnType<EntityID<Long>>) =
+    ResolvedPackagesTable.select(ResolvedPackagesTable.id).where { ResolvedPackagesTable.ortRunId eq ortRunId }
+
+/**
+ * Find the PURL of the package with the curations applied by ORT for each (ort_run_id, identifier_id) pair that has a
+ * resolved package.
+ */
+private fun buildResolvedPurlByRunIdentifier(
+    runIdPairs: QueryAlias,
+    riOrtRunIdCol: ExpressionWithColumnType<EntityID<Long>>,
+    riIdentifierIdCol: ExpressionWithColumnType<EntityID<Long>>
+): NullablePurlResult {
+    val curatedPackages = PackagesTable.alias("curated_packages")
+    val rpOrtRunId = riOrtRunIdCol.alias("rp_ort_run_id")
+    val rpIdentifierId = riIdentifierIdCol.alias("rp_identifier_id")
+    val resolvedPurl = curatedPackages[PackagesTable.purl].alias("resolved_purl")
+
+    val query = ResolvedPackagesTable
+        .join(
+            curatedPackages,
+            JoinType.INNER,
+            ResolvedPackagesTable.curatedPackageId,
+            curatedPackages[PackagesTable.id]
+        )
+        .join(runIdPairs, JoinType.INNER) {
+            (ResolvedPackagesTable.ortRunId eq riOrtRunIdCol) and
+                (ResolvedPackagesTable.identifierId eq riIdentifierIdCol)
+        }
+        .select(rpOrtRunId, rpIdentifierId, resolvedPurl)
+        .alias("resolved_purl_by_run_identifier")
+
+    @Suppress("UNCHECKED_CAST")
+    return NullablePurlResult(
+        query,
+        rpOrtRunId,
+        rpIdentifierId,
+        resolvedPurl as ExpressionWithColumnTypeAlias<String?>
+    )
+}
+
+/**
+ * Find the PURL for each (ort_run_id, identifier_id) pair of an ORT run without resolved packages. These are ORT runs
+ * created before the resolved packages were stored, so the curations of the resolved configuration are applied to the
+ * PURLs of the analyzed packages. The curations are matched by their exact identifier, so this differs from ORT for
+ * curations that match multiple identifiers, for example by a version range.
+ *
+ * TODO: Remove the fallback for ORT runs without resolved packages.
+ */
+private fun buildLegacyPurlByRunIdentifier(
+    runIdPairs: QueryAlias,
+    riOrtRunIdCol: ExpressionWithColumnType<EntityID<Long>>,
+    riIdentifierIdCol: ExpressionWithColumnType<EntityID<Long>>
+): NullablePurlResult {
     // Base (uncurated) PURL from analyzer packages.
     val bpOrtRunId = riOrtRunIdCol.alias("bp_ort_run_id")
     val bpIdentifierId = riIdentifierIdCol.alias("bp_identifier_id")
@@ -94,22 +186,22 @@ fun buildPurlByRunIdentifier(
                 (PackagesTable.identifierId eq riIdentifierIdCol)
         }
         .select(bpOrtRunId, bpIdentifierId, basePurlMin)
+        .where { notExists(resolvedPackagesOfRun(AnalyzerJobsTable.ortRunId)) }
         .groupBy(bpOrtRunId, bpIdentifierId)
         .alias("base_purl_by_run_identifier")
 
     // Curated PURL with the highest priority, see buildCuratedPurlByRunIdentifier().
     val curated = buildCuratedPurlByRunIdentifier(runIdPairs, riOrtRunIdCol, riIdentifierIdCol)
 
-    // Combine: COALESCE(curated, base, '').
-    val purl = CustomFunction(
+    // Combine: COALESCE(curated, base).
+    val purl = CustomFunction<String?>(
         "COALESCE",
         TextColumnType(),
         curated.alias[curated.purl],
-        basePurl[basePurlMin],
-        stringLiteral("")
-    ).alias("purl")
-    val outOrtRunId = riOrtRunIdCol.alias("purl_ort_run_id")
-    val outIdentifierId = riIdentifierIdCol.alias("purl_identifier_id")
+        basePurl[basePurlMin]
+    ).alias("legacy_purl")
+    val outOrtRunId = riOrtRunIdCol.alias("lp_ort_run_id")
+    val outIdentifierId = riIdentifierIdCol.alias("lp_identifier_id")
 
     val query = runIdPairs
         .join(basePurl, JoinType.LEFT) {
@@ -121,9 +213,9 @@ fun buildPurlByRunIdentifier(
                 (riIdentifierIdCol eq curated.alias[curated.identifierId])
         }
         .select(outOrtRunId, outIdentifierId, purl)
-        .alias("purl_by_run_identifier")
+        .alias("legacy_purl_by_run_identifier")
 
-    return PurlResult(query, outOrtRunId, outIdentifierId, purl)
+    return NullablePurlResult(query, outOrtRunId, outIdentifierId, purl)
 }
 
 /**
@@ -164,7 +256,10 @@ fun purlOrIdentifier(
         .Else(purl)
 
 /**
- * Find the highest-priority curated PURL for each (ort_run_id, identifier_id) pair.
+ * Find the highest-priority curated PURL for each (ort_run_id, identifier_id) pair of an ORT run without resolved
+ * packages.
+ *
+ * TODO: Remove the fallback for ORT runs without resolved packages.
  *
  * Curations are prioritized by two independent rank dimensions: the *provider rank*
  * (which curation provider supplied it) and the *curation rank* (ordering within that provider).
@@ -191,7 +286,7 @@ private fun buildCuratedPurlByRunIdentifier(
     runIdPairs: QueryAlias,
     riOrtRunIdCol: ExpressionWithColumnType<EntityID<Long>>,
     riIdentifierIdCol: ExpressionWithColumnType<EntityID<Long>>
-): CuratedPurlResult {
+): NullablePurlResult {
     // Stage 1: All curated PURL candidates with composite rank.
     val ccOrtRunId = riOrtRunIdCol.alias("cc_ort_run_id")
     val ccIdentifierId = riIdentifierIdCol.alias("cc_identifier_id")
@@ -210,7 +305,10 @@ private fun buildCuratedPurlByRunIdentifier(
                 (PackageCurationsTable.identifierId eq riIdentifierIdCol)
         }
         .select(ccOrtRunId, ccIdentifierId, compositeRank, ccPurl)
-        .where { PackageCurationDataTable.purl.isNotNull() }
+        .where {
+            PackageCurationDataTable.purl.isNotNull() and
+                notExists(resolvedPackagesOfRun(ResolvedConfigurationsTable.ortRunId))
+        }
         .alias("curated_candidates")
 
     // Stage 2: Min composite rank per (ort_run_id, identifier_id).
@@ -238,5 +336,5 @@ private fun buildCuratedPurlByRunIdentifier(
         .groupBy(outOrtRunId, outIdentifierId)
         .alias("curated_purl_by_run_identifier")
 
-    return CuratedPurlResult(query, outOrtRunId, outIdentifierId, curatedPurl)
+    return NullablePurlResult(query, outOrtRunId, outIdentifierId, curatedPurl)
 }
