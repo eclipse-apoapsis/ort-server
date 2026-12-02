@@ -23,11 +23,13 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobsT
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedConfigurationsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationProvidersTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationsTable
+import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 
 import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.CustomFunction
@@ -42,6 +44,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.castTo
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.min
@@ -121,6 +124,31 @@ fun buildPurlByRunIdentifier(
         .alias("purl_by_run_identifier")
 
     return PurlResult(query, outOrtRunId, outIdentifierId, purl)
+}
+
+/**
+ * Return the PURLs of the packages with the given [identifierIds] in the ORT run with the given [ortRunId], keyed by
+ * the identifier ID. Identifiers without a PURL, like those of projects, are not contained in the result. This
+ * function must be called in a transaction.
+ */
+fun getPurlsForIdentifierIds(ortRunId: Long, identifierIds: Collection<Long>): Map<Long, String> {
+    if (identifierIds.isEmpty()) return emptyMap()
+
+    val riOrtRunId = OrtRunsTable.id.alias("ri_ort_run_id")
+    val riIdentifierId = IdentifiersTable.id.alias("ri_identifier_id")
+    val runIdPairs = OrtRunsTable.crossJoin(IdentifiersTable)
+        .select(riOrtRunId, riIdentifierId)
+        .where { (OrtRunsTable.id eq ortRunId) and (IdentifiersTable.id inList identifierIds.distinct()) }
+        .alias("run_identifier_pairs")
+
+    val purls = buildPurlByRunIdentifier(runIdPairs, runIdPairs[riOrtRunId], runIdPairs[riIdentifierId])
+    val identifierId = purls.alias[purls.identifierId]
+    val purl = purls.alias[purls.purl]
+
+    return purls.alias
+        .select(identifierId, purl)
+        .mapNotNull { row -> row[purl].takeUnless { it.isEmpty() }?.let { row[identifierId].value to it } }
+        .toMap()
 }
 
 /**
