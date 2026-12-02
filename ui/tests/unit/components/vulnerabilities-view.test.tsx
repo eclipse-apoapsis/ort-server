@@ -96,6 +96,29 @@ it('links a vulnerability for a package with an empty PURL by its ORT ID', async
   });
 });
 
+it('highlights the next fixed version after the version of the identifier', async () => {
+  mocks.vulnerabilities.mockResolvedValue(
+    pageOf([
+      {
+        ...vulnerability,
+        // A curated PURL can have a different version, but the identifier has the version of the package.
+        purl: 'pkg:maven/com.example/library@9.9',
+        firstFixedVersions: ['0.9', '1.1', '2.0'],
+      },
+    ])
+  );
+
+  const { user } = renderRunPage(VulnerabilitiesComponent, 'vulnerabilities');
+
+  const link = await screen.findByRole('link', {
+    name: 'pkg:maven/com.example/library@9.9',
+  });
+  // The first fixed versions are shown when expanding a vulnerability that has some.
+  await user.click(within(link.closest('tr')!).getAllByRole('button')[0]!);
+
+  expect(await screen.findByText('1.1')).toHaveClass('font-semibold');
+});
+
 describe('vulnerabilities table', () => {
   type VulnerabilitiesQuery = NonNullable<GetRunVulnerabilitiesData['query']>;
 
