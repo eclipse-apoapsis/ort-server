@@ -121,20 +121,6 @@ export const About = () => {
             >
               osc-cli-macos-arm64
             </a>
-            <div className='text-muted-foreground flex items-center gap-2 font-semibold whitespace-nowrap'>
-              macOS
-              <Badge variant='secondary' className='mt-0.5 px-1.5 font-mono'>
-                x64
-              </Badge>
-            </div>
-            <a
-              href={`${baseUrl}/osc-cli-macos-x64.tar.gz`}
-              className='font-semibold text-blue-400 hover:underline'
-              target='_blank'
-              rel='noopener noreferrer'
-            >
-              osc-cli-macos-x64
-            </a>
             <div className='text-muted-foreground font-semibold'>Windows</div>
             <a
               href={`${baseUrl}/osc-cli-windows-x64.zip`}

@@ -47,7 +47,6 @@ kotlin {
     }
 
     macosArm64()
-    @Suppress("deprecation") macosX64()
     mingwX64()
 
     targets.withType<KotlinNativeTarget> {

@@ -87,13 +87,6 @@ jobs:
           buildPath: cli/build/bin/macosArm64/releaseExecutable/osc.kexe
           binName: osc
           archiveExt: tar.gz
-        - name: "macOS x64"
-          os: macos-15-intel
-          task: :cli:linkReleaseExecutableMacosX64
-          artifact: osc-cli-macos-x64
-          buildPath: cli/build/bin/macosX64/releaseExecutable/osc.kexe
-          binName: osc
-          archiveExt: tar.gz
         - name: "Windows x64"
           os: windows-2025
           task: :cli:linkReleaseExecutableMingwX64
@@ -179,6 +172,5 @@ jobs:
           --notes-file ./artifacts/RELEASE_NOTES.md $PRERELEASE_ARG \
           './artifacts/osc-cli-linux-x64.tar.gz#osc-cli-linux-x64' \
           './artifacts/osc-cli-macos-arm64.tar.gz#osc-cli-macos-arm64' \
-          './artifacts/osc-cli-macos-x64.tar.gz#osc-cli-macos-x64' \
           './artifacts/osc-cli-windows-x64.zip#osc-cli-windows-x64' \
           'checksums.txt#checksums'

@@ -30,7 +30,6 @@ group = "org.eclipse.apoapsis.ortserver.components.resolutions"
 kotlin {
     linuxX64()
     macosArm64()
-    @Suppress("deprecation") macosX64()
     mingwX64()
 
     sourceSets {
