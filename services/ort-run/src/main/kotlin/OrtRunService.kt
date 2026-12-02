@@ -518,7 +518,7 @@ class OrtRunService(
 
             val repositoryConfiguration = repositoryInformation.config.mapToModel(ortRunId)
 
-            repositoryInformation.nestedRepositories.map { nestedRepository ->
+            repositoryInformation.nestedRepositories.forEach { nestedRepository ->
                 val nestedVcsInfoDao = VcsInfoDao.getOrPut(nestedRepository.value.mapToModel())
 
                 NestedRepositoriesTable.insert {

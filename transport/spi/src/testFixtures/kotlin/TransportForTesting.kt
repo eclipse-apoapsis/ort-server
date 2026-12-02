@@ -148,6 +148,8 @@ class MessageReceiverFactoryForTesting : MessageReceiverFactory {
 
             @Suppress("UNCHECKED_CAST")
             val handler = createdHandler as EndpointHandler<T>
+
+            @Suppress("RETURN_VALUE_NOT_USED")
             handler(message)
         }
     }

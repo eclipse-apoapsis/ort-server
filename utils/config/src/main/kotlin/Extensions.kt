@@ -148,14 +148,8 @@ fun Config.getInterpolatedStringOrDefault(path: String, default: String, variabl
  * not point to a valid URL, throw an exception. Components dealing with URLs should use this function to make sure
  * that they work with a sanitized URL.
  */
-fun Config.getServiceUrl(path: String): String {
-    val url = getString(path)
-    url.toUri {
-        it.toURL()
-    }.getOrThrow()
-
-    return url.replaceCredentialsInUri()
-}
+fun Config.getServiceUrl(path: String): String =
+    getString(path).toUri { it.toURL() }.getOrThrow().toString().replaceCredentialsInUri()
 
 /**
  * Return a new string based on this one with all variable references replaced by their current values in the given

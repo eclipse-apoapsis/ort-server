@@ -242,7 +242,7 @@ class GitConfigFileProvider internal constructor(
 
                 if (!checkedOutLocally) {
                     accessedRemote = true
-                    git.updateWorkingTree(workingTree, revisionToCheckout).getOrThrow()
+                    git.updateWorkingTree(workingTree, revisionToCheckout).onFailure { throw it }
                 }
             }.also {
                 logger.debug("Updated Git working tree to revision '$revisionToCheckout' in $it.")

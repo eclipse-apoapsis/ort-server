@@ -506,7 +506,7 @@ private fun createNestedProvenance(
         this.hasOnlyFixedRevisions = true
     }
 
-    subRepositories.map { (path, vcs) ->
+    subRepositories.forEach { (path, vcs) ->
         NestedProvenanceSubRepositoryDao.new {
             this.nestedProvenance = nestedProvenance
             this.vcs = VcsInfoDao.getOrPut(vcs)

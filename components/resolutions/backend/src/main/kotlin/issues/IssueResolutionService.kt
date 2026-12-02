@@ -49,6 +49,8 @@ class IssueResolutionService(
             validateRepositoryExists(repositoryId).bind()
             val messageHash = calculateResolutionMessageHash(message)
             val state = getIssueResolutionStateOrEmpty(repositoryId, messageHash)
+
+            @Suppress("RETURN_VALUE_NOT_USED")
             validateIsDeleted(state).bind()
 
             val event = IssueResolutionEvent(
@@ -77,6 +79,8 @@ class IssueResolutionService(
         coroutineBinding {
             validateRepositoryExists(repositoryId).bind()
             val state = getIssueResolutionStateByHash(repositoryId, messageHash).bind()
+
+            @Suppress("RETURN_VALUE_NOT_USED")
             validateNotDeleted(state).bind()
 
             if (reason == null && comment == null) return@coroutineBinding Unit
@@ -104,6 +108,8 @@ class IssueResolutionService(
         coroutineBinding {
             validateRepositoryExists(repositoryId).bind()
             val state = getIssueResolutionStateByHash(repositoryId, messageHash).bind()
+
+            @Suppress("RETURN_VALUE_NOT_USED")
             validateNotDeleted(state).bind()
 
             eventStore.appendEvent(

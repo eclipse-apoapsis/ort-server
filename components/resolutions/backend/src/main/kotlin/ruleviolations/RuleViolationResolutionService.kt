@@ -49,6 +49,8 @@ class RuleViolationResolutionService(
             validateRepositoryExists(repositoryId).bind()
             val messageHash = calculateResolutionMessageHash(message)
             val state = getRuleViolationResolutionStateOrEmpty(repositoryId, messageHash)
+
+            @Suppress("RETURN_VALUE_NOT_USED")
             validateIsDeleted(state).bind()
 
             val event = RuleViolationResolutionEvent(
@@ -77,6 +79,8 @@ class RuleViolationResolutionService(
         coroutineBinding {
             validateRepositoryExists(repositoryId).bind()
             val state = getRuleViolationResolutionStateByHash(repositoryId, messageHash).bind()
+
+            @Suppress("RETURN_VALUE_NOT_USED")
             validateNotDeleted(state).bind()
 
             if (reason == null && comment == null) return@coroutineBinding Unit
@@ -104,6 +108,8 @@ class RuleViolationResolutionService(
         coroutineBinding {
             validateRepositoryExists(repositoryId).bind()
             val state = getRuleViolationResolutionStateByHash(repositoryId, messageHash).bind()
+
+            @Suppress("RETURN_VALUE_NOT_USED")
             validateNotDeleted(state).bind()
 
             eventStore.appendEvent(
