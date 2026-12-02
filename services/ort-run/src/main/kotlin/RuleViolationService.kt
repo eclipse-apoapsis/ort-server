@@ -60,7 +60,6 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.concat
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -174,17 +173,7 @@ class RuleViolationService(
         )
         val purlColumn = purls.alias[purls.purl]
 
-        val identifierExpression = concat(
-            IdentifiersTable.type,
-            stringLiteral(":"),
-            IdentifiersTable.namespace,
-            stringLiteral(":"),
-            IdentifiersTable.name,
-            stringLiteral(":"),
-            IdentifiersTable.version
-        )
-
-        val purlOrIdentifier = purlOrIdentifier(purlColumn, identifierExpression)
+        val purlOrIdentifier = purlOrIdentifier(purlColumn, IdentifiersTable.coordinates)
 
         val resolvedRuleViolationIdsSubquery = ResolvedRuleViolationsTable
             .select(ResolvedRuleViolationsTable.ruleViolationId)
@@ -216,7 +205,7 @@ class RuleViolationService(
                 "Unsupported operator for identifier filter: ${filter.operator}"
             }
 
-            query.andWhere { identifierExpression.applyILike(filter.value) }
+            query.andWhere { IdentifiersTable.coordinates.applyILike(filter.value) }
         }
 
         ruleViolationFilter.purl?.let { filter ->

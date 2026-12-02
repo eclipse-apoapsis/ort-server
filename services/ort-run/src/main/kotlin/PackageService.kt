@@ -58,7 +58,6 @@ import org.eclipse.apoapsis.ortserver.model.util.OrderDirection
 import org.jetbrains.exposed.v1.core.Count
 import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
@@ -68,7 +67,6 @@ import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.andWhere
@@ -100,19 +98,7 @@ class PackageService(private val db: Database, private val ortRunService: OrtRun
                     "Unsupported operator for identifier filter: ${filter.operator}"
                 }
 
-                val identifierConcat = CustomFunction<String>(
-                    "CONCAT",
-                    TextColumnType(),
-                    IdentifiersTable.type,
-                    stringLiteral(":"),
-                    IdentifiersTable.namespace,
-                    stringLiteral(":"),
-                    IdentifiersTable.name,
-                    stringLiteral(":"),
-                    IdentifiersTable.version
-                )
-
-                query.andWhere { identifierConcat.applyFilter(filter.operator, filter.value) }
+                query.andWhere { IdentifiersTable.coordinates.applyFilter(filter.operator, filter.value) }
             }
 
             filters.purl?.let { filter ->
