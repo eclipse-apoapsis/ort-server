@@ -25,17 +25,10 @@ import org.eclipse.apoapsis.ortserver.components.dependencygraph.DependencyGraph
 import org.eclipse.apoapsis.ortserver.components.dependencygraph.DependencyGraphProjectGroup
 import org.eclipse.apoapsis.ortserver.components.dependencygraph.DependencyGraphScope
 import org.eclipse.apoapsis.ortserver.components.dependencygraph.DependencyGraphs
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.getPurlsForAllPackages
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationsTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedConfigurationsTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationProvidersTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationsTable
-import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.DependencyGraph as ModelDependencyGraph
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier as ModelIdentifier
@@ -43,12 +36,8 @@ import org.eclipse.apoapsis.ortserver.model.runs.Project as ModelProject
 import org.eclipse.apoapsis.ortserver.model.util.OrderField
 import org.eclipse.apoapsis.ortserver.shared.apimodel.Identifier
 
-import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
-import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.select
 
@@ -65,7 +54,7 @@ class DependencyGraphService(private val db: Database) {
                 .where { AnalyzerJobsTable.ortRunId eq ortRunId }
         }.firstOrNull() ?: return@transaction DependencyGraphs(emptyMap())
 
-        val purlByIdentifier = getPurlByIdentifierForOrtRun(ortRunId)
+        val purlByIdentifier = getPurlsForAllPackages(ortRunId)
 
         DependencyGraphs(
             graphs = analyzerRun.dependencyGraphsWrapper.dependencyGraphs.mapValues { (managerName, graph) ->
@@ -116,66 +105,6 @@ private fun ModelIdentifier.toApiModel() = Identifier(
     namespace = namespace,
     name = name,
     version = version
-)
-
-internal fun getPurlByIdentifierForOrtRun(ortRunId: Long): Map<ModelIdentifier, String> {
-    val basePurlsByIdentifierId = PackagesTable
-        .innerJoin(PackagesAnalyzerRunsTable)
-        .innerJoin(AnalyzerRunsTable)
-        .innerJoin(AnalyzerJobsTable)
-        .select(PackagesTable.identifierId, PackagesTable.purl)
-        .where { AnalyzerJobsTable.ortRunId eq ortRunId }
-        .associate { row ->
-            row[PackagesTable.identifierId].value to row[PackagesTable.purl]
-        }
-
-    val curatedPurlsByIdentifierId = PackageCurationDataTable
-        .innerJoin(PackageCurationsTable)
-        .innerJoin(ResolvedPackageCurationsTable)
-        .innerJoin(ResolvedPackageCurationProvidersTable)
-        .innerJoin(ResolvedConfigurationsTable)
-        .select(PackageCurationsTable.identifierId, PackageCurationDataTable.purl)
-        .where {
-            (ResolvedConfigurationsTable.ortRunId eq ortRunId) and
-                PackageCurationDataTable.purl.isNotNull()
-        }
-        .orderBy(ResolvedPackageCurationProvidersTable.rank)
-        .orderBy(ResolvedPackageCurationsTable.rank)
-        .groupBy { row -> row[PackageCurationsTable.identifierId].value }
-        .mapValues { (_, rows) ->
-            checkNotNull(rows.first()[PackageCurationDataTable.purl]) {
-                "Curated purl was unexpectedly null after filtering."
-            }
-        }
-
-    val purlsByIdentifierId = basePurlsByIdentifierId + curatedPurlsByIdentifierId
-    if (purlsByIdentifierId.isEmpty()) return emptyMap()
-
-    val identifiersById = IdentifiersTable
-        .select(
-            IdentifiersTable.id,
-            IdentifiersTable.type,
-            IdentifiersTable.namespace,
-            IdentifiersTable.name,
-            IdentifiersTable.version
-        )
-        .where { IdentifiersTable.id inList purlsByIdentifierId.keys.toList() }
-        .associate { row ->
-            row[IdentifiersTable.id].value to row.toModelIdentifier()
-        }
-
-    return purlsByIdentifierId.mapKeys { (identifierId, _) ->
-        checkNotNull(identifiersById[identifierId]) {
-            "Could not find identifier with ID $identifierId while resolving purls for ORT run $ortRunId."
-        }
-    }
-}
-
-private fun ResultRow.toModelIdentifier() = ModelIdentifier(
-    type = this[IdentifiersTable.type],
-    namespace = this[IdentifiersTable.namespace],
-    name = this[IdentifiersTable.name],
-    version = this[IdentifiersTable.version]
 )
 
 private fun ModelDependencyGraph.createProjectGroups(

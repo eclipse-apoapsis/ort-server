@@ -216,6 +216,20 @@ class PurlQueryBuilderTest : WordSpec({
         }
     }
 
+    "getPurlsForAllPackages" should {
+        "return the PURLs of all packages of the ORT run" {
+            val ortRunId = createRunWithCurations(withResolvedPackages = true)
+
+            val purls = db.transaction { getPurlsForAllPackages(ortRunId) }
+
+            purls should containExactly(
+                lodash to "pkg:NPM//lodash@4.17.21-curated",
+                lib to "pkg:Maven/com.example/lib@1.5-curated",
+                other to "pkg:Maven/com.example/other@1.0-curated"
+            )
+        }
+    }
+
     "getPurlsForIdentifierIds" should {
         "return the base PURLs overridden by the highest-priority curated PURLs" {
             val ortRun = fixtures.createOrtRun(fixtures.createRepository().id)

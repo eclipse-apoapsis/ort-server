@@ -31,6 +31,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.Res
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationProvidersTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
+import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 
 import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.CustomFunction
@@ -47,6 +48,7 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.min
@@ -240,6 +242,47 @@ fun getPurlsForIdentifierIds(ortRunId: Long, identifierIds: Collection<Long>): M
     return purls.alias
         .select(identifierId, purl)
         .mapNotNull { row -> row[purl].takeUnless { it.isEmpty() }?.let { row[identifierId].value to it } }
+        .toMap()
+}
+
+/**
+ * Return the PURLs of all packages in the ORT run with the given [ortRunId], keyed by their identifier. Packages
+ * without a PURL are not contained in the result. This function must be called in a transaction.
+ */
+fun getPurlsForAllPackages(ortRunId: Long): Map<Identifier, String> {
+    val riOrtRunId = AnalyzerJobsTable.ortRunId.alias("ri_ort_run_id")
+    val riIdentifierId = PackagesTable.identifierId.alias("ri_identifier_id")
+    val runIdPairs = AnalyzerJobsTable
+        .innerJoin(AnalyzerRunsTable)
+        .innerJoin(PackagesAnalyzerRunsTable)
+        .innerJoin(PackagesTable)
+        .select(riOrtRunId, riIdentifierId)
+        .where { AnalyzerJobsTable.ortRunId eq ortRunId }
+        .withDistinct()
+        .alias("run_identifier_pairs")
+
+    val purls = buildPurlByRunIdentifier(runIdPairs, runIdPairs[riOrtRunId], runIdPairs[riIdentifierId])
+    val purl = purls.alias[purls.purl]
+
+    return purls.alias
+        .innerJoin(IdentifiersTable, { purls.alias[purls.identifierId] }, { IdentifiersTable.id })
+        .select(
+            purl,
+            IdentifiersTable.type,
+            IdentifiersTable.namespace,
+            IdentifiersTable.name,
+            IdentifiersTable.version
+        )
+        .mapNotNull { row ->
+            row[purl].takeUnless { it.isEmpty() }?.let {
+                Identifier(
+                    type = row[IdentifiersTable.type],
+                    namespace = row[IdentifiersTable.namespace],
+                    name = row[IdentifiersTable.name],
+                    version = row[IdentifiersTable.version]
+                ) to it
+            }
+        }
         .toMap()
 }
 
