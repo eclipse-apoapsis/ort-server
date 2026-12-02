@@ -20,6 +20,7 @@
 package org.eclipse.apoapsis.ortserver.dao.repositories.advisorrun
 
 import io.kotest.core.spec.style.WordSpec
+import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.nulls.beNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
@@ -33,6 +34,7 @@ import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.model.PluginConfig
 import org.eclipse.apoapsis.ortserver.model.Severity
+import org.eclipse.apoapsis.ortserver.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.model.runs.Environment
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
@@ -117,6 +119,46 @@ class DaoAdvisorRunRepositoryTest : WordSpec({
             advisorRunRepository.create(advisorJob2.id, otherValues)
 
             dbExtension.db.transaction { HealthMetricDefinitionsTable.selectAll().count() } shouldBe 4
+        }
+
+        "store the ratings of vulnerabilities" {
+            val ratedRun = advisorRun.withResult(
+                advisorResult.copy(
+                    vulnerabilities = listOf(vulnerability, otherVulnerability),
+                    vulnerabilityRatings = mapOf(vulnerability to VulnerabilityRating.HIGH)
+                )
+            )
+
+            val createdAdvisorRun = advisorRunRepository.create(advisorJobId, ratedRun)
+
+            advisorRunRepository.get(createdAdvisorRun.id) shouldBe
+                    ratedRun.copy(id = createdAdvisorRun.id, advisorJobId = advisorJobId)
+        }
+
+        "store no rating for vulnerabilities without a rating" {
+            advisorRunRepository.create(advisorJobId, advisorRun)
+
+            dbExtension.db.transaction {
+                AdvisorResultsVulnerabilitiesTable.selectAll().map { it[AdvisorResultsVulnerabilitiesTable.rating] }
+            }.shouldBeSingleton { it should beNull() }
+        }
+
+        "store the ratings of the same vulnerability per advisor run" {
+            val advisorJob2 = fixtures.createAdvisorJob(fixtures.createOrtRun(fixtures.repository.id).id)
+            val highRun = advisorRun.withResult(
+                advisorResult.copy(vulnerabilityRatings = mapOf(vulnerability to VulnerabilityRating.HIGH))
+            )
+            val criticalRun = advisorRun.withResult(
+                advisorResult.copy(vulnerabilityRatings = mapOf(vulnerability to VulnerabilityRating.CRITICAL))
+            )
+
+            val createdHighRun = advisorRunRepository.create(advisorJobId, highRun)
+            val createdCriticalRun = advisorRunRepository.create(advisorJob2.id, criticalRun)
+
+            advisorRunRepository.get(createdHighRun.id) shouldBe
+                    highRun.copy(id = createdHighRun.id, advisorJobId = advisorJobId)
+            advisorRunRepository.get(createdCriticalRun.id) shouldBe
+                    criticalRun.copy(id = createdCriticalRun.id, advisorJobId = advisorJob2.id)
         }
     }
 
@@ -243,6 +285,13 @@ private val vulnerability = Vulnerability(
     firstFixedVersions = setOf("fixedVersion")
 )
 
+private val otherVulnerability = Vulnerability(
+    externalId = "other-external-id",
+    summary = "other summary",
+    description = "other description",
+    references = emptyList()
+)
+
 private val advisorResult = AdvisorResult(
     advisorName = "NexusIQ",
     startTime = Clock.System.now().toDatabasePrecision(),
@@ -366,6 +415,10 @@ private val healthAdvisorRun = advisorRun.copy(
         )
     )
 )
+
+/** Return a copy of this [AdvisorRun] with the given [result] as the only result. */
+private fun AdvisorRun.withResult(result: AdvisorResult): AdvisorRun =
+    copy(results = mapOf(identifier to listOf(result)))
 
 /** Return a copy of this [AdvisorResult] with the issues converted to plain issues. */
 private fun AdvisorResult.withPlainIssues(): AdvisorResult =
