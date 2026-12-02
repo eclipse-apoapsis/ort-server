@@ -29,6 +29,7 @@ import org.eclipse.apoapsis.ortserver.model.PluginConfig
 import org.eclipse.apoapsis.ortserver.model.RepositoryType
 import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.SourceCodeOrigin
+import org.eclipse.apoapsis.ortserver.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.PackageCurationProviderConfig
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedPackageCurations
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerConfiguration
@@ -190,16 +191,20 @@ fun OrtAdvisorConfiguration.mapToModel() =
         config = advisors?.mapValues { it.value.mapToModel() }.orEmpty()
     )
 
-fun OrtAdvisorResult.mapToModel() =
-    AdvisorResult(
+fun OrtAdvisorResult.mapToModel(): AdvisorResult {
+    val ratedVulnerabilities = vulnerabilities.map { it.mapToModel() to it.overallRating() }
+
+    return AdvisorResult(
         advisorName = advisor.name,
         startTime = summary.startTime.toKotlinInstant(),
         endTime = summary.endTime.toKotlinInstant(),
         issues = summary.issues.map { it.mapToModel() },
-        vulnerabilities = vulnerabilities.map { it.mapToModel() },
+        vulnerabilities = ratedVulnerabilities.map { (vulnerability, _) -> vulnerability },
         healthMetrics = healthMetrics.map { it.mapToModel() },
-        healthSummary = healthSummary?.mapToModel()
+        healthSummary = healthSummary?.mapToModel(),
+        vulnerabilityRatings = ratedVulnerabilities.toMap()
     )
+}
 
 fun OrtAdvisorRun.mapToModel(advisorJobId: Long) =
     AdvisorRun(
@@ -715,6 +720,29 @@ fun OrtVulnerability.mapToModel() =
         references = references.map { it.mapToModel() },
         firstFixedVersions = firstFixedVersions
     )
+
+/**
+ * Return the overall rating of this vulnerability, which is the highest [rating] of its references, or
+ * [VulnerabilityRating.NONE] if no reference can be rated. ORT has no overall rating of a vulnerability, so this
+ * follows ORT's WebApp reporter, which shows the most severe rating of the references.
+ */
+internal fun OrtVulnerability.overallRating(): VulnerabilityRating =
+    references.mapNotNull { it.rating() }.maxOrNull() ?: VulnerabilityRating.NONE
+
+/**
+ * Return the rating of this reference, or null if it cannot be rated. The
+ * [severity][OrtVulnerabilityReference.severity] takes precedence if it is a known rating. Otherwise, the rating is
+ * derived from the score with ORT's [getQualitativeRating][OrtVulnerabilityReference.Companion.getQualitativeRating].
+ * ORT's advisor does the same when it normalizes the results, but only if the severity is null, so this also covers
+ * severities that are no known rating.
+ */
+internal fun OrtVulnerabilityReference.rating(): VulnerabilityRating? =
+    severity?.toVulnerabilityRating()
+        ?: OrtVulnerabilityReference.getQualitativeRating(scoringSystem, score)?.name?.toVulnerabilityRating()
+
+/** Map this severity name to a [VulnerabilityRating], treating "MODERATE" as an alias for "MEDIUM" like ORT does. */
+private fun String.toVulnerabilityRating(): VulnerabilityRating? =
+    if (equals("MODERATE", ignoreCase = true)) VulnerabilityRating.MEDIUM else VulnerabilityRating.fromString(this)
 
 fun OrtVulnerabilityReference.mapToModel() =
     VulnerabilityReference(
