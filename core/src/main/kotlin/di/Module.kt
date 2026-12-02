@@ -112,6 +112,7 @@ import org.eclipse.apoapsis.ortserver.secrets.SecretStorage
 import org.eclipse.apoapsis.ortserver.services.OrganizationService
 import org.eclipse.apoapsis.ortserver.services.ProductService
 import org.eclipse.apoapsis.ortserver.services.RepositoryService
+import org.eclipse.apoapsis.ortserver.services.ortrun.HealthMetricService
 import org.eclipse.apoapsis.ortserver.services.ortrun.IssueService
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
 import org.eclipse.apoapsis.ortserver.services.ortrun.PackageService
@@ -202,6 +203,7 @@ fun ortServerModule(config: ApplicationConfig, db: Database?, authorizationServi
 
     singleOf(::AdminConfigService)
     singleOf(::DependencyGraphService)
+    singleOf(::HealthMetricService)
     singleOf(::InfrastructureServiceService)
     singleOf(::IssueService)
     singleOf(::LicenseFindingService)

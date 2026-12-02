@@ -28,9 +28,13 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.api.v1.model.AdvisorDetails
+import org.eclipse.apoapsis.ortserver.api.v1.model.AdvisorHealthMetrics
 import org.eclipse.apoapsis.ortserver.api.v1.model.ComparisonOperator
+import org.eclipse.apoapsis.ortserver.api.v1.model.Criticality
 import org.eclipse.apoapsis.ortserver.api.v1.model.EcosystemStats
 import org.eclipse.apoapsis.ortserver.api.v1.model.FilterOperatorAndValue
+import org.eclipse.apoapsis.ortserver.api.v1.model.HealthMetric
+import org.eclipse.apoapsis.ortserver.api.v1.model.HealthSummary
 import org.eclipse.apoapsis.ortserver.api.v1.model.Issue
 import org.eclipse.apoapsis.ortserver.api.v1.model.JobSummaries
 import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseSource
@@ -46,6 +50,7 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.Package
 import org.eclipse.apoapsis.ortserver.api.v1.model.PackageCuration
 import org.eclipse.apoapsis.ortserver.api.v1.model.PackageCurationData
 import org.eclipse.apoapsis.ortserver.api.v1.model.PackageFilters
+import org.eclipse.apoapsis.ortserver.api.v1.model.PackageHealthMetrics
 import org.eclipse.apoapsis.ortserver.api.v1.model.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.api.v1.model.Project
 import org.eclipse.apoapsis.ortserver.api.v1.model.ProjectFilters
@@ -498,6 +503,142 @@ val getRunVulnerabilityAdvisors: RouteConfig.() -> Unit = {
             jsonBody<List<String>> {
                 example("Get vulnerability advisors for an ORT run") {
                     value = listOf("NexusIQ", "OSV", "VulnerableCode")
+                }
+            }
+        }
+
+        HttpStatusCode.NotFound to {
+            description = "The ORT run does not exist."
+        }
+    }
+}
+
+val getRunHealthMetrics: RouteConfig.() -> Unit = {
+    operationId = "getRunHealthMetrics"
+    summary = "Get the project health metrics of the packages of an ORT run"
+    description = """
+        Return one item for each package that an advisor reported health data for, with the results grouped by
+        advisor. Projects are included if an advisor rated them. A project has no PURL, so the 'purl' filter and sorting
+        use its identifier instead.
+
+        Supported sort fields are 'overallScore', 'criticalityCounts', 'identifier', and 'purl'. 'overallScore' sorts
+        by the worst overall score of a package, compared as a fraction of the scale of each score, so that scores of
+        advisors with different scales can be compared. In ascending order, the package with the worst score comes
+        first. 'criticalityCounts' sorts by the number of 'CRITICAL', then 'HIGH', then 'MEDIUM' metrics. Packages
+        without an overall score come last in both directions.
+    """.trimIndent()
+    tags = listOf("Runs")
+
+    request {
+        pathParameter<Long>("runId") {
+            description = "The ID of the ORT run."
+        }
+
+        standardListQueryParameters()
+
+        queryParameter<String>("identifier") {
+            description = "Defines an ORT package identifier to filter the results by. Uses a case-insensitive " +
+                    "substring match."
+        }
+
+        queryParameter<String>("purl") {
+            description = "Defines a purl to filter the results by. Uses a case-insensitive substring match."
+        }
+
+        queryParameter<String>("advisors") {
+            description = "Defines the advisors to filter the results by. This is a comma-separated string of " +
+                    "advisor names (e.g. 'Scorecard,Crossd'), compared ignoring case. Add a minus as the first item " +
+                    "to exclude the specified advisors, e.g. '-,Crossd'. The results of the other advisors are left " +
+                    "out of the returned packages, and the criticality counts and the sorting cover only the " +
+                    "returned results."
+        }
+    }
+
+    response {
+        HttpStatusCode.OK to {
+            description = "Success."
+            jsonBody<PagedResponse<PackageHealthMetrics>> {
+                example("Get the project health metrics of an ORT run") {
+                    value = PagedResponse(
+                        listOf(
+                            PackageHealthMetrics(
+                                identifier = Identifier("NPM", "", "debug", "4.4.1"),
+                                purl = "pkg:npm/debug@4.4.1",
+                                criticalityCounts = mapOf(Criticality.CRITICAL to 1),
+                                advisorResults = listOf(
+                                    AdvisorHealthMetrics(
+                                        advisor = AdvisorDetails(name = "Scorecard"),
+                                        summary = HealthSummary(
+                                            overallScore = HealthMetric(
+                                                name = "Aggregate-Score",
+                                                minValue = 0.0,
+                                                maxValue = 10.0,
+                                                higherIsBetter = true,
+                                                value = 3.9
+                                            ),
+                                            analyzedAt = Instant.parse("2025-06-02T06:12:41Z"),
+                                            analyzedRevision = "4e8a3e5ac1f3e5d49c4d4ce71d5ec24b9a7bb4e0",
+                                            toolVersion = "v5.2.1"
+                                        ),
+                                        metrics = listOf(
+                                            HealthMetric(
+                                                name = "Code-Review",
+                                                documentation = "Determines if the project requires human code " +
+                                                        "review before pull requests are merged.",
+                                                documentationLink = "https://github.com/ossf/scorecard/blob/" +
+                                                        "main/docs/checks.md#code-review",
+                                                minValue = 0.0,
+                                                maxValue = 10.0,
+                                                higherIsBetter = true,
+                                                value = 0.0,
+                                                referenceValue = 5.0,
+                                                criticality = Criticality.CRITICAL,
+                                                reason = "Found 0/30 approved changesets.",
+                                                details = emptyList()
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        ),
+                        PagingData(
+                            limit = 20,
+                            offset = 0,
+                            totalCount = 1,
+                            sortProperties = listOf(SortProperty("overallScore", SortDirection.ASCENDING))
+                        )
+                    )
+                }
+            }
+        }
+
+        HttpStatusCode.NotFound to {
+            description = "The ORT run does not exist."
+        }
+
+        HttpStatusCode.BadRequest to {
+            description = "An unsupported sort field was provided."
+        }
+    }
+}
+
+val getRunHealthMetricAdvisors: RouteConfig.() -> Unit = {
+    operationId = "getRunHealthMetricAdvisors"
+    summary = "Get the advisors that reported project health metrics in an ORT run"
+    tags = listOf("Runs")
+
+    request {
+        pathParameter<Long>("runId") {
+            description = "The ID of the ORT run."
+        }
+    }
+
+    response {
+        HttpStatusCode.OK to {
+            description = "Success. The advisors are sorted by name."
+            jsonBody<List<String>> {
+                example("Get the health metric advisors of an ORT run") {
+                    value = listOf("Crossd", "Scorecard")
                 }
             }
         }
