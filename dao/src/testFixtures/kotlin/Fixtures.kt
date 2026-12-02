@@ -278,7 +278,8 @@ class Fixtures(private val db: Database) {
         packages: Set<Package> = emptySet(),
         issues: List<Issue> = emptyList(),
         dependencyGraphs: Map<String, DependencyGraph> = emptyMap(),
-        shortestDependencyPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap()
+        shortestDependencyPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap(),
+        curatedPackages: Set<Package> = emptySet()
     ) = analyzerRunRepository.create(
         analyzerJobId = analyzerJobId,
         startTime = Clock.System.now(),
@@ -302,7 +303,8 @@ class Fixtures(private val db: Database) {
         packages = packages,
         issues = issues,
         dependencyGraphs = dependencyGraphs,
-        shortestDependencyPaths = shortestDependencyPaths
+        shortestDependencyPaths = shortestDependencyPaths,
+        curatedPackages = curatedPackages
     )
 
     suspend fun createAdvisorRun(
