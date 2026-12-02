@@ -17,7 +17,7 @@
  * License-Filename: LICENSE
  */
 
-package org.eclipse.apoapsis.ortserver.services.ortrun
+package org.eclipse.apoapsis.ortserver.dao.queries.ortrun
 
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
@@ -49,14 +49,14 @@ import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.core.times
 import org.jetbrains.exposed.v1.jdbc.select
 
-internal class CuratedPurlResult(
+private class CuratedPurlResult(
     val alias: QueryAlias,
     val ortRunId: ExpressionWithColumnTypeAlias<EntityID<Long>>,
     val identifierId: ExpressionWithColumnTypeAlias<EntityID<Long>>,
     val purl: ExpressionWithColumnTypeAlias<String?>
 )
 
-internal class PurlResult(
+class PurlResult(
     val alias: QueryAlias,
     val ortRunId: ExpressionWithColumnTypeAlias<EntityID<Long>>,
     val identifierId: ExpressionWithColumnTypeAlias<EntityID<Long>>,
@@ -67,7 +67,7 @@ internal class PurlResult(
  * Build a `purl_by_run_identifier` relation keyed by (ort_run_id, identifier_id).
  * PURL = COALESCE(curated_purl, base_purl, '').
  */
-internal fun buildPurlByRunIdentifier(
+fun buildPurlByRunIdentifier(
     runIdPairs: QueryAlias,
     riOrtRunIdCol: ExpressionWithColumnType<EntityID<Long>>,
     riIdentifierIdCol: ExpressionWithColumnType<EntityID<Long>>
@@ -122,7 +122,7 @@ internal fun buildPurlByRunIdentifier(
  * Return the given [purl], or the given [identifier] if the PURL is missing or empty. Projects have no PURL, so this
  * gives them the identifier, which is also what the UI shows for them in place of a PURL.
  */
-internal fun purlOrIdentifier(
+fun purlOrIdentifier(
     purl: ExpressionWithColumnType<String>,
     identifier: ExpressionWithColumnType<String>
 ): ExpressionWithColumnType<String> =
@@ -152,7 +152,7 @@ internal fun purlOrIdentifier(
  * As a side benefit, fewer subquery stages means fewer plan nodes for PostgreSQL's JIT
  * compiler to process, modestly reducing compilation overhead.
  */
-internal fun buildCuratedPurlByRunIdentifier(
+private fun buildCuratedPurlByRunIdentifier(
     runIdPairs: QueryAlias,
     riOrtRunIdCol: ExpressionWithColumnType<EntityID<Long>>,
     riIdentifierIdCol: ExpressionWithColumnType<EntityID<Long>>
