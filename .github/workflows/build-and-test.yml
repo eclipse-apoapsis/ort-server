@@ -42,12 +42,6 @@ jobs:
             artifact: 'osc-cli-macos-arm64'
             buildPath: 'cli/build/bin/macosArm64/releaseExecutable/osc.kexe'
             binName: 'osc'
-          - name: 'macOS x64'
-            os: macos-15-intel
-            task: 'linkReleaseExecutableMacosX64'
-            artifact: 'osc-cli-macos-x64'
-            buildPath: 'cli/build/bin/macosX64/releaseExecutable/osc.kexe'
-            binName: 'osc'
           - name: 'Windows x64'
             os: windows-2025
             task: 'linkReleaseExecutableMingwX64'

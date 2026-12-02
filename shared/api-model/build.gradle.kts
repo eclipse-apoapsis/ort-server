@@ -31,7 +31,6 @@ group = "org.eclipse.apoapsis.ortserver.shared"
 kotlin {
     linuxX64()
     macosArm64()
-    @Suppress("deprecation") macosX64()
     mingwX64()
 
     sourceSets {
