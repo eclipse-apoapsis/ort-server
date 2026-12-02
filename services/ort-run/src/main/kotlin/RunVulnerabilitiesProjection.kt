@@ -91,7 +91,7 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
         const val TYPE = "run-vulnerabilities"
 
         /** The current version of the schema of the projection. */
-        const val SCHEMA_VERSION = 2
+        const val SCHEMA_VERSION = 3
 
         /** The default number of affected packages for which the projection is built at once. */
         const val DEFAULT_CHUNK_SIZE = 500

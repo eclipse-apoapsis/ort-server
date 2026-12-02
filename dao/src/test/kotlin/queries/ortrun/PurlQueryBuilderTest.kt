@@ -67,8 +67,62 @@ class PurlQueryBuilderTest : WordSpec({
     suspend fun idsOf(vararg identifiers: Identifier): List<Long> =
         db.transaction { identifiers.map { IdentifierDao.getOrPut(it).id.value } }
 
-    /** Return the PURLs computed by [buildPurlByRunIdentifier] for all identifiers in the [ortRunIds]. */
-    suspend fun purlsFor(vararg ortRunIds: Long): Map<Pair<Long, Identifier>, String?> = db.transaction {
+    val lodash = Identifier("NPM", "", "lodash", "4.17.21")
+    val lib = Identifier("Maven", "com.example", "lib", "1.5")
+    val other = Identifier("Maven", "com.example", "other", "1.0")
+    val project = Identifier("Gradle", "", "project", "1.0")
+
+    /**
+     * Create an ORT run with the [project], packages for [lodash], [lib], and [other], and curations for the packages
+     * as ORT matches them: A curation without a version for [lodash], a curation with a version range for [lib], and an
+     * exact curation for [other]. If [withResolvedPackages] is true, the packages with the curations applied are stored
+     * as the resolved packages of the run.
+     */
+    suspend fun createRunWithCurations(withResolvedPackages: Boolean): Long {
+        val ortRun = fixtures.createOrtRun(fixtures.repository.id)
+        val analyzerJob = fixtures.createAnalyzerJob(ortRun.id)
+        val packages = setOf(lodash, lib, other).mapTo(mutableSetOf()) { fixtures.generatePackage(it) }
+        val curatedPackages = packages.mapTo(mutableSetOf()) { pkg ->
+            pkg.copy(purl = "${pkg.purl}-curated")
+        }
+
+        fixtures.createAnalyzerRun(
+            analyzerJob.id,
+            projects = setOf(fixtures.getProject(project)),
+            packages = packages,
+            curatedPackages = if (withResolvedPackages) curatedPackages else emptySet()
+        )
+
+        fixtures.resolvedConfigurationRepository.addPackageCurations(
+            ortRun.id,
+            listOf(
+                ResolvedPackageCurations(
+                    provider = PackageCurationProviderConfig("provider"),
+                    curations = listOf(
+                        PackageCuration(
+                            id = lodash.copy(version = ""),
+                            data = PackageCurationData(purl = "pkg:NPM//lodash@4.17.21-curated")
+                        ),
+                        PackageCuration(
+                            id = lib.copy(version = "[1.0,2.0)"),
+                            data = PackageCurationData(purl = "pkg:Maven/com.example/lib@1.5-curated")
+                        ),
+                        PackageCuration(
+                            id = other,
+                            data = PackageCurationData(purl = "pkg:Maven/com.example/other@1.0-curated")
+                        )
+                    )
+                )
+            )
+        )
+
+        return ortRun.id
+    }
+
+    val relevantIdentifiers = setOf(lodash, lib, other, project)
+
+    /** Return the PURLs computed by [buildPurlByRunIdentifier] for the [relevantIdentifiers] in the [ortRunIds]. */
+    suspend fun purlsFor(vararg ortRunIds: Long): Map<Pair<Long, Identifier>, String> = db.transaction {
         val riOrtRunId = OrtRunsTable.id.alias("ri_ort_run_id")
         val riIdentifierId = IdentifiersTable.id.alias("ri_identifier_id")
         val runIdPairs = OrtRunsTable.crossJoin(IdentifiersTable)
@@ -91,6 +145,7 @@ class PurlQueryBuilderTest : WordSpec({
 
                 (row[purls.alias[purls.ortRunId]].value to identifier) to row[purls.alias[purls.purl]]
             }
+            .filterKeys { (_, identifier) -> identifier in relevantIdentifiers }
     }
 
     "buildPurlByRunIdentifier" should {
@@ -126,6 +181,38 @@ class PurlQueryBuilderTest : WordSpec({
             }
 
             purlsFor(ortRun.id)[ortRun.id to pkg.identifier] shouldBe "higher"
+        }
+
+        "return the PURLs of the resolved packages for ORT runs with resolved packages" {
+            val ortRunId = createRunWithCurations(withResolvedPackages = true)
+
+            purlsFor(ortRunId) should containExactly(
+                (ortRunId to lodash) to "pkg:NPM//lodash@4.17.21-curated",
+                (ortRunId to lib) to "pkg:Maven/com.example/lib@1.5-curated",
+                (ortRunId to other) to "pkg:Maven/com.example/other@1.0-curated",
+                (ortRunId to project) to ""
+            )
+        }
+
+        "only apply exactly matching curations for ORT runs without resolved packages" {
+            val ortRunId = createRunWithCurations(withResolvedPackages = false)
+
+            purlsFor(ortRunId) should containExactly(
+                (ortRunId to lodash) to "pkg:NPM//lodash@4.17.21",
+                (ortRunId to lib) to "pkg:Maven/com.example/lib@1.5",
+                (ortRunId to other) to "pkg:Maven/com.example/other@1.0-curated",
+                (ortRunId to project) to ""
+            )
+        }
+
+        "determine the PURLs separately for each ORT run" {
+            val resolvedRunId = createRunWithCurations(withResolvedPackages = true)
+            val legacyRunId = createRunWithCurations(withResolvedPackages = false)
+
+            val purls = purlsFor(resolvedRunId, legacyRunId)
+
+            purls[resolvedRunId to lib] shouldBe "pkg:Maven/com.example/lib@1.5-curated"
+            purls[legacyRunId to lib] shouldBe "pkg:Maven/com.example/lib@1.5"
         }
     }
 
