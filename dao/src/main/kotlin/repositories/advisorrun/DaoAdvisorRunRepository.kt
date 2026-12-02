@@ -22,7 +22,6 @@ package org.eclipse.apoapsis.ortserver.dao.repositories.advisorrun
 import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.dao.getEntityOrNull
-import org.eclipse.apoapsis.ortserver.dao.mapAndDeduplicate
 import org.eclipse.apoapsis.ortserver.dao.repositories.advisorjob.AdvisorJobDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.EnvironmentDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifierDao
@@ -41,6 +40,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.advisor.HealthMetric
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.insert
 
 /** An implementation of [AdvisorRunRepository] that stores the advisor runs in [AdvisorRunsTable]. */
@@ -80,14 +80,14 @@ class DaoAdvisorRunRepository(private val db: Database) : AdvisorRunRepository {
             }
 
             advisorResults.forEach { result ->
-                val vulnerabilities = mapAndDeduplicate(result.vulnerabilities, VulnerabilityDao::getOrPut)
                 val advisorResultDao = AdvisorResultDao.new {
                     this.advisorRunIdentifier = advisorRunIdentifierDao
                     this.advisorName = result.advisorName
                     this.startTime = result.startTime
                     this.endTime = result.endTime
-                    this.vulnerabilities = vulnerabilities
                 }
+
+                insertVulnerabilities(advisorResultDao.id, result)
 
                 result.healthMetrics.forEach { metric ->
                     HealthMetricsTable.insert(metric, getDefinitionId(metric), advisorResultId = advisorResultDao.id)
@@ -130,6 +130,22 @@ class DaoAdvisorRunRepository(private val db: Database) : AdvisorRunRepository {
     override suspend fun getByJobId(advisorJobId: Long): AdvisorRun? = db.transactionCatching {
         AdvisorRunDao.find { AdvisorRunsTable.advisorJobId eq advisorJobId }.firstOrNull()?.mapToModel()
     }.getEntityOrNull()
+}
+
+/**
+ * Link the vulnerabilities of the given [result] to the advisor result with the given [advisorResultId] and store their
+ * ratings. Vulnerabilities that are equal are stored only once, so they share a single link.
+ */
+private fun insertVulnerabilities(advisorResultId: EntityID<Long>, result: AdvisorResult) {
+    val ratingsByVulnerabilityId = result.vulnerabilities.associate { vulnerability ->
+        VulnerabilityDao.getOrPut(vulnerability).id to result.vulnerabilityRatings[vulnerability]
+    }
+
+    AdvisorResultsVulnerabilitiesTable.batchInsert(ratingsByVulnerabilityId.entries) { (vulnerabilityId, rating) ->
+        this[AdvisorResultsVulnerabilitiesTable.advisorResultId] = advisorResultId
+        this[AdvisorResultsVulnerabilitiesTable.vulnerabilityId] = vulnerabilityId
+        this[AdvisorResultsVulnerabilitiesTable.rating] = rating
+    }
 }
 
 /** Return a copy of this [HealthMetric] that keeps only the properties stored in its definition. */

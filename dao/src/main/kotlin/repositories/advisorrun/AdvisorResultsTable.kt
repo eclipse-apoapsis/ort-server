@@ -27,9 +27,11 @@ import org.eclipse.apoapsis.ortserver.model.runs.advisor.HealthSummary
 
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.dao.LongEntity
 import org.jetbrains.exposed.v1.dao.LongEntityClass
 import org.jetbrains.exposed.v1.datetime.timestamp
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /** A table to represent a result of an advisor for a single identifier. */
 object AdvisorResultsTable : LongIdTable("advisor_results") {
@@ -49,21 +51,32 @@ class AdvisorResultDao(id: EntityID<Long>) : LongEntity(id) {
     var startTime by AdvisorResultsTable.startTime.transformToDatabasePrecision()
     var endTime by AdvisorResultsTable.endTime.transformToDatabasePrecision()
 
-    var vulnerabilities by VulnerabilityDao via AdvisorResultsVulnerabilitiesTable
-
     fun mapToModel(
         identifierIssues: List<Issue>,
         healthMetrics: List<HealthMetric>,
         healthSummary: HealthSummary?
-    ) = AdvisorResult(
-        advisorName = advisorName,
-        startTime = startTime,
-        endTime = endTime,
-        issues = filterResultIssues(identifierIssues),
-        vulnerabilities = vulnerabilities.map(VulnerabilityDao::mapToModel),
-        healthMetrics = healthMetrics,
-        healthSummary = healthSummary
-    )
+    ): AdvisorResult {
+        val ratedVulnerabilities = VulnerabilitiesTable
+            .innerJoin(AdvisorResultsVulnerabilitiesTable)
+            .selectAll()
+            .where { AdvisorResultsVulnerabilitiesTable.advisorResultId eq id }
+            .map { row ->
+                VulnerabilityDao.wrapRow(row).mapToModel() to row[AdvisorResultsVulnerabilitiesTable.rating]
+            }
+
+        return AdvisorResult(
+            advisorName = advisorName,
+            startTime = startTime,
+            endTime = endTime,
+            issues = filterResultIssues(identifierIssues),
+            vulnerabilities = ratedVulnerabilities.map { (vulnerability, _) -> vulnerability },
+            healthMetrics = healthMetrics,
+            healthSummary = healthSummary,
+            vulnerabilityRatings = ratedVulnerabilities.mapNotNull { (vulnerability, rating) ->
+                rating?.let { vulnerability to it }
+            }.toMap()
+        )
+    }
 
     /**
      * Filter the given [identifierIssues] for the issues belonging to this result. This is done based on the

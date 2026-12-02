@@ -19,12 +19,21 @@
 
 package org.eclipse.apoapsis.ortserver.dao.repositories.advisorrun
 
+import org.eclipse.apoapsis.ortserver.dao.utils.enumerationByName
+import org.eclipse.apoapsis.ortserver.model.VulnerabilityRating
+
 import org.jetbrains.exposed.v1.core.Table
 
 /** An intermediate table to store references from [AdvisorResultsTable] and [VulnerabilitiesTable]. */
 object AdvisorResultsVulnerabilitiesTable : Table("advisor_results_vulnerabilities") {
     val advisorResultId = reference("advisor_result_id", AdvisorResultsTable)
     val vulnerabilityId = reference("vulnerability_id", VulnerabilitiesTable)
+
+    /**
+     * The overall rating of the vulnerability as computed with ORT's logic when the advisor run was stored, or null if
+     * the advisor run was stored before ratings were stored.
+     */
+    val rating = enumerationByName<VulnerabilityRating>("rating").nullable()
 
     override val primaryKey: PrimaryKey
         get() = PrimaryKey(advisorResultId, vulnerabilityId, name = "${tableName}_pkey")
