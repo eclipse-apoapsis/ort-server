@@ -23,6 +23,8 @@ import com.github.michaelbull.result.getOr
 
 import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionService
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.buildPurlByRunIdentifier
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.purlOrIdentifier
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.IssueResolutionsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IssuesTable
