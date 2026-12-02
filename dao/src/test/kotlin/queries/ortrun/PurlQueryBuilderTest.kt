@@ -20,12 +20,16 @@
 package org.eclipse.apoapsis.ortserver.dao.queries.ortrun
 
 import io.kotest.core.spec.style.WordSpec
+import io.kotest.matchers.maps.beEmpty
+import io.kotest.matchers.maps.containExactly
+import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationsTable
+import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifierDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
@@ -58,6 +62,10 @@ class PurlQueryBuilderTest : WordSpec({
         db = dbExtension.db
         fixtures = dbExtension.fixtures
     }
+
+    /** Return the IDs of the given [identifiers] in the database. */
+    suspend fun idsOf(vararg identifiers: Identifier): List<Long> =
+        db.transaction { identifiers.map { IdentifierDao.getOrPut(it).id.value } }
 
     /** Return the PURLs computed by [buildPurlByRunIdentifier] for all identifiers in the [ortRunIds]. */
     suspend fun purlsFor(vararg ortRunIds: Long): Map<Pair<Long, Identifier>, String?> = db.transaction {
@@ -118,6 +126,73 @@ class PurlQueryBuilderTest : WordSpec({
             }
 
             purlsFor(ortRun.id)[ortRun.id to pkg.identifier] shouldBe "higher"
+        }
+    }
+
+    "getPurlsForIdentifierIds" should {
+        "return the base PURLs overridden by the highest-priority curated PURLs" {
+            val ortRun = fixtures.createOrtRun(fixtures.createRepository().id)
+            val analyzerJob = fixtures.createAnalyzerJob(ortRun.id)
+
+            val pkg1 = fixtures.generatePackage(Identifier("Maven", "com.example", "base-lib", "1.0.0"))
+            val pkg2 = fixtures.generatePackage(Identifier("Maven", "com.example", "curated-lib", "2.0.0"))
+            val pkg3 = fixtures.generatePackage(Identifier("Maven", "com.example", "curated-only", "3.0.0"))
+
+            fixtures.createAnalyzerRun(analyzerJob.id, packages = setOf(pkg1, pkg2, pkg3))
+
+            fixtures.resolvedConfigurationRepository.addPackageCurations(
+                ortRun.id,
+                listOf(
+                    ResolvedPackageCurations(
+                        provider = PackageCurationProviderConfig("provider1"),
+                        curations = listOf(
+                            PackageCuration(id = pkg2.identifier, data = PackageCurationData(purl = "curated-high")),
+                            PackageCuration(
+                                id = pkg3.identifier,
+                                data = PackageCurationData(purl = "curated-only-high")
+                            )
+                        )
+                    ),
+                    ResolvedPackageCurations(
+                        provider = PackageCurationProviderConfig("provider2"),
+                        curations = listOf(
+                            PackageCuration(id = pkg2.identifier, data = PackageCurationData(purl = "curated-low")),
+                            PackageCuration(
+                                id = pkg3.identifier,
+                                data = PackageCurationData(purl = "curated-only-low")
+                            )
+                        )
+                    )
+                )
+            )
+
+            val (id1, id2, id3) = idsOf(pkg1.identifier, pkg2.identifier, pkg3.identifier)
+
+            val purls = db.transaction { getPurlsForIdentifierIds(ortRun.id, listOf(id1, id2, id3)) }
+
+            purls should containExactly(
+                id1 to pkg1.purl,
+                id2 to "curated-high",
+                id3 to "curated-only-high"
+            )
+        }
+
+        "not contain identifiers without a PURL" {
+            val ortRun = fixtures.createOrtRun(fixtures.createRepository().id)
+            val analyzerJob = fixtures.createAnalyzerJob(ortRun.id)
+            val project = fixtures.getProject()
+
+            fixtures.createAnalyzerRun(analyzerJob.id, projects = setOf(project))
+
+            val projectIds = idsOf(project.identifier)
+
+            val purls = db.transaction { getPurlsForIdentifierIds(ortRun.id, projectIds) }
+
+            purls should beEmpty()
+        }
+
+        "return an empty map for empty identifier IDs" {
+            db.transaction { getPurlsForIdentifierIds(ortRunId = 1L, identifierIds = emptyList()) } should beEmpty()
         }
     }
 })

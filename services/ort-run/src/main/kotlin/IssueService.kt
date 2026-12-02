@@ -24,6 +24,7 @@ import com.github.michaelbull.result.getOr
 import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionService
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
 import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.buildPurlByRunIdentifier
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.getPurlsForIdentifierIds
 import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.purlOrIdentifier
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.IssueResolutionsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
@@ -113,7 +114,7 @@ class IssueService(
             val identifierIds = issueRows
                 .mapNotNullTo(mutableSetOf()) { it.getOrNull(OrtRunsIssuesTable.identifierId)?.value }
 
-            val purlByIdentifierId = getPurlByIdentifierIdForOrtRun(ortRunId, identifierIds)
+            val purlByIdentifierId = getPurlsForIdentifierIds(ortRunId, identifierIds)
             val issues = assembleIssues(
                 issueRows,
                 resolutionsByOrtRunIssueId,

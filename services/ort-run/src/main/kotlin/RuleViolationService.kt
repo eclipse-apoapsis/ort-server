@@ -24,6 +24,7 @@ import com.github.michaelbull.result.getOr
 import org.eclipse.apoapsis.ortserver.components.resolutions.ruleviolations.RuleViolationResolutionService
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
 import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.buildPurlByRunIdentifier
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.getPurlsForIdentifierIds
 import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.purlOrIdentifier
 import org.eclipse.apoapsis.ortserver.dao.repositories.evaluatorjob.EvaluatorJobsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.evaluatorrun.EvaluatorRunsRuleViolationsTable
@@ -134,7 +135,7 @@ class RuleViolationService(
             val identifierIds = ruleViolationRows
                 .mapNotNullTo(mutableSetOf()) { it.getOrNull(RuleViolationsTable.identifierId)?.value }
 
-            val purlByIdentifierId = getPurlByIdentifierIdForOrtRun(ortRunId, identifierIds)
+            val purlByIdentifierId = getPurlsForIdentifierIds(ortRunId, identifierIds)
             val ruleViolations = assembleRuleViolations(
                 ruleViolationRows,
                 resolutionsByRuleViolationId,
