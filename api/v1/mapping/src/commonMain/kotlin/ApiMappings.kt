@@ -22,18 +22,23 @@
 package org.eclipse.apoapsis.ortserver.api.v1.mapping
 
 import org.eclipse.apoapsis.ortserver.api.v1.model.AdvisorDetails as ApiAdvisorDetails
+import org.eclipse.apoapsis.ortserver.api.v1.model.AdvisorHealthMetrics as ApiAdvisorHealthMetrics
 import org.eclipse.apoapsis.ortserver.api.v1.model.AdvisorJob as ApiAdvisorJob
 import org.eclipse.apoapsis.ortserver.api.v1.model.AdvisorJobConfiguration as ApiAdvisorJobConfiguration
 import org.eclipse.apoapsis.ortserver.api.v1.model.AnalyzerJob as ApiAnalyzerJob
 import org.eclipse.apoapsis.ortserver.api.v1.model.AnalyzerJobConfiguration as ApiAnalyzerJobConfiguration
 import org.eclipse.apoapsis.ortserver.api.v1.model.AnalyzerPhase as ApiAnalyzerPhase
 import org.eclipse.apoapsis.ortserver.api.v1.model.ComparisonOperator as ApiComparisonOperator
+import org.eclipse.apoapsis.ortserver.api.v1.model.Criticality as ApiCriticality
 import org.eclipse.apoapsis.ortserver.api.v1.model.EcosystemStats as ApiEcosystemStats
 import org.eclipse.apoapsis.ortserver.api.v1.model.EnvironmentConfig as ApiEnvironmentConfig
 import org.eclipse.apoapsis.ortserver.api.v1.model.EnvironmentVariableDeclaration as ApiEnvironmentVariableDeclaration
 import org.eclipse.apoapsis.ortserver.api.v1.model.EvaluatorJob as ApiEvaluatorJob
 import org.eclipse.apoapsis.ortserver.api.v1.model.EvaluatorJobConfiguration as ApiEvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.api.v1.model.FilterOperatorAndValue as ApiFilterOperatorAndValue
+import org.eclipse.apoapsis.ortserver.api.v1.model.HealthMetric as ApiHealthMetric
+import org.eclipse.apoapsis.ortserver.api.v1.model.HealthMetricFilters as ApiHealthMetricFilters
+import org.eclipse.apoapsis.ortserver.api.v1.model.HealthSummary as ApiHealthSummary
 import org.eclipse.apoapsis.ortserver.api.v1.model.Issue as ApiIssue
 import org.eclipse.apoapsis.ortserver.api.v1.model.IssueFilter as ApiIssueFilter
 import org.eclipse.apoapsis.ortserver.api.v1.model.JobConfigurations as ApiJobConfigurations
@@ -56,6 +61,7 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.Package as ApiPackage
 import org.eclipse.apoapsis.ortserver.api.v1.model.PackageCuration
 import org.eclipse.apoapsis.ortserver.api.v1.model.PackageCurationData as ApiPackageCurationData
 import org.eclipse.apoapsis.ortserver.api.v1.model.PackageFilters as ApiPackageFilters
+import org.eclipse.apoapsis.ortserver.api.v1.model.PackageHealthMetrics as ApiPackageHealthMetrics
 import org.eclipse.apoapsis.ortserver.api.v1.model.PackageManagerConfiguration as ApiPackageManagerConfiguration
 import org.eclipse.apoapsis.ortserver.api.v1.model.PathExclude as ApiPathExclude
 import org.eclipse.apoapsis.ortserver.api.v1.model.PathExcludeReason as ApiPathExcludeReason
@@ -105,6 +111,7 @@ import org.eclipse.apoapsis.ortserver.model.EnvironmentConfig
 import org.eclipse.apoapsis.ortserver.model.EnvironmentVariableDeclaration
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJob
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
+import org.eclipse.apoapsis.ortserver.model.HealthMetricFilters
 import org.eclipse.apoapsis.ortserver.model.JobConfigurations
 import org.eclipse.apoapsis.ortserver.model.JobStatus
 import org.eclipse.apoapsis.ortserver.model.JobSummaries
@@ -153,6 +160,11 @@ import org.eclipse.apoapsis.ortserver.model.runs.RuleViolationFilters
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.VcsInfo
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorDetails
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorHealthMetrics
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.Criticality
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.HealthMetric
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.HealthSummary
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.PackageHealthMetrics
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.Vulnerability
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.VulnerabilityReference
 import org.eclipse.apoapsis.ortserver.model.runs.repository.IssueResolution
@@ -661,6 +673,42 @@ fun ApiScannerJobConfiguration.mapToModel() = ScannerJobConfiguration(
 
 fun AdvisorDetails.mapToApi() = ApiAdvisorDetails(name = name)
 
+fun Criticality.mapToApi() = ApiCriticality.valueOf(name)
+
+fun HealthMetric.mapToApi() = ApiHealthMetric(
+    name = name,
+    documentation = documentation,
+    documentationLink = documentationLink,
+    minValue = minValue,
+    maxValue = maxValue,
+    higherIsBetter = higherIsBetter,
+    value = value,
+    referenceValue = referenceValue,
+    criticality = criticality?.mapToApi(),
+    reason = reason,
+    details = details
+)
+
+fun HealthSummary.mapToApi() = ApiHealthSummary(
+    overallScore = overallScore?.mapToApi(),
+    analyzedAt = analyzedAt,
+    analyzedRevision = analyzedRevision,
+    toolVersion = toolVersion
+)
+
+fun AdvisorHealthMetrics.mapToApi() = ApiAdvisorHealthMetrics(
+    advisor = advisor.mapToApi(),
+    summary = summary?.mapToApi(),
+    metrics = metrics.map { it.mapToApi() }
+)
+
+fun PackageHealthMetrics.mapToApi() = ApiPackageHealthMetrics(
+    identifier = identifier.mapToApi(),
+    purl = purl,
+    criticalityCounts = criticalityCounts.mapKeys { (criticality, _) -> criticality.mapToApi() },
+    advisorResults = advisorResults.map { it.mapToApi() }
+)
+
 fun Vulnerability.mapToApi() = ApiVulnerability(
     externalId = externalId,
     summary = summary,
@@ -905,6 +953,12 @@ fun ApiVulnerabilityFilters.mapToModel(): VulnerabilityFilters = VulnerabilityFi
     identifier = identifier?.mapToModel { it },
     purl = purl?.mapToModel { it },
     externalId = externalId?.mapToModel { it },
+    advisors = advisors?.mapToModel { it }
+)
+
+fun ApiHealthMetricFilters.mapToModel() = HealthMetricFilters(
+    identifier = identifier?.mapToModel { it },
+    purl = purl?.mapToModel { it },
     advisors = advisors?.mapToModel { it }
 )
 
