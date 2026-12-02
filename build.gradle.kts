@@ -51,6 +51,12 @@ dependencyAnalysis {
             onDuplicateClassWarnings { severity("ignore") }
         }
 
+        project(projects.components.authorization.authorizationBackend) {
+            onIncorrectConfiguration {
+                exclude(libs.aedile)
+            }
+        }
+
         project(projects.api.v1.apiV1Client) {
             onUnusedDependencies {
                 // The dependency is wrongly reported as unused.
