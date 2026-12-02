@@ -23,6 +23,7 @@ import com.github.michaelbull.result.Ok
 
 import io.kotest.assertions.AssertionErrorBuilder
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.maps.shouldContainExactly
 import io.kotest.matchers.shouldBe
 
 import io.mockk.coEvery
@@ -51,8 +52,10 @@ import org.eclipse.apoapsis.ortserver.model.AdvisorJob
 import org.eclipse.apoapsis.ortserver.model.AdvisorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.JobStatus
 import org.eclipse.apoapsis.ortserver.model.OrtRun
+import org.eclipse.apoapsis.ortserver.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedConfiguration
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun as ModelAdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
 import org.eclipse.apoapsis.ortserver.model.runs.repository.VulnerabilityResolution as ModelVulnerabilityResolution
 import org.eclipse.apoapsis.ortserver.model.runs.repository.VulnerabilityResolutionReason as ModelVulnerabilityResolutionReason
@@ -412,6 +415,88 @@ class AdvisorWorkerTest : StringSpec({
 
             val resolvedVuln = resolvedItemsSlot.captured.vulnerabilities.keys.single()
             resolvedVuln.externalId shouldBe advisorVulnerability.id
+        }
+    }
+
+    "The ratings of vulnerabilities should be stored with the advisor run" {
+        val advisorVulnerability = Vulnerability(
+            id = "CVE-2023-0002",
+            references = listOf(
+                VulnerabilityReference(
+                    url = URI.create("http://cve.example.org"),
+                    scoringSystem = "CVSS:3.1",
+                    severity = null,
+                    score = 9.8f,
+                    vector = null
+                )
+            )
+        )
+
+        val advisorRunResult = OrtResult.EMPTY.copy(
+            advisor = AdvisorRun(
+                startTime = Instant.fromEpochSeconds(TIME_STAMP_SECONDS).toJavaInstant(),
+                endTime = Instant.fromEpochSeconds(TIME_STAMP_SECONDS).toJavaInstant(),
+                environment = OrtTestData.environment,
+                config = OrtTestData.advisorConfiguration,
+                results = sortedMapOf(
+                    Identifier("Maven:com.example:package:1.0") to listOf(
+                        AdvisorResult(
+                            advisor = AdvisorDetails(name = "VulnerableCode"),
+                            summary = AdvisorSummary(
+                                startTime = Instant.fromEpochSeconds(TIME_STAMP_SECONDS).toJavaInstant(),
+                                endTime = Instant.fromEpochSeconds(TIME_STAMP_SECONDS).toJavaInstant()
+                            ),
+                            vulnerabilities = listOf(advisorVulnerability)
+                        )
+                    )
+                )
+            )
+        )
+
+        val ortRun = mockOrtRun()
+
+        mockkStatic(ORT_SERVER_MAPPINGS_FILE)
+        every { ortRun.mapToOrt(any(), any(), any(), any(), any(), any()) } returns
+                OrtResult.EMPTY.copy(analyzer = OrtAnalyzerRun.EMPTY)
+
+        val advisorRunSlot = slot<ModelAdvisorRun>()
+
+        val ortRunService = mockk<OrtRunService> {
+            coEvery { getAdvisorJob(any()) } returns advisorJob
+            coEvery { getAnalyzerRunForOrtRun(any()) } returns OrtTestData.analyzerRun.mapToModel(ANALYZER_JOB_ID)
+            coEvery { startAdvisorJob(any()) } returns advisorJob
+            coEvery { getOrtRepositoryInformation(any()) } returns mockk()
+            coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
+            coEvery { storeAdvisorRun(capture(advisorRunSlot)) } just runs
+            coEvery { storeResolvedItems(any(), any()) } just runs
+        }
+
+        val context = mockk<WorkerContext> {
+            every { this@mockk.ortRun } returns ortRun
+            every { this@mockk.configManager } returns mockConfigManager()
+            coEvery { resolvePluginConfigSecrets(any()) } returns emptyMap()
+        }
+        val contextFactory = mockContextFactory(context)
+
+        val runner = spyk(createRunner())
+        coEvery { runner.run(any(), any(), any()) } coAnswers { advisorRunResult }
+
+        val worker = AdvisorWorker(
+            db = mockk(),
+            runner = runner,
+            ortRunService = ortRunService,
+            contextFactory = contextFactory,
+            adminConfigService = mockk(relaxed = true),
+            issueResolutionService = mockIssueResolutionService(),
+            vulnerabilityResolutionService = mockVulnerabilityResolutionService()
+        )
+
+        mockkTransaction {
+            worker.run(ADVISOR_JOB_ID, TRACE_ID) shouldBe RunResult.Success
+
+            val advisorResult = advisorRunSlot.captured.results.values.single().single()
+            advisorResult.vulnerabilityRatings shouldContainExactly
+                    mapOf(advisorVulnerability.mapToModel() to VulnerabilityRating.CRITICAL)
         }
     }
 
