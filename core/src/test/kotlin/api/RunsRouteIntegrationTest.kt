@@ -77,6 +77,7 @@ import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApiSummary
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToModel
 import org.eclipse.apoapsis.ortserver.api.v1.model.ComparisonOperator
+import org.eclipse.apoapsis.ortserver.api.v1.model.Criticality as ApiCriticality
 import org.eclipse.apoapsis.ortserver.api.v1.model.EcosystemStats
 import org.eclipse.apoapsis.ortserver.api.v1.model.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.api.v1.model.Issue as ApiIssue
@@ -91,6 +92,7 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.OrtRunStatus as ApiOrtRunStat
 import org.eclipse.apoapsis.ortserver.api.v1.model.OrtRunSummary
 import org.eclipse.apoapsis.ortserver.api.v1.model.Package as ApiPackage
 import org.eclipse.apoapsis.ortserver.api.v1.model.PackageFilters
+import org.eclipse.apoapsis.ortserver.api.v1.model.PackageHealthMetrics
 import org.eclipse.apoapsis.ortserver.api.v1.model.PathExclude as ApiPathExclude
 import org.eclipse.apoapsis.ortserver.api.v1.model.PathExcludeReason as ApiPathExcludeReason
 import org.eclipse.apoapsis.ortserver.api.v1.model.PathInclude as ApiPathInclude
@@ -151,6 +153,9 @@ import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.VcsInfo
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorConfiguration
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorResult
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.Criticality
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.HealthMetric
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.HealthSummary
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.Vulnerability
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.VulnerabilityReference
 import org.eclipse.apoapsis.ortserver.model.runs.reporter.Report
@@ -271,6 +276,87 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
         )
 
         dbExtension.fixtures.createAnalyzerRun(analyzerJob.id, projects = projects)
+
+        return ortRun
+    }
+
+    /**
+     * Create an ORT run with health data for two packages: Scorecard and CrOSSD results for "alpha", with an overall
+     * score of 8 of 10, and for "beta", with an overall score of 3 of 10.
+     */
+    suspend fun createRunWithHealthMetrics(): OrtRun {
+        val ortRun = dbExtension.fixtures.createOrtRun(
+            repositoryId = repositoryId,
+            revision = "revision",
+            jobConfigurations = JobConfigurations()
+        )
+
+        val alpha = Identifier("Maven", "com.example", "alpha", "1.0")
+        val beta = Identifier("NPM", "", "beta", "2.0")
+        val packages = setOf(alpha, beta).mapTo(mutableSetOf()) { dbExtension.fixtures.generatePackage(it) }
+
+        dbExtension.fixtures.createAnalyzerRun(
+            analyzerJobId = dbExtension.fixtures.createAnalyzerJob(ortRunId = ortRun.id).id,
+            packages = packages,
+            curatedPackages = packages.mapTo(mutableSetOf()) { pkg ->
+                pkg.copy(purl = pkg.purl.replace("alpha", "alpha-curated"))
+            }
+        )
+
+        val advisorJob = dbExtension.fixtures.createAdvisorJob(
+            ortRunId = ortRun.id,
+            configuration = AdvisorJobConfiguration(advisors = listOf("Crossd", "Scorecard"))
+        )
+
+        fun metric(name: String, value: Double?, criticality: Criticality?) = HealthMetric(
+            name = name,
+            documentation = null,
+            documentationLink = null,
+            minValue = 0.0,
+            maxValue = 10.0,
+            higherIsBetter = true,
+            value = value,
+            referenceValue = null,
+            criticality = criticality,
+            reason = null,
+            details = emptyList()
+        )
+
+        fun result(advisorName: String, metrics: List<HealthMetric>, overallScore: Double? = null) = AdvisorResult(
+            advisorName = advisorName,
+            startTime = Clock.System.now().toDatabasePrecision(),
+            endTime = Clock.System.now().toDatabasePrecision(),
+            issues = emptyList(),
+            vulnerabilities = emptyList(),
+            healthMetrics = metrics,
+            healthSummary = overallScore?.let {
+                HealthSummary(
+                    overallScore = metric("Aggregate-Score", it, null),
+                    analyzedAt = null,
+                    analyzedRevision = null,
+                    toolVersion = null
+                )
+            }
+        )
+
+        dbExtension.fixtures.advisorRunRepository.create(
+            advisorJobId = advisorJob.id,
+            startTime = Clock.System.now().toDatabasePrecision(),
+            endTime = Clock.System.now().toDatabasePrecision(),
+            environment = generateAdvisorEnvironment(),
+            config = generateAdvisorConfiguration(),
+            providerIssues = emptySet(),
+            results = mapOf(
+                alpha to listOf(
+                    result("Scorecard", listOf(metric("Code-Review", 0.0, Criticality.CRITICAL)), overallScore = 8.0),
+                    result("Crossd", listOf(metric("Elephant-Factor", 5.0, Criticality.MEDIUM)))
+                ),
+                beta to listOf(
+                    result("Scorecard", listOf(metric("License", 10.0, Criticality.LOW)), overallScore = 3.0),
+                    result("Crossd", listOf(metric("Elephant-Factor", 2.0, Criticality.HIGH)))
+                )
+            )
+        )
 
         return ortRun
     }
@@ -4170,6 +4256,100 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
 
             requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
                 get("/api/v1/runs/$ortRunId/vulnerabilities/advisors")
+            }
+        }
+    }
+
+    "GET /runs/{runId}/health-metrics" should {
+        "return the health metrics of the packages, sorted by the worst overall score by default" {
+            integrationTestApplication {
+                val ortRun = createRunWithHealthMetrics()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/health-metrics")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val healthMetrics = response.body<PagedResponse<PackageHealthMetrics>>()
+
+                healthMetrics.pagination.sortProperties shouldBe
+                    listOf(SortProperty("overallScore", SortDirection.ASCENDING))
+                healthMetrics.data.map { it.identifier.name } should containExactly("beta", "alpha")
+
+                with(healthMetrics.data[1]) {
+                    purl shouldBe "pkg:Maven/com.example/alpha-curated@1.0"
+                    criticalityCounts shouldBe mapOf(ApiCriticality.CRITICAL to 1, ApiCriticality.MEDIUM to 1)
+                    advisorResults.map { it.advisor.name } should containExactly("Crossd", "Scorecard")
+                    advisorResults[1].summary?.overallScore?.value shouldBe 8.0
+                    advisorResults[1].metrics.map { it.name } should containExactly("Code-Review")
+                }
+            }
+        }
+
+        "filter by advisor and sort by the given field" {
+            integrationTestApplication {
+                val ortRun = createRunWithHealthMetrics()
+
+                val response = superuserClient.get(
+                    "/api/v1/runs/${ortRun.id}/health-metrics?advisors=crossd&sort=identifier"
+                )
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val healthMetrics = response.body<PagedResponse<PackageHealthMetrics>>()
+
+                healthMetrics.data.map { it.identifier.name } should containExactly("alpha", "beta")
+                healthMetrics.data.flatMap { it.advisorResults }.map { it.advisor.name } should
+                    containExactly("Crossd", "Crossd")
+            }
+        }
+
+        "reject an unsupported sort field" {
+            integrationTestApplication {
+                val ortRun = createRunWithHealthMetrics()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/health-metrics?sort=unknown")
+
+                response shouldHaveStatus HttpStatusCode.BadRequest
+            }
+        }
+
+        "respond with NotFound if the ORT run does not exist" {
+            integrationTestApplication {
+                superuserClient.get("/api/v1/runs/999/health-metrics") shouldHaveStatus HttpStatusCode.NotFound
+            }
+        }
+
+        "require RepositoryPermission.READ_ORT_RUNS" {
+            val ortRun = createRunWithHealthMetrics()
+
+            requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
+                get("/api/v1/runs/${ortRun.id}/health-metrics")
+            }
+        }
+    }
+
+    "GET /runs/{runId}/health-metrics/advisors" should {
+        "return the advisors that reported health data" {
+            integrationTestApplication {
+                val ortRun = createRunWithHealthMetrics()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/health-metrics/advisors")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                response.body<List<String>>() should containExactly("Crossd", "Scorecard")
+            }
+        }
+
+        "respond with NotFound if the ORT run does not exist" {
+            integrationTestApplication {
+                superuserClient.get("/api/v1/runs/999/health-metrics/advisors") shouldHaveStatus
+                    HttpStatusCode.NotFound
+            }
+        }
+
+        "require RepositoryPermission.READ_ORT_RUNS" {
+            val ortRun = createRunWithHealthMetrics()
+
+            requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
+                get("/api/v1/runs/${ortRun.id}/health-metrics/advisors")
             }
         }
     }

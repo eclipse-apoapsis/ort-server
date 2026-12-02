@@ -40,6 +40,7 @@ import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApiSummary
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToModel
 import org.eclipse.apoapsis.ortserver.api.v1.model.ComparisonOperator
 import org.eclipse.apoapsis.ortserver.api.v1.model.FilterOperatorAndValue
+import org.eclipse.apoapsis.ortserver.api.v1.model.HealthMetricFilters
 import org.eclipse.apoapsis.ortserver.api.v1.model.IssueFilter
 import org.eclipse.apoapsis.ortserver.api.v1.model.JobSummaries
 import org.eclipse.apoapsis.ortserver.api.v1.model.Licenses
@@ -63,6 +64,8 @@ import org.eclipse.apoapsis.ortserver.components.authorization.service.InvalidHi
 import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportStorageService
 import org.eclipse.apoapsis.ortserver.core.apiDocs.deleteRun
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRun
+import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunHealthMetricAdvisors
+import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunHealthMetrics
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunIssues
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunLogs
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunPackageLicenses
@@ -93,7 +96,9 @@ import org.eclipse.apoapsis.ortserver.model.repositories.OrtRunRepository
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.RuleViolation
+import org.eclipse.apoapsis.ortserver.model.runs.advisor.PackageHealthMetrics
 import org.eclipse.apoapsis.ortserver.services.RepositoryService
+import org.eclipse.apoapsis.ortserver.services.ortrun.HealthMetricService
 import org.eclipse.apoapsis.ortserver.services.ortrun.IssueService
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
 import org.eclipse.apoapsis.ortserver.services.ortrun.PackageService
@@ -122,6 +127,7 @@ private const val RESPOND_ASYNC = "respond-async"
 /** API for the run's endpoint. This endpoint provides information related to ORT runs and their results. */
 @Suppress("LongMethod")
 fun Route.runs() = route("runs") {
+    val healthMetricService by inject<HealthMetricService>()
     val issueService by inject<IssueService>()
     val ortRunRepository by inject<OrtRunRepository>()
     val repositoryService by inject<RepositoryService>()
@@ -279,6 +285,28 @@ fun Route.runs() = route("runs") {
             route("advisors") {
                 get(getRunVulnerabilityAdvisors, requireRunPermission()) {
                     val advisors = vulnerabilityService.getAdvisorsForOrtRunId(call.ortRun.id)
+                    call.respond(HttpStatusCode.OK, advisors.toList())
+                }
+            }
+        }
+
+        route("health-metrics") {
+            get(getRunHealthMetrics, requireRunPermission()) {
+                val pagingOptions = call.pagingOptions(SortProperty("overallScore", SortDirection.ASCENDING))
+                val filters = call.healthMetricFilters()
+
+                val healthMetrics = healthMetricService.listForOrtRunId(
+                    call.ortRun.id,
+                    pagingOptions.mapToModel(),
+                    filters.mapToModel()
+                )
+
+                call.respond(HttpStatusCode.OK, healthMetrics.mapToApi(PackageHealthMetrics::mapToApi))
+            }
+
+            route("advisors") {
+                get(getRunHealthMetricAdvisors, requireRunPermission()) {
+                    val advisors = healthMetricService.getAdvisorsForOrtRunId(call.ortRun.id)
                     call.respond(HttpStatusCode.OK, advisors.toList())
                 }
             }
@@ -645,6 +673,14 @@ private fun ApplicationCall.issueFilters(): IssueFilter =
             FilterOperatorAndValue(ComparisonOperator.ILIKE, it)
         },
         severity = severityFilter()
+    )
+
+/** Extract the health metric filters from this [ApplicationCall]. */
+private fun ApplicationCall.healthMetricFilters(): HealthMetricFilters =
+    HealthMetricFilters(
+        identifier = parameters["identifier"]?.let { FilterOperatorAndValue(ComparisonOperator.ILIKE, it) },
+        purl = parameters["purl"]?.let { FilterOperatorAndValue(ComparisonOperator.ILIKE, it) },
+        advisors = stringSetFilter("advisors")
     )
 
 /** Extract the vulnerability filters from this [ApplicationCall]. */
