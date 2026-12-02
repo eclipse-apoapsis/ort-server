@@ -76,6 +76,11 @@
       "matchPackageNames": ["pnpm", "ghcr.io/pnpm/pnpm"],
       "groupName": "pnpm",
       "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Update the Kotlin Gradle plugins together with the Kotlin libraries, as they share the same version.",
+      "matchPackageNames": ["org.jetbrains.kotlin:**", "org.jetbrains.kotlin.**"],
+      "groupName": "kotlin"
     }
   ]
 }
