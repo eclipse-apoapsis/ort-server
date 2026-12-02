@@ -25,6 +25,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobsT
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.scannerjob.ScannerJobsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.PackageProvenancesTable
@@ -125,12 +126,32 @@ class LicenseFindingService(private val db: Database) {
         val licenseFindingsJoin = buildLicenseFindingsJoin()
 
         // Lateral subquery: fetch one purl per identifier for the current ORT run. Each ORT run has at most one
-        // analyzer run, so LIMIT 1 is a safety net rather than a meaningful filter.
+        // analyzer run, so LIMIT 1 is a safety net rather than a meaningful filter. The purl is the one of the package
+        // with the curations applied by ORT.
+        // TODO: Remove the fallback for ORT runs without resolved packages. These keep the purl of the package as
+        //       analyzed.
+        val curatedPackages = PackagesTable.alias("curated_packages")
+        val packagePurl = CustomFunction<String>(
+            "COALESCE",
+            TextColumnType(),
+            curatedPackages[PackagesTable.purl],
+            PackagesTable.purl
+        ).alias("package_purl")
         val purlSubquery = PackagesTable
             .join(PackagesAnalyzerRunsTable, JoinType.INNER, PackagesTable.id, PackagesAnalyzerRunsTable.packageId)
             .join(AnalyzerRunsTable, JoinType.INNER, PackagesAnalyzerRunsTable.analyzerRunId, AnalyzerRunsTable.id)
             .join(AnalyzerJobsTable, JoinType.INNER, AnalyzerRunsTable.analyzerJobId, AnalyzerJobsTable.id)
-            .select(PackagesTable.purl)
+            .join(ResolvedPackagesTable, JoinType.LEFT) {
+                (ResolvedPackagesTable.ortRunId eq AnalyzerJobsTable.ortRunId) and
+                        (ResolvedPackagesTable.identifierId eq PackagesTable.identifierId)
+            }
+            .join(
+                curatedPackages,
+                JoinType.LEFT,
+                ResolvedPackagesTable.curatedPackageId,
+                curatedPackages[PackagesTable.id]
+            )
+            .select(packagePurl)
             .where {
                 (PackagesTable.identifierId eq PackageProvenancesTable.identifierId) and
                         (AnalyzerJobsTable.ortRunId eq ortRunId)
@@ -139,7 +160,7 @@ class LicenseFindingService(private val db: Database) {
             .alias("purl_sub")
 
         val join = licenseFindingsJoin.join(purlSubquery, JoinType.LEFT, lateral = true) { Op.TRUE }
-        val purl = purlSubquery[PackagesTable.purl].min().alias("purl")
+        val purl = purlSubquery[packagePurl].min().alias("purl")
         val totalCount = Count(IdentifiersTable.type).over()
 
         val query = join
@@ -165,7 +186,7 @@ class LicenseFindingService(private val db: Database) {
         identifierFilter?.let {
             query.andWhere { identifierExpression().applyFilter(it.operator, it.value) }
         }
-        purlFilter?.let { query.andWhere { purlSubquery[PackagesTable.purl].applyILike(it) } }
+        purlFilter?.let { query.andWhere { purlSubquery[packagePurl].applyILike(it) } }
 
         parameters.sortFields.forEach { orderField ->
             val sortOrder = orderField.direction.toSortOrder()

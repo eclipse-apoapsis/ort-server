@@ -41,9 +41,13 @@ import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.RepositoryType
+import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.PackageCurationProviderConfig
+import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedPackageCurations
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.RemoteArtifact
 import org.eclipse.apoapsis.ortserver.model.runs.VcsInfo
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCuration
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCurationData
 import org.eclipse.apoapsis.ortserver.model.util.ComparisonOperator
 import org.eclipse.apoapsis.ortserver.model.util.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.model.util.ListQueryParameters
@@ -73,7 +77,10 @@ class LicenseFindingServiceTest : WordSpec() {
                 fixtures,
                 db,
                 duplicatePackageEntries = testCase.name.name ==
-                    "count each package only once even with duplicate package rows"
+                    "count each package only once even with duplicate package rows",
+                resolvedArtifactPurl = RESOLVED_ARTIFACT_PURL.takeIf {
+                    testCase.name.name == "return and filter by the purl of the resolved package"
+                }
             )
         }
 
@@ -394,6 +401,60 @@ class LicenseFindingServiceTest : WordSpec() {
                     PackageIdentifier(seed.artifactIdentifier.mapToApi(), seed.artifactPurl)
                 )
             }
+
+            "return and filter by the purl of the resolved package" {
+                val parameters = ListQueryParameters(
+                    sortFields = listOf(OrderField("identifier", OrderDirection.ASCENDING))
+                )
+
+                val result =
+                    service.getPackagesWithDetectedLicenseForRun(seed.ortRunId, "Apache-2.0", parameters, null, null)
+                val filteredResult = service.getPackagesWithDetectedLicenseForRun(
+                    seed.ortRunId,
+                    "Apache-2.0",
+                    parameters,
+                    null,
+                    "package-resolved"
+                )
+
+                result.data should containExactly(
+                    PackageIdentifier(seed.artifactIdentifier.mapToApi(), RESOLVED_ARTIFACT_PURL),
+                    PackageIdentifier(seed.vcsIdentifier.mapToApi(), seed.vcsPurl)
+                )
+                filteredResult.data should containExactly(
+                    PackageIdentifier(seed.artifactIdentifier.mapToApi(), RESOLVED_ARTIFACT_PURL)
+                )
+            }
+
+            "keep the purl of the analyzed package for ORT runs without resolved packages" {
+                fixtures.resolvedConfigurationRepository.addPackageCurations(
+                    seed.ortRunId,
+                    listOf(
+                        ResolvedPackageCurations(
+                            provider = PackageCurationProviderConfig("provider"),
+                            curations = listOf(
+                                PackageCuration(
+                                    id = seed.artifactIdentifier,
+                                    data = PackageCurationData(purl = RESOLVED_ARTIFACT_PURL)
+                                )
+                            )
+                        )
+                    )
+                )
+
+                val result = service.getPackagesWithDetectedLicenseForRun(
+                    seed.ortRunId,
+                    "Apache-2.0",
+                    ListQueryParameters(sortFields = listOf(OrderField("identifier", OrderDirection.ASCENDING))),
+                    null,
+                    null
+                )
+
+                result.data should containExactly(
+                    PackageIdentifier(seed.artifactIdentifier.mapToApi(), seed.artifactPurl),
+                    PackageIdentifier(seed.vcsIdentifier.mapToApi(), seed.vcsPurl)
+                )
+            }
         }
 
         "getDetectedLicensesForIdentifier" should {
@@ -575,7 +636,14 @@ internal data class SeedResult(
 internal suspend fun seedData(fixtures: Fixtures, db: Database): SeedResult =
     seedData(fixtures, db, duplicatePackageEntries = false)
 
-internal suspend fun seedData(fixtures: Fixtures, db: Database, duplicatePackageEntries: Boolean): SeedResult {
+private const val RESOLVED_ARTIFACT_PURL = "pkg:maven/com.example/artifact-package-resolved@1.0"
+
+internal suspend fun seedData(
+    fixtures: Fixtures,
+    db: Database,
+    duplicatePackageEntries: Boolean,
+    resolvedArtifactPurl: String? = null
+): SeedResult {
     val artifactIdentifier = Identifier("Maven", "com.example", "artifact-package", "1.0")
     val vcsIdentifier = Identifier("Maven", "com.example", "vcs-package", "2.0")
     val otherIdentifier = Identifier("NPM", "", "other-package", "3.0")
@@ -603,7 +671,8 @@ internal suspend fun seedData(fixtures: Fixtures, db: Database, duplicatePackage
             if (duplicatePackageEntries) {
                 add(duplicateArtifactPackage)
             }
-        }
+        },
+        curatedPackages = resolvedArtifactPurl?.let { setOf(artifactPackage.copy(purl = it), vcsPackage) }.orEmpty()
     )
 
     val otherOrtRun = fixtures.createOrtRun()
