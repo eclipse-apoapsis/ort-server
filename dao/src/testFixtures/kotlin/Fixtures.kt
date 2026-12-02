@@ -210,7 +210,8 @@ class Fixtures(private val db: Database) {
         packages: Set<Package>,
         repositoryId: Long,
         projects: Set<Project> = emptySet(),
-        shortestPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap()
+        shortestPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap(),
+        curatedPackages: Set<Package> = emptySet()
     ): OrtRun {
         val ortRun = createOrtRun(
             repositoryId = repositoryId,
@@ -227,7 +228,8 @@ class Fixtures(private val db: Database) {
             analyzerJobId = analyzerJob.id,
             projects = projects,
             packages = packages,
-            shortestDependencyPaths = shortestPaths
+            shortestDependencyPaths = shortestPaths,
+            curatedPackages = curatedPackages
         )
 
         return ortRun
