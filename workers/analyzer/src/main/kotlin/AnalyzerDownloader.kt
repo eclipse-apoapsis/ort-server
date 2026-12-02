@@ -96,7 +96,7 @@ class AnalyzerDownloader {
 
         val workingTree = vcs.initWorkingTree(outputDir, vcsInfo).getOrThrow()
         val recursiveCheckout = submoduleFetchStrategy != SubmoduleFetchStrategy.DISABLED
-        vcs.updateWorkingTree(workingTree, vcsInfo.revision, recursive = recursiveCheckout).getOrThrow()
+        vcs.updateWorkingTree(workingTree, vcsInfo.revision, recursive = recursiveCheckout).onFailure { throw it }
 
         val resolvedRevision = vcs.getWorkingTree(outputDir).getRevision()
 

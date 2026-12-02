@@ -95,7 +95,7 @@ fun Route.admin() = route("admin") {
             val username = call.requireParameter("username")
 
             runCatching { userService.getUserById(username) }
-                .getOrElse { return@delete call.respond(HttpStatusCode.NotFound) }
+                .onFailure { return@delete call.respond(HttpStatusCode.NotFound) }
 
             userService.deleteUser(username)
 
@@ -117,7 +117,7 @@ fun Route.admin() = route("admin") {
                 val username = call.requireParameter("username")
 
                 runCatching { userService.getUserById(username) }
-                    .getOrElse { return@delete call.respond(HttpStatusCode.NotFound) }
+                    .onFailure { return@delete call.respond(HttpStatusCode.NotFound) }
 
                 if (requirePrincipal().username == username) {
                     return@delete call.respondError(

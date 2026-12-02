@@ -69,6 +69,7 @@ class ProjectionRegistryTest : WordSpec({
         launch {
             dbExtension.db.transaction {
                 // Only the lock is needed, but the query must be executed to acquire it.
+                @Suppress("RETURN_VALUE_NOT_USED")
                 ProjectionRegistryTable.selectAll()
                     .where {
                         (ProjectionRegistryTable.ortRunId eq key.ortRunId) and

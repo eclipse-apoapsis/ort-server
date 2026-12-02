@@ -119,8 +119,10 @@ object JobStatusLogging {
 
                 logger.error("Execution of job '$jobName' failed.", exception)
                 logger.info(jobStatus.toString())
+
+                throw exception
             }
-        }.getOrThrow()
+        }
     }
 
     /** Return the JSON property for the execution time of a job based on the given [startTime] in milliseconds. */

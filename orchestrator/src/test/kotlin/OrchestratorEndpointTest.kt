@@ -23,6 +23,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.core.test.TestCase
 import io.kotest.engine.test.TestResult
 import io.kotest.extensions.system.withEnvironment
+import io.kotest.matchers.shouldBe
 
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -70,7 +71,7 @@ class OrchestratorEndpointTest : KoinTest, StringSpec() {
             runEndpointTest {
                 declareMock<Database>()
                 val orchestrator: Orchestrator by inject()
-                orchestrator.toString()
+                orchestrator.javaClass.name shouldBe "org.eclipse.apoapsis.ortserver.orchestrator.Orchestrator"
             }
         }
 
