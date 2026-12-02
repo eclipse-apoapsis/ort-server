@@ -61,12 +61,10 @@ import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Join
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.concat
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.core.isNotNull
-import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.select
@@ -162,17 +160,7 @@ private fun findByIdentifier(
     query: Join,
     hierarchyFilter: HierarchyFilter
 ): List<RunWithPackage> {
-    val concatenatedIdentifier = concat(
-        IdentifiersTable.type,
-        stringLiteral(":"),
-        IdentifiersTable.namespace,
-        stringLiteral(":"),
-        IdentifiersTable.name,
-        stringLiteral(":"),
-        IdentifiersTable.version
-    )
-
-    val identifierCondition = concatenatedIdentifier.applyIRegex(identifier)
+    val identifierCondition = IdentifiersTable.coordinates.applyIRegex(identifier)
 
     val whereClause = hierarchyFilter.apply(identifierCondition) { level, ids ->
         generateHierarchyCondition(level, ids, hierarchyFilter)

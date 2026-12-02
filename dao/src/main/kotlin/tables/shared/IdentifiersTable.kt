@@ -22,9 +22,11 @@ package org.eclipse.apoapsis.ortserver.dao.tables.shared
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.concat
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.dao.LongEntity
 import org.jetbrains.exposed.v1.dao.LongEntityClass
 
@@ -34,6 +36,9 @@ object IdentifiersTable : LongIdTable("identifiers") {
     val namespace = text("namespace")
     val name = text("name")
     val version = text("version")
+
+    /** The identifier as a string in the form "type:namespace:name:version", for example to filter by identifier. */
+    val coordinates = concat(type, stringLiteral(":"), namespace, stringLiteral(":"), name, stringLiteral(":"), version)
 }
 
 class IdentifierDao(id: EntityID<Long>) : LongEntity(id) {

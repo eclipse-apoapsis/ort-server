@@ -41,13 +41,11 @@ import org.eclipse.apoapsis.ortserver.model.util.OrderDirection
 
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.concat
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
@@ -71,17 +69,7 @@ class ProjectService(private val db: Database) {
                 "Unsupported operator for identifier filter: ${filter.operator}"
             }
 
-            val identifierExpression = concat(
-                IdentifiersTable.type,
-                stringLiteral(":"),
-                IdentifiersTable.namespace,
-                stringLiteral(":"),
-                IdentifiersTable.name,
-                stringLiteral(":"),
-                IdentifiersTable.version
-            )
-
-            query.andWhere { identifierExpression.applyFilter(filter.operator, filter.value) }
+            query.andWhere { IdentifiersTable.coordinates.applyFilter(filter.operator, filter.value) }
         }
 
         filters.declaredLicense?.let { filter ->
