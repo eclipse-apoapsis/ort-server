@@ -56,6 +56,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     zlib1g \
     zlib1g-dev
 
+# renovate: datasource=github-releases depName=fossology/fossology
+ARG FOSSOLOGY_NOMOSSA_VERSION=4.7.2
 # renovate: datasource=rubygems depName=licensee
 ARG LICENSEE_VERSION=10.1.0
 # renovate: datasource=github-releases depName=getprovenant/provenant extractVersion=^v(?<version>.*)$
@@ -92,6 +94,14 @@ RUN mkdir -p /opt/provenant && \
     && curl -LSs "https://github.com/getprovenant/provenant/releases/download/v$PROVENANT_VERSION/$PROVENANT_ARCHIVE" | tar -xz -C /opt/provenant
 
 ENV PATH=/opt/provenant:$PATH
+
+# Install the FOSSology-nomossa binary from GitHub releases.
+RUN mkdir -p /opt/FOSSology-nomossa/bin \
+    && curl -LSs "https://github.com/fossology/fossology/releases/download/$FOSSOLOGY_NOMOSSA_VERSION/FOSSology-nomossa" \
+        -o /opt/FOSSology-nomossa/bin/FOSSology-nomossa \
+    && chmod a+x /opt/FOSSology-nomossa/bin/FOSSology-nomossa
+
+ENV PATH=/opt/FOSSology-nomossa/bin:$PATH
 
 # Use pip to install ScanCode.
 RUN curl -Os https://raw.githubusercontent.com/nexB/scancode-toolkit/v$SCANCODE_VERSION/requirements.txt && \
