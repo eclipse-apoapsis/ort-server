@@ -112,7 +112,7 @@ const SnippetSourceCard = ({ snippet }: { snippet: SnippetSource }) => {
             <div className='wrap-break-word'>{snippet.path}</div>
           </div>
           <div className='flex gap-2'>
-            <div className='text-muted-foreground shrink-0'>Line Range:</div>
+            <div className='text-muted-foreground shrink-0'>Lines:</div>
             <div>{formatLineRange(snippet.startLine, snippet.endLine)}</div>
           </div>
         </div>
