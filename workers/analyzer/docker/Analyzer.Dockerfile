@@ -24,6 +24,7 @@
 ARG ABOM_VERSION=0.2.1
 ARG ANDROID_CMD_VERSION=13114758
 ARG BAZELISK_VERSION=1.29.0
+ARG BOMBOM_VERSION=1.1.1
 ARG BOWER_VERSION=1.8.14
 ARG BUILDOZER_VERSION=f6a1982250030df9c2d24a675a04f150ff6aca6b # v8.5.1
 ARG BUN_VERSION=1.3.14
@@ -518,6 +519,34 @@ FROM scratch AS mixsbom
 COPY --from=mixsbombuild /opt/mix_sbom /opt/mix_sbom
 
 #------------------------------------------------------------------------
+# Erlang (Rebar3 SBoM wrapped in Bombom)
+FROM ort-base-image AS bombombuild
+
+COPY --from=cosign /ko-app/cosign /usr/local/bin/cosign
+
+ARG BOMBOM_VERSION
+
+ENV BOMBOM_HOME=/opt/bombom
+
+# Download and verify bombom binary signature
+RUN mkdir -p $BOMBOM_HOME/bin \
+    && ARCH=$(arch | sed s/aarch64/arm64/ | sed s/x86_64/amd64/) \
+    && curl -sSL "https://github.com/erlef/bombom/releases/download/${BOMBOM_VERSION}/bombom-linux-${ARCH}.bin" \
+       -o $BOMBOM_HOME/bin/bombom \
+    && curl -sSL "https://github.com/erlef/bombom/releases/download/${BOMBOM_VERSION}/bombom-linux-${ARCH}.bin.sigstore" \
+       -o /tmp/bombom.sigstore \
+    && cosign verify-blob \
+       --bundle /tmp/bombom.sigstore \
+       --certificate-identity-regexp "^https://github.com/erlef/bombom/.*@refs/tags/${BOMBOM_VERSION}$" \
+       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+       $BOMBOM_HOME/bin/bombom \
+    && chmod a+x $BOMBOM_HOME/bin/bombom \
+    && rm /tmp/bombom.sigstore
+
+FROM scratch AS bombom
+COPY --from=bombombuild /opt/bombom /opt/bombom
+
+#------------------------------------------------------------------------
 # Components container
 FROM ort-base-image AS components
 
@@ -641,6 +670,11 @@ COPY --from=gleam --chown=$USER:$USER $GLEAM_HOME $GLEAM_HOME
 ENV MIX_SBOM_HOME=/opt/mix_sbom
 ENV PATH=$PATH:$MIX_SBOM_HOME/bin
 COPY --from=mixsbom --chown=$USER:$USER $MIX_SBOM_HOME $MIX_SBOM_HOME
+
+# Erlang (Rebar3 SBoM wrapped in Bombom)
+ENV BOMBOM_HOME=/opt/bombom
+ENV PATH=$PATH:$BOMBOM_HOME/bin
+COPY --from=bombom --chown=$USER:$USER $BOMBOM_HOME $BOMBOM_HOME
 
 # Make sure the user executing the container has access rights in the $CARGO_HOME directory.
 RUN sudo chgrp -R 0 $CARGO_HOME && sudo chmod -R g+rwX $CARGO_HOME
