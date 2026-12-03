@@ -11,7 +11,7 @@ on:
     - main
 
 jobs:
-  commit-lint:
+  cococheck:
     runs-on: ubuntu-26.04
     steps:
     - name: Checkout Repository
@@ -19,9 +19,7 @@ jobs:
       with:
         fetch-depth: 0
 
-    - uses: wagoid/commitlint-github-action@b948419dd99f3fd78a6548d48f94e3df7f6bf3ed # v6.2.1
-      with:
-        configFile: .commitlintrc.yml
+    - uses: coco-tools/cococheck-action@f29cc0ee9ab465d30fd972b03f0740de844ba9d0 # v1.1.0
 
   completions:
     runs-on: ubuntu-26.04
