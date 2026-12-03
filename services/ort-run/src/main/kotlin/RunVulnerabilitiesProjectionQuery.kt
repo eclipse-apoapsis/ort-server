@@ -20,6 +20,7 @@
 package org.eclipse.apoapsis.ortserver.services.ortrun
 
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.purlOrIdentifier
 import org.eclipse.apoapsis.ortserver.dao.utils.applyILike
 import org.eclipse.apoapsis.ortserver.model.VulnerabilityFilters
 import org.eclipse.apoapsis.ortserver.model.util.ComparisonOperator
@@ -73,7 +74,7 @@ internal fun queryProjectedRunVulnerabilities(
                 table.identifierVersion to sortOrder
             )
 
-            "purl" -> query.orderBy(table.purl to sortOrder)
+            "purl" -> query.orderBy(purlOrIdentifier(table.purl, projectedIdentifier()) to sortOrder)
 
             "epssScore" -> {
                 // Vulnerabilities without an EPSS score come last in both directions.
@@ -108,6 +109,18 @@ internal fun queryProjectedRunVulnerabilities(
     return query to totalCount
 }
 
+/** Return an expression for the identifier of a projected vulnerability in the format of ORT. */
+private fun projectedIdentifier() =
+    concat(
+        ProjectedRunVulnerabilitiesTable.identifierType,
+        stringLiteral(":"),
+        ProjectedRunVulnerabilitiesTable.identifierNamespace,
+        stringLiteral(":"),
+        ProjectedRunVulnerabilitiesTable.identifierName,
+        stringLiteral(":"),
+        ProjectedRunVulnerabilitiesTable.identifierVersion
+    )
+
 private fun VulnerabilityFilters.toCondition(): Op<Boolean> {
     val table = ProjectedRunVulnerabilitiesTable
     var condition: Op<Boolean> = Op.TRUE
@@ -124,21 +137,10 @@ private fun VulnerabilityFilters.toCondition(): Op<Boolean> {
         }
     }
 
-    identifier?.also {
-        val identifier = concat(
-            table.identifierType,
-            stringLiteral(":"),
-            table.identifierNamespace,
-            stringLiteral(":"),
-            table.identifierName,
-            stringLiteral(":"),
-            table.identifierVersion
-        )
+    identifier?.also { condition = condition and projectedIdentifier().applyILike(it.value) }
 
-        condition = condition and identifier.applyILike(it.value)
-    }
-
-    purl?.also { condition = condition and table.purl.applyILike(it.value) }
+    // Projects have no PURL, so they are matched by their identifier instead.
+    purl?.also { condition = condition and purlOrIdentifier(table.purl, projectedIdentifier()).applyILike(it.value) }
 
     externalId?.also { condition = condition and table.externalId.applyILike(it.value) }
 

@@ -61,7 +61,6 @@ const vulnerability: VulnerabilityWithDetails = {
     name: 'library',
     version: '1.0',
   },
-  purl: '',
   rating: 'HIGH',
   resolutions: [],
   unappliedResolutions: [],
@@ -81,16 +80,15 @@ beforeEach(() => {
   mocks.vulnerabilities.mockResolvedValue(pageOf([vulnerability]));
 });
 
-it('links a vulnerability for a package with an empty PURL by its ORT ID', async () => {
+it('links a vulnerability of a project, which has no PURL, to the project by its ORT ID', async () => {
   const id = identifierToString(vulnerability.identifier);
   renderRunPage(VulnerabilitiesComponent, 'vulnerabilities');
 
   expect(getLinkTarget(await screen.findByRole('link', { name: id }))).toEqual({
-    pathname: '/organizations/1/products/2/repositories/3/runs/4/packages',
+    pathname: '/organizations/1/products/2/repositories/3/runs/4/projects',
     search: {
-      pkgId: id,
-      pkgIdType: packageIdTypeSchema.enum.ORT_ID,
-      pkgIdMatchType: 'exact',
+      projectId: id,
+      projectIdMatchType: 'exact',
       marked: id,
     },
   });

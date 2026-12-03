@@ -355,7 +355,8 @@ const OrganizationVulnerabilitiesComponent = () => {
     }),
     columnHelper.accessor(
       (vuln) => {
-        if (packageIdType === packageIdTypeSchema.enum.PURL) {
+        // Projects have no PURL, so they are shown by their identifier.
+        if (packageIdType === packageIdTypeSchema.enum.PURL && vuln.purl) {
           return vuln.purl;
         } else {
           return identifierToString(vuln.identifier);

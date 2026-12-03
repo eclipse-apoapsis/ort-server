@@ -75,8 +75,9 @@ class PurlQueryBuilderTest : WordSpec({
     /**
      * Create an ORT run with the [project], packages for [lodash], [lib], and [other], and curations for the packages
      * as ORT matches them: A curation without a version for [lodash], a curation with a version range for [lib], and an
-     * exact curation for [other]. If [withResolvedPackages] is true, the packages with the curations applied are stored
-     * as the resolved packages of the run.
+     * exact curation for [other]. There is also a curation for the [project], which ORT does not apply, as it only
+     * applies curations to packages. If [withResolvedPackages] is true, the packages with the curations applied are
+     * stored as the resolved packages of the run.
      */
     suspend fun createRunWithCurations(withResolvedPackages: Boolean): Long {
         val ortRun = fixtures.createOrtRun(fixtures.repository.id)
@@ -110,6 +111,11 @@ class PurlQueryBuilderTest : WordSpec({
                         PackageCuration(
                             id = other,
                             data = PackageCurationData(purl = "pkg:Maven/com.example/other@1.0-curated")
+                        ),
+                        // ORT does not apply curations to projects.
+                        PackageCuration(
+                            id = project,
+                            data = PackageCurationData(purl = "pkg:Gradle//project@1.0-curated")
                         )
                     )
                 )
@@ -122,7 +128,7 @@ class PurlQueryBuilderTest : WordSpec({
     val relevantIdentifiers = setOf(lodash, lib, other, project)
 
     /** Return the PURLs computed by [buildPurlByRunIdentifier] for the [relevantIdentifiers] in the [ortRunIds]. */
-    suspend fun purlsFor(vararg ortRunIds: Long): Map<Pair<Long, Identifier>, String> = db.transaction {
+    suspend fun purlsFor(vararg ortRunIds: Long): Map<Pair<Long, Identifier>, String?> = db.transaction {
         val riOrtRunId = OrtRunsTable.id.alias("ri_ort_run_id")
         val riIdentifierId = IdentifiersTable.id.alias("ri_identifier_id")
         val runIdPairs = OrtRunsTable.crossJoin(IdentifiersTable)
@@ -190,7 +196,7 @@ class PurlQueryBuilderTest : WordSpec({
                 (ortRunId to lodash) to "pkg:NPM//lodash@4.17.21-curated",
                 (ortRunId to lib) to "pkg:Maven/com.example/lib@1.5-curated",
                 (ortRunId to other) to "pkg:Maven/com.example/other@1.0-curated",
-                (ortRunId to project) to ""
+                (ortRunId to project) to null
             )
         }
 
@@ -201,7 +207,7 @@ class PurlQueryBuilderTest : WordSpec({
                 (ortRunId to lodash) to "pkg:NPM//lodash@4.17.21",
                 (ortRunId to lib) to "pkg:Maven/com.example/lib@1.5",
                 (ortRunId to other) to "pkg:Maven/com.example/other@1.0-curated",
-                (ortRunId to project) to ""
+                (ortRunId to project) to null
             )
         }
 
@@ -213,6 +219,28 @@ class PurlQueryBuilderTest : WordSpec({
 
             purls[resolvedRunId to lib] shouldBe "pkg:Maven/com.example/lib@1.5-curated"
             purls[legacyRunId to lib] shouldBe "pkg:Maven/com.example/lib@1.5"
+        }
+        "keep an empty PURL of a package to distinguish it from a project" {
+            val pkg = fixtures.generatePackage(lodash).copy(purl = "")
+
+            val runIds = listOf(true, false).map { withResolvedPackages ->
+                val ortRun = fixtures.createOrtRun(fixtures.repository.id)
+                fixtures.createAnalyzerRun(
+                    fixtures.createAnalyzerJob(ortRun.id).id,
+                    projects = setOf(fixtures.getProject(project)),
+                    packages = setOf(pkg),
+                    curatedPackages = if (withResolvedPackages) setOf(pkg) else emptySet()
+                )
+
+                ortRun.id
+            }
+
+            purlsFor(*runIds.toLongArray()) should containExactly(
+                (runIds[0] to lodash) to "",
+                (runIds[0] to project) to null,
+                (runIds[1] to lodash) to "",
+                (runIds[1] to project) to null
+            )
         }
     }
 

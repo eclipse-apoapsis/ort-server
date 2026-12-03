@@ -387,7 +387,8 @@ val getOrganizationVulnerabilities: RouteConfig.() -> Unit = {
         }
 
         queryParameter<String>("purl") {
-            description = "Defines a purl to filter the results by. Uses a case-insensitive substring match."
+            description = "Defines a purl to filter the results by. Uses a case-insensitive substring match. " +
+                    "Vulnerabilities of projects, which have no purl, are matched against their ORT identifier instead."
         }
 
         queryParameter<String>("externalId") {
@@ -427,12 +428,25 @@ val getOrganizationVulnerabilities: RouteConfig.() -> Unit = {
                                 rating = VulnerabilityRating.HIGH,
                                 ortRunIds = listOf(40, 53),
                                 repositoriesCount = 2
+                            ),
+                            // Projects have no purl.
+                            VulnerabilityWithStats(
+                                vulnerability = Vulnerability(
+                                    externalId = "CVE-2021-5678",
+                                    summary = "A vulnerability of a project",
+                                    description = "A description",
+                                    references = emptyList()
+                                ),
+                                identifier = Identifier("Gradle", "org.namespace", "project", "1.0"),
+                                rating = VulnerabilityRating.MEDIUM,
+                                ortRunIds = listOf(40),
+                                repositoriesCount = 1
                             )
                         ),
                         PagingData(
                             limit = 20,
                             offset = 0,
-                            totalCount = 1,
+                            totalCount = 2,
                             sortProperties = listOf(SortProperty("rating", SortDirection.DESCENDING))
                         ),
                         VulnerabilityForRunsFilters(

@@ -214,6 +214,7 @@ const VulnerabilityCard = ({
             purl={vulnerability.purl}
             packageIdType={packageIdType}
             params={params}
+            linkProjectWhenPurlIsNull
             copyClassName='h-5 px-2 align-middle'
           />
         </div>
@@ -369,7 +370,8 @@ const VulnerabilitiesComponent = () => {
     }),
     columnHelper.accessor(
       (vuln) => {
-        if (packageIdType === packageIdTypeSchema.enum.PURL) {
+        // Projects have no PURL, so they are shown by their identifier.
+        if (packageIdType === packageIdTypeSchema.enum.PURL && vuln.purl) {
           return vuln.purl;
         } else {
           return identifierToString(vuln.identifier);
