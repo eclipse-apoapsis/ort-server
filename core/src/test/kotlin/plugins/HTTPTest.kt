@@ -64,7 +64,7 @@ import org.koin.ktor.plugin.Koin
 
 private val responseMessage = "A compressible API response. ".repeat(50)
 private val smallResponse = "s".repeat(1023)
-private val jsonResponse = "{\"message\":\"$responseMessage\"}"
+private val jsonResponse = """{"message":"$responseMessage"}"""
 
 class HTTPTest : WordSpec({
     afterEach {

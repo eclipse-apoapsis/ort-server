@@ -37,7 +37,7 @@ class NuGetGenerator : EnvironmentConfigGenerator<NuGetDefinition> {
 
     override suspend fun generate(builder: ConfigFileBuilder, definitions: Collection<NuGetDefinition>) {
         builder.buildInUserHome(NUGET_CONFIG_PATH) {
-            println("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+            println("""<?xml version="1.0" encoding="utf-8"?>""")
             println("<configuration>")
 
             println("<packageSources>".prependIndent(INDENT_2_SPACES))
@@ -95,19 +95,19 @@ class NuGetGenerator : EnvironmentConfigGenerator<NuGetDefinition> {
         builder: ConfigFileBuilder,
         definition: NuGetDefinition
     ) =
-        "<add key=\"Username\" value=\"${builder.secretRef(definition.service.usernameSecret)}\" />".prependIndent(
+        """<add key="Username" value="${builder.secretRef(definition.service.usernameSecret)}" />""".prependIndent(
             INDENT_6_SPACES
         )
 
     private fun generatePasswordBlock(
         builder: ConfigFileBuilder,
         definition: NuGetDefinition
-    ) = "<add key=\"ClearTextPassword\" value=\"${builder.secretRef(definition.service.passwordSecret)}\" />"
+    ) = """<add key="ClearTextPassword" value="${builder.secretRef(definition.service.passwordSecret)}" />"""
         .prependIndent(INDENT_6_SPACES)
 
     private fun generateApiKeyBlock(
         definition: NuGetDefinition,
         builder: ConfigFileBuilder
-    ) = "<add key=\"${definition.sourcePath}\" value=\"${builder.secretRef(definition.service.passwordSecret)}\" />"
+    ) = """<add key="${definition.sourcePath}" value="${builder.secretRef(definition.service.passwordSecret)}" />"""
         .prependIndent(INDENT_4_SPACES)
 }

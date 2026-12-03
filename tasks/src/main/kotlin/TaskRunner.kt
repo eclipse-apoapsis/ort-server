@@ -117,7 +117,7 @@ private const val TASK_RUNNER_SECTION = "taskRunner"
 private const val TASKS_PROPERTY = "tasks"
 
 /** Line breaks, together with the whitespace around them, to be replaced in the reason of a failed task. */
-private val LINE_BREAKS = Regex("\\s*\\R\\s*")
+private val LINE_BREAKS = Regex("""\s*\R\s*""")
 
 /** The name under which a failure to set up the task runner itself is reported. */
 private const val TASK_RUNNER_NAME = "task runner"

@@ -71,7 +71,7 @@ class OrtServerJsonEncoderTest : WordSpec({
         "not corrupt the output when the message contains JSON special characters" {
             val json = encodeEvent("value is \"{}\"", RuntimeException("boom"), "a\\b")
 
-            json.jsonObject["formattedMessage"]?.jsonPrimitive?.content shouldBe "value is \"a\\b\""
+            json.jsonObject["formattedMessage"]?.jsonPrimitive?.content shouldBe """value is "a\b""""
             json.jsonObject["throwable"]?.jsonPrimitive?.content.orEmpty() shouldNotContain "\u0000"
         }
     }
