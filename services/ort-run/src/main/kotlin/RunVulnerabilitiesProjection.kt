@@ -19,7 +19,6 @@
 
 package org.eclipse.apoapsis.ortserver.services.ortrun
 
-import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityReference
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionBuilder
 import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.getPurlsForIdentifierIds
@@ -40,7 +39,9 @@ import org.eclipse.apoapsis.ortserver.shared.apimodel.Identifier
 import org.eclipse.apoapsis.ortserver.shared.apimodel.VulnerabilityResolution
 
 import org.jetbrains.exposed.v1.core.Expression
+import org.jetbrains.exposed.v1.core.IntegerColumnType
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Max
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
@@ -92,7 +93,7 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
         const val TYPE = "run-vulnerabilities"
 
         /** The current version of the schema of the projection. */
-        const val SCHEMA_VERSION = 4
+        const val SCHEMA_VERSION = 5
 
         /** The default number of affected packages for which the projection is built at once. */
         const val DEFAULT_CHUNK_SIZE = 500
@@ -126,6 +127,10 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
         val legacyRatings =
             buildLegacyRatingByVulnerability(runVulnerabilities, runVulnerabilities[VulnerabilitiesTable.id])
 
+        // A vulnerability is expected to be reported only once per package by an advisor. If it is reported multiple
+        // times, the highest rating is used, so that the rows stay unique.
+        val rating = Max(effectiveRating(storedRating(), legacyRatings.rating), IntegerColumnType()).alias("rating")
+
         val vulnerabilityRows = joinRun()
             .join(legacyRatings.alias, JoinType.LEFT) { VulnerabilitiesTable.id eq legacyRatings.vulnerabilityId }
             .select(
@@ -140,10 +145,10 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
                 IdentifiersTable.name,
                 IdentifiersTable.version,
                 AdvisorResultsTable.advisorName,
-                legacyRatings.rating
+                rating
             )
             .where { (OrtRunsTable.id eq ortRunId) and (IdentifiersTable.id inList identifierIds) }
-            .withDistinct()
+            .groupBy(VulnerabilitiesTable.id, IdentifiersTable.id, AdvisorResultsTable.advisorName)
             .toList()
 
         val referencesByVulnerabilityId =
@@ -171,8 +176,7 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
             this[ProjectedRunVulnerabilitiesTable.externalId] = row[VulnerabilitiesTable.externalId]
             this[ProjectedRunVulnerabilitiesTable.summary] = row[VulnerabilitiesTable.summary]
             this[ProjectedRunVulnerabilitiesTable.description] = row[VulnerabilitiesTable.description]
-            this[ProjectedRunVulnerabilitiesTable.rating] =
-                row[legacyRatings.rating] ?: VulnerabilityRating.NONE.ordinal
+            this[ProjectedRunVulnerabilitiesTable.rating] = checkNotNull(row[rating])
             this[ProjectedRunVulnerabilitiesTable.epssScore] = references.highestEpssScore()
             this[ProjectedRunVulnerabilitiesTable.purl] = purlsByIdentifierId[identifierId]
             this[ProjectedRunVulnerabilitiesTable.identifierType] = identifier.type
