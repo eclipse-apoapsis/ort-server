@@ -20,10 +20,12 @@
 import type { ComponentType } from 'react';
 
 import type { VulnerabilityWithStats } from '@/api';
+import { HelpPanel } from '@/components/help/help-panel';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { renderInteractiveWithRouter } from './render-interactive';
 
-// Renders the page of a run with the given subpath, such as 'issues', with the given search.
+// Renders the page of a run with the given subpath, such as 'issues', with the given search. The
+// help panel is rendered next to it, as it is in the application.
 export const renderRunPage = (
   Component: ComponentType,
   subpage: string,
@@ -32,6 +34,7 @@ export const renderRunPage = (
   renderInteractiveWithRouter(
     <TooltipProvider>
       <Component />
+      <HelpPanel />
     </TooltipProvider>,
     {
       path: `/organizations/1/products/2/repositories/3/runs/4/${subpage}${search}`,

@@ -26,6 +26,7 @@ import { RunWithPackage } from '@/api/types.gen';
 import { BreakableString } from '@/components/breakable-string';
 import { DataTable } from '@/components/data-table/data-table';
 import { RegexForm } from '@/components/form/regex-form';
+import { HelpButton } from '@/components/help/help-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
 import {
@@ -177,7 +178,10 @@ function SearchPackageComponent() {
   return (
     <Card className='h-fit'>
       <CardHeader>
-        <CardTitle>Search Package</CardTitle>
+        <div className='flex items-center gap-1'>
+          <CardTitle>Search Package</CardTitle>
+          <HelpButton topic='packages#search' />
+        </div>
         <CardDescription>
           Search for ORT runs of this repository that contain matching packages.
         </CardDescription>
