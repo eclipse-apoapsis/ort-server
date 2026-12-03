@@ -39,6 +39,7 @@ ARG GLEAM_VERSION=1.13.0
 ARG GO_VERSION=1.27.0
 ARG HASKELL_STACK_VERSION=2.13.1
 ARG FNM_VERSION=1.38.1
+ARG MIX_SBOM_VERSION=0.9.1
 ARG NODEJS_VERSION=24.15.0
 ARG NUGET_INSPECTOR_VERSION=0.10.0
 ARG PHP_VERSION=8.3
@@ -488,6 +489,35 @@ FROM scratch AS gleam
 COPY --from=gleambuild /opt/gleam /opt/gleam
 
 #------------------------------------------------------------------------
+# Elixir (Mix SBoM)
+FROM ort-base-image AS mixsbombuild
+
+COPY --from=cosign /ko-app/cosign /usr/local/bin/cosign
+
+ARG MIX_SBOM_VERSION
+
+ENV MIX_SBOM_HOME=/opt/mix_sbom
+
+# Download and verify mix_sbom binary signature
+RUN mkdir -p $MIX_SBOM_HOME/bin \
+    && ARCH=$(arch | sed s/aarch64/ARM64/ | sed s/x86_64/X64/) \
+    && curl -sSL "https://github.com/erlef/mix_sbom/releases/download/v${MIX_SBOM_VERSION}/mix_sbom_Linux_${ARCH}" \
+       -o $MIX_SBOM_HOME/bin/mix_sbom \
+    && curl -sSL "https://github.com/erlef/mix_sbom/releases/download/v${MIX_SBOM_VERSION}/mix_sbom_Linux_${ARCH}.sigstore" \
+       -o /tmp/mix_sbom.sigstore \
+    && cosign verify-blob \
+       --bundle /tmp/mix_sbom.sigstore \
+       --certificate-identity-regexp "^https://github.com/erlef/mix_sbom/.*@refs/tags/v${MIX_SBOM_VERSION}$" \
+       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+       $MIX_SBOM_HOME/bin/mix_sbom \
+    && chmod a+x $MIX_SBOM_HOME/bin/mix_sbom \
+    && rm /tmp/mix_sbom.sigstore \
+    && $MIX_SBOM_HOME/bin/mix_sbom --version
+
+FROM scratch AS mixsbom
+COPY --from=mixsbombuild /opt/mix_sbom /opt/mix_sbom
+
+#------------------------------------------------------------------------
 # Components container
 FROM ort-base-image AS components
 
@@ -606,6 +636,11 @@ COPY --from=bazel --chown=$USER:$USER /opt/go/bin/buildozer /opt/go/bin/buildoze
 ENV GLEAM_HOME=/opt/gleam
 ENV PATH=$PATH:$GLEAM_HOME/bin
 COPY --from=gleam --chown=$USER:$USER $GLEAM_HOME $GLEAM_HOME
+
+# Elixir (Mix SBoM)
+ENV MIX_SBOM_HOME=/opt/mix_sbom
+ENV PATH=$PATH:$MIX_SBOM_HOME/bin
+COPY --from=mixsbom --chown=$USER:$USER $MIX_SBOM_HOME $MIX_SBOM_HOME
 
 # Make sure the user executing the container has access rights in the $CARGO_HOME directory.
 RUN sudo chgrp -R 0 $CARGO_HOME && sudo chmod -R g+rwX $CARGO_HOME
