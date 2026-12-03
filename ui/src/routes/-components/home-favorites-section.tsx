@@ -268,7 +268,7 @@ const FavoriteListItem = ({ favorite }: { favorite: FavoriteItem }) => {
       <Link
         to={favorite.to as LinkProps['to']}
         params={favorite.params as LinkProps['params']}
-        className='min-w-0 flex-1 text-sm break-words text-blue-400 hover:underline'
+        className='link min-w-0 flex-1 text-sm break-words'
       >
         {favorite.breadcrumbs.join(' / ')}
       </Link>
@@ -340,7 +340,7 @@ const SortableFavoriteGroupCard = ({
             ref={handleRef}
             type='button'
             aria-label={`Reorder ${group.title}`}
-            className='text-muted-foreground flex h-4 w-4 cursor-grab items-center justify-center rounded-sm hover:text-black focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing'
+            className='text-muted-foreground hover:text-foreground flex h-4 w-4 cursor-grab items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing'
           >
             <GripVerticalIcon className='h-4 w-4' />
           </button>
@@ -376,7 +376,7 @@ export const HomeFavoritesSection = ({
     <Card>
       <CardHeader>
         <CardTitle className='flex items-center gap-2'>
-          <Star className='fill-foreground text-foreground h-5 w-5 dark:fill-white dark:text-white' />
+          <Star className='fill-foreground text-foreground h-5 w-5' />
           Favorites
         </CardTitle>
         <CardDescription>

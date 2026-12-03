@@ -45,7 +45,7 @@ export const ProductPackagesStatisticsCard = ({
   return (
     <StatisticsCard
       title='Packages'
-      icon={() => <Boxes className='h-4 w-4 text-green-500' />}
+      icon={() => <Boxes className='h-4 w-4' />}
       value={total || '-'}
       counts={counts?.map(({ name, count }) => ({
         key: name,

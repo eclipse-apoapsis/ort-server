@@ -74,25 +74,25 @@ const ProductStatisticsFallback = ({ value }: StatisticsFallbackProps) => (
   <div className='grid grid-cols-4 gap-2'>
     <StatisticsCard
       title='Vulnerabilities'
-      icon={() => <ShieldQuestion className='h-4 w-4 text-orange-500' />}
+      icon={() => <ShieldQuestion className='h-4 w-4' />}
       value={value}
       className='hover:bg-muted/50 h-full'
     />
     <StatisticsCard
       title='Issues'
-      icon={() => <Bug className='h-4 w-4 text-orange-500' />}
+      icon={() => <Bug className='h-4 w-4' />}
       value={value}
       className='hover:bg-muted/50 h-full'
     />
     <StatisticsCard
       title='Rule Violations'
-      icon={() => <Scale className='h-4 w-4 text-orange-500' />}
+      icon={() => <Scale className='h-4 w-4' />}
       value={value}
       className='hover:bg-muted/50 h-full'
     />
     <StatisticsCard
       title='Packages'
-      icon={() => <Boxes className='h-4 w-4 text-orange-500' />}
+      icon={() => <Boxes className='h-4 w-4' />}
       value={value}
       className='hover:bg-muted/50 h-full'
     />

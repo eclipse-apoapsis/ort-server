@@ -47,7 +47,7 @@ export const OrganizationVulnerabilitiesStatisticsCard = ({
   return (
     <StatisticsCard
       title='Vulnerabilities'
-      icon={() => <ShieldQuestion className='h-4 w-4 text-green-500' />}
+      icon={() => <ShieldQuestion className='h-4 w-4' />}
       value={unresolved || '-'}
       total={total || undefined}
       counts={

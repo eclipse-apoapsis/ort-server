@@ -42,7 +42,7 @@ export const MarkdownLink = ({
     href={href}
     target='_blank'
     rel='noopener noreferrer'
-    className='font-semibold text-blue-400 hover:underline'
+    className='link font-semibold'
   >
     {children}
   </a>
@@ -121,7 +121,7 @@ export const MarkdownRenderer = ({
           ),
           pre: ({ children }) => {
             return (
-              <pre className='dark:bg-muted/100 rounded bg-gray-800 p-1'>
+              <pre className='bg-muted text-foreground rounded p-1'>
                 {children}
               </pre>
             );

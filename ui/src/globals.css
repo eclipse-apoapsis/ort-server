@@ -73,6 +73,18 @@
   --color-evaluator: var(--evaluator);
   --color-reporter: var(--reporter);
 
+  --color-eco-jvm: var(--eco-jvm);
+  --color-eco-js: var(--eco-js);
+  --color-eco-python: var(--eco-python);
+  --color-eco-go: var(--eco-go);
+  --color-eco-rust: var(--eco-rust);
+  --color-eco-dotnet: var(--eco-dotnet);
+  --color-eco-ruby: var(--eco-ruby);
+  --color-eco-apple: var(--eco-apple);
+  --color-eco-php: var(--eco-php);
+  --color-eco-cpp: var(--eco-cpp);
+  --color-eco-other: var(--eco-other);
+
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -138,6 +150,20 @@
   --evaluator: rgb(51, 153, 204);
   --reporter: rgb(242, 144, 86);
 
+  /* Ecosystems, one hue per language family. They never mean status and are always shown
+     next to their name. */
+  --eco-jvm: #4655d4;
+  --eco-js: #b8378f;
+  --eco-python: #6b8514;
+  --eco-go: #0b88a0;
+  --eco-rust: #9a5a2b;
+  --eco-dotnet: #6c3db6;
+  --eco-ruby: #b23a4e;
+  --eco-apple: #5d7290;
+  --eco-php: #777bb3;
+  --eco-cpp: #7d6e62;
+  --eco-other: #5f8a84;
+
   --chart-1: var(--foreground);
   --chart-2: var(--analyzer);
   --chart-3: var(--evaluator);
@@ -187,6 +213,18 @@
   --sev-medium: #e9b53b;
   --sev-low: #8a8d94;
 
+  --eco-jvm: #8a96f6;
+  --eco-js: #e384c6;
+  --eco-python: #a9c44c;
+  --eco-go: #4fc2d6;
+  --eco-rust: #d29462;
+  --eco-dotnet: #a98aec;
+  --eco-ruby: #e88a9a;
+  --eco-apple: #9db0cc;
+  --eco-php: #a9acdb;
+  --eco-cpp: #b5a598;
+  --eco-other: #a5c6c1;
+
   color-scheme: dark;
 }
 
@@ -215,5 +253,21 @@
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--input) transparent;
+  }
+}
+
+/* Entity links in tables and text: ink, not blue; the underline arrives on hover. */
+@utility link {
+  color: var(--foreground);
+  text-decoration-line: none;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  &:hover {
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(
+      in srgb,
+      var(--foreground) 45%,
+      transparent
+    );
   }
 }
