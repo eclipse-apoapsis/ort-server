@@ -46,23 +46,36 @@ export const vulnerabilityRatings = {
 const STATUS_BACKGROUND_COLOR: {
   [K in Exclude<Status, undefined>]: string;
 } = {
-  CREATED: 'bg-gray-500',
-  SCHEDULED: 'bg-blue-300 text-black',
-  RUNNING: 'bg-blue-500 text-black',
-  ACTIVE: 'bg-blue-500 text-black',
-  FAILED: 'bg-traffic-light-red text-black',
-  FINISHED: 'bg-traffic-light-green text-black',
-  FINISHED_WITH_ISSUES: 'bg-traffic-light-yellow text-black',
+  CREATED: 'bg-neutral-soft text-muted-foreground',
+  SCHEDULED: 'bg-input text-foreground',
+  RUNNING: 'bg-brand text-brand-foreground',
+  ACTIVE: 'bg-brand text-brand-foreground',
+  FAILED: 'bg-err text-background',
+  FINISHED: 'bg-ok text-background',
+  FINISHED_WITH_ISSUES: 'bg-warn-fill text-warn-fill-foreground',
+} as const;
+
+// Text badges that name a status are drawn in a soft tint of the status color.
+const STATUS_MARK_COLOR: {
+  [K in Exclude<Status, undefined>]: string;
+} = {
+  CREATED: 'bg-neutral-soft text-muted-foreground',
+  SCHEDULED: 'bg-neutral-soft text-foreground',
+  RUNNING: 'bg-brand text-brand-foreground',
+  ACTIVE: 'bg-brand text-brand-foreground',
+  FAILED: 'bg-err-soft text-err',
+  FINISHED: 'bg-ok-soft text-ok',
+  FINISHED_WITH_ISSUES: 'bg-warn-soft text-warn',
 } as const;
 
 const STATUS_FONT_COLOR: { [K in Exclude<Status, undefined>]: string } = {
-  CREATED: 'text-gray-500',
-  SCHEDULED: 'text-blue-300',
-  RUNNING: 'text-blue-500',
-  ACTIVE: 'text-blue-500',
-  FAILED: 'text-traffic-light-red',
-  FINISHED: 'text-traffic-light-green',
-  FINISHED_WITH_ISSUES: 'text-traffic-light-yellow',
+  CREATED: 'text-muted-foreground',
+  SCHEDULED: 'text-muted-foreground',
+  RUNNING: 'text-brand',
+  ACTIVE: 'text-brand',
+  FAILED: 'text-err',
+  FINISHED: 'text-ok',
+  FINISHED_WITH_ISSUES: 'text-warn',
 } as const;
 
 const STATUS_CLASS: {
@@ -80,17 +93,17 @@ const STATUS_CLASS: {
 const RULE_VIOLATION_SEVERITY_BG_COLOR: {
   [K in Severity]: string;
 } = {
-  ERROR: 'bg-traffic-light-red text-black',
-  WARNING: 'bg-traffic-light-yellow text-black',
-  HINT: 'bg-blue-300 text-black',
+  ERROR: 'bg-err text-background',
+  WARNING: 'bg-warn-fill text-warn-fill-foreground',
+  HINT: 'bg-muted-foreground text-background',
 } as const;
 
 const ISSUE_SEVERITY_BG_COLOR: {
   [K in Severity]: string;
 } = {
-  ERROR: 'bg-traffic-light-red text-black',
-  WARNING: 'bg-traffic-light-yellow text-black',
-  HINT: 'bg-blue-300 text-black',
+  ERROR: 'bg-err text-background',
+  WARNING: 'bg-warn-fill text-warn-fill-foreground',
+  HINT: 'bg-muted-foreground text-background',
 } as const;
 
 // TailwindCSS class accessor functions
@@ -103,15 +116,23 @@ const ISSUE_SEVERITY_BG_COLOR: {
 // Get the color class for coloring the background of elements
 export function getStatusBackgroundColor(status: Status): string {
   if (status === undefined) {
-    return 'bg-gray-300 text-black';
+    return 'bg-border text-muted-foreground';
   }
   return STATUS_BACKGROUND_COLOR[status];
+}
+
+// Get the color class for a badge that names a status
+export function getStatusMarkColor(status: Status): string {
+  if (status === undefined) {
+    return 'bg-neutral-soft text-muted-foreground';
+  }
+  return STATUS_MARK_COLOR[status];
 }
 
 // Get the color class for font coloring
 export function getStatusFontColor(status: Status): string {
   if (status === undefined) {
-    return 'text-gray-300';
+    return 'text-muted-foreground/60';
   }
   return STATUS_FONT_COLOR[status];
 }
@@ -130,16 +151,16 @@ export function getVulnerabilityRatingBackgroundColor(
 ): string {
   switch (rating) {
     case 'CRITICAL':
-      return 'bg-traffic-light-red text-black';
+      return 'bg-sev-critical text-background';
     case 'HIGH':
-      return 'bg-orange-400 text-black';
+      return 'bg-sev-high text-background';
     case 'MEDIUM':
-      return 'bg-traffic-light-yellow text-black';
+      return 'bg-sev-medium text-sev-ink';
     case 'LOW':
-      return 'bg-yellow-300 text-black';
+      return 'bg-sev-low text-sev-ink';
     case 'NONE':
     default:
-      return 'bg-neutral-300 text-black';
+      return 'bg-neutral-soft text-muted-foreground';
   }
 }
 
@@ -167,15 +188,15 @@ export function getHealthMetricCriticalityBackgroundColor(
 ): string {
   switch (criticality) {
     case 'CRITICAL':
-      return 'bg-traffic-light-red text-black';
+      return 'bg-sev-critical text-background';
     case 'HIGH':
-      return 'bg-orange-400 text-black';
+      return 'bg-sev-high text-background';
     case 'MEDIUM':
-      return 'bg-traffic-light-yellow text-black';
+      return 'bg-sev-medium text-sev-ink';
     case 'LOW':
-      return 'bg-green-300 text-black';
+      return 'bg-sev-low text-sev-ink';
     default:
-      return 'bg-neutral-300 text-black';
+      return 'bg-neutral-soft text-muted-foreground';
   }
 }
 

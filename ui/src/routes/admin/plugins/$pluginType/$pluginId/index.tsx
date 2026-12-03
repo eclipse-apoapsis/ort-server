@@ -340,7 +340,6 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
             </p>
           }
           placeholder='Assign organizations...'
-          badgeClassName='bg-amber-200 text-black'
           onChange={(newSelected) => {
             const oldIds = template.organizationIds ?? [];
             const newIds = newSelected.map((o) => Number(o.value));
@@ -388,19 +387,19 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
               {templateOption ? (
                 <>
                   <span className='text-sm'>{templateOption.value}</span>
-                  <Badge className='bg-blue-200 text-black'>
-                    {pluginOption.type}
-                  </Badge>
+                  <Badge variant='outline'>{pluginOption.type}</Badge>
                   {templateOption.isFinal && (
-                    <Badge className='bg-green-200 text-black'>Final</Badge>
+                    <Badge className='bg-ok-soft text-ok border-transparent'>
+                      Final
+                    </Badge>
                   )}
                 </>
               ) : (
                 <>
-                  <Badge className='bg-gray-200 text-black'>Not set</Badge>
-                  <Badge className='bg-blue-200 text-black'>
-                    {pluginOption.type}
+                  <Badge className='bg-neutral-soft text-muted-foreground border-transparent'>
+                    Not set
                   </Badge>
+                  <Badge variant='outline'>{pluginOption.type}</Badge>
                 </>
               )}
             </div>

@@ -219,7 +219,7 @@ const IncludesExcludesItem = ({
           {leavesNothing && (
             <TriangleAlert
               aria-label={texts[kind].leavesNothingLabel}
-              className='text-traffic-light-yellow ml-2 inline size-4 align-text-bottom'
+              className='text-warn ml-2 inline size-4 align-text-bottom'
             />
           )}
         </span>
@@ -344,7 +344,7 @@ const IncludesExcludesItem = ({
                 className={columns.actions}
                 onClick={() => remove(index)}
               >
-                <TrashIcon className='h-4 w-4 text-red-500' />
+                <TrashIcon className='text-err h-4 w-4' />
               </Button>
             </div>
           );
@@ -355,9 +355,9 @@ const IncludesExcludesItem = ({
         {leavesNothing && projectSuggestions && (
           <div
             role='alert'
-            className='border-traffic-light-yellow flex items-start gap-2 rounded-md border px-3 py-2 text-sm'
+            className='border-warn flex items-start gap-2 rounded-md border px-3 py-2 text-sm'
           >
-            <TriangleAlert className='text-traffic-light-yellow mt-0.5 size-4 shrink-0' />
+            <TriangleAlert className='text-warn mt-0.5 size-4 shrink-0' />
             <span>
               {entries.length === 1
                 ? 'This pattern would '
@@ -401,7 +401,7 @@ const MatchCount = ({ kind, entry, suggestions }: MatchCountProps) => {
   // An entry that excludes everything on its own is marked, so that it can be found in the list.
   return effect.leavesNothing ? (
     <p className='flex items-start gap-1 text-xs font-medium'>
-      <TriangleAlert className='text-traffic-light-yellow size-3.5 shrink-0' />
+      <TriangleAlert className='text-warn size-3.5 shrink-0' />
       {effect.text}
     </p>
   ) : (

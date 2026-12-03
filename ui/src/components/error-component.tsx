@@ -47,7 +47,7 @@ export const ErrorComponent = ({
     <Card className={cn('flex h-full', className)}>
       <CardHeader>
         <CardTitle className='flex gap-2 align-baseline'>
-          <TriangleAlert className='text-traffic-light-red size-5' />
+          <TriangleAlert className='text-err size-5' />
           <div>{title}</div>
         </CardTitle>
         <CardDescription>{`Error: ${message}`}</CardDescription>
