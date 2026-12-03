@@ -135,6 +135,7 @@ import org.eclipse.apoapsis.ortserver.model.ResolvableSecret
 import org.eclipse.apoapsis.ortserver.model.SecretSource
 import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.User
+import org.eclipse.apoapsis.ortserver.model.VulnerabilityRating as ModelVulnerabilityRating
 import org.eclipse.apoapsis.ortserver.model.repositories.OrtRunRepository
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.AppliedPackageCurationRef
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.PackageCurationProviderConfig
@@ -4143,6 +4144,77 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                             ApiSeverity.ERROR to 1
                         )
                     )
+                }
+            }
+        }
+
+        "return vulnerability counts with the ratings stored by the advisor" {
+            integrationTestApplication {
+                val ortRun = dbExtension.fixtures.createOrtRun(
+                    repositoryId = repositoryId,
+                    revision = "revision",
+                    jobConfigurations = JobConfigurations()
+                )
+
+                val lowSeverity = Vulnerability(
+                    externalId = "CVE-2021-1111",
+                    summary = null,
+                    description = null,
+                    references = listOf(
+                        VulnerabilityReference("https://example.com", "CVSS:3.1", "LOW", null, null)
+                    )
+                )
+                val scoreOnly = Vulnerability(
+                    externalId = "CVE-2021-2222",
+                    summary = null,
+                    description = null,
+                    references = listOf(
+                        VulnerabilityReference("https://example.com", "CVSS:3.1", null, 9.8f, null)
+                    )
+                )
+
+                val advisorJob = dbExtension.fixtures.createAdvisorJob(ortRun.id)
+                dbExtension.fixtures.createAdvisorRun(
+                    advisorJob.id,
+                    mapOf(
+                        Identifier("Maven", "com.example", "example", "1.0") to listOf(
+                            AdvisorResult(
+                                advisorName = "Advisor",
+                                startTime = Clock.System.now().toDatabasePrecision(),
+                                endTime = Clock.System.now().toDatabasePrecision(),
+                                issues = emptyList(),
+                                vulnerabilities = listOf(lowSeverity, scoreOnly),
+                                healthMetrics = emptyList(),
+                                healthSummary = null,
+                                vulnerabilityRatings = mapOf(
+                                    lowSeverity to ModelVulnerabilityRating.HIGH,
+                                    scoreOnly to ModelVulnerabilityRating.CRITICAL
+                                )
+                            )
+                        )
+                    )
+                )
+                dbExtension.fixtures.advisorJobRepository.update(
+                    advisorJob.id,
+                    finishedAt = Clock.System.now().asPresent(),
+                    status = JobStatus.FINISHED.asPresent()
+                )
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/statistics")
+
+                response shouldHaveStatus HttpStatusCode.OK
+
+                val expectedCounts = mapOf(
+                    VulnerabilityRating.NONE to 0L,
+                    VulnerabilityRating.LOW to 0L,
+                    VulnerabilityRating.MEDIUM to 0L,
+                    VulnerabilityRating.HIGH to 1L,
+                    VulnerabilityRating.CRITICAL to 1L
+                )
+
+                with(response.body<OrtRunStatistics>()) {
+                    vulnerabilitiesCountByRating shouldBe expectedCounts
+                    vulnerabilitiesCountTotalByRating shouldBe expectedCounts
                 }
             }
         }
