@@ -42,7 +42,7 @@ import org.koin.core.context.stopKoin
 fun ortServerTestApplication(
     db: Database? = null,
     config: TestConfig = TestConfig.Default,
-    additionalConfigs: Map<String, Any> = mapOf(),
+    additionalConfigs: Map<String, Any> = emptyMap(),
     block: suspend ApplicationTestBuilder.() -> Unit
 ) = testApplication {
     // If a test fails, Koin keeps running which causes subsequent tests to fail with "A Koin Application has already

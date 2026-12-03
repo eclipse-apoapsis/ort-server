@@ -536,7 +536,7 @@ object OrtTestData {
                     location = TextLocation(path = "file3", startLine = 1, endLine = 2)
                 )
             ),
-            copyrightFindings = setOf(),
+            copyrightFindings = emptySet(),
             issues = listOf(issue)
         ),
         additionalData = mapOf("data-1" to "value-1")

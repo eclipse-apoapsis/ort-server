@@ -190,7 +190,7 @@ internal class KubernetesMessageSender<T : Any>(
      * allowed for a label value. Therefore, it may be split into multiple labels.
      */
     private fun createTraceIdLabels(traceId: String): Map<String, String> =
-        traceId.chunked(TRACE_LABEL_LENGTH).withIndex().fold(mapOf()) { map, value ->
+        traceId.chunked(TRACE_LABEL_LENGTH).withIndex().fold(emptyMap()) { map, value ->
             map + ("$TRACE_LABEL_PREFIX${value.index}" to value.value)
         }
 }
