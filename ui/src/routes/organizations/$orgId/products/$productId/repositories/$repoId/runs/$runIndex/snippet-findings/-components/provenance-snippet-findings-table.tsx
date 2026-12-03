@@ -27,6 +27,7 @@ import { SnippetFinding, SnippetFindingProvenance } from '@/api';
 import { getRunProvenanceSnippetFindingsOptions } from '@/api/@tanstack/react-query.gen';
 import { BreakableString } from '@/components/breakable-string';
 import { DataTable } from '@/components/data-table/data-table';
+import { HelpHeader } from '@/components/help/help-header';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Button } from '@/components/ui/button';
 import {
@@ -119,7 +120,7 @@ export const ProvenanceSnippetFindingsTable = ({
     }),
     findingColumnHelper.accessor('path', {
       id: 'path',
-      header: 'Path',
+      header: () => <HelpHeader title='Path' topic='snippet-findings#path' />,
       cell: ({ row }) => <BreakableString text={row.original.path} />,
       meta: {
         isGrow: true,
@@ -127,17 +128,26 @@ export const ProvenanceSnippetFindingsTable = ({
     }),
     findingColumnHelper.accessor('startLine', {
       id: 'startLine',
-      header: 'Lines',
+      header: () => <HelpHeader title='Lines' topic='snippet-findings#lines' />,
       enableSorting: false,
       cell: ({ row }) =>
         formatLineRange(row.original.startLine, row.original.endLine),
+      // Wide enough for the title and the help button of the header.
+      minSize: 120,
       meta: {
         widthPercentage: 10,
       },
     }),
     findingColumnHelper.accessor('snippetCount', {
       id: 'snippetCount',
-      header: 'Snippet Count',
+      header: () => (
+        <HelpHeader
+          title='Snippet Count'
+          topic='snippet-findings#snippet-count'
+        />
+      ),
+      // Wide enough for the title, the help button and the sort button of the header.
+      minSize: 180,
       meta: {
         widthPercentage: 14,
       },

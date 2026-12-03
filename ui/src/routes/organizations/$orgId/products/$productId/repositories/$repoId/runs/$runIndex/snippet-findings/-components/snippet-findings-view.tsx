@@ -31,6 +31,7 @@ import {
 import { BreakableString } from '@/components/breakable-string';
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
+import { HelpButton } from '@/components/help/help-button';
 import { Sha1Component } from '@/components/sha1-component';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -285,10 +286,13 @@ export const SnippetFindingsView = () => {
   return (
     <Card className='h-fit'>
       <CardHeader>
-        <CardTitle>
-          Detected Snippets ({provenances.pagination.totalCount} package
-          provenances with findings)
-        </CardTitle>
+        <div className='flex items-center gap-1'>
+          <CardTitle>
+            Detected Snippets ({provenances.pagination.totalCount} package
+            provenances with findings)
+          </CardTitle>
+          <HelpButton topic='snippet-findings' />
+        </div>
         <CardDescription>
           Snippet findings detected in package provenances by the configured
           scanners.
