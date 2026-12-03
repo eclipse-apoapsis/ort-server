@@ -75,7 +75,7 @@
     "recharts": "3.11.3",
     "semver": "7.8.6",
     "sonner": "2.0.8",
-    "tailwind-merge": "3.7.1",
+    "tailwind-merge": "3.7.2",
     "zod": "4.6.7",
     "zustand": "5.1.0"
   },
