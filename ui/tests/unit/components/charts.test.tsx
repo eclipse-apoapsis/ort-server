@@ -90,8 +90,12 @@ const CVSS_31 = 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H';
 const CVSS_40 =
   'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N';
 
-// `ResponsiveContainer` draws the chart only once it has measured a size.
+// `ResponsiveContainer` draws the chart only once it has measured a size,
+// which jsdom always reports as zero. Recharts measures the client size since
+// 3.11.3 and the bounding rectangle before that.
 beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     width: 400,
     height: 200,
