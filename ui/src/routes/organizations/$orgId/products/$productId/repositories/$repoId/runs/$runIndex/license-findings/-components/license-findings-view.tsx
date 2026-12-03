@@ -32,6 +32,7 @@ import {
   DataTable,
   DEFAULT_PAGE_SIZE,
 } from '@/components/data-table/data-table';
+import { HelpButton } from '@/components/help/help-button';
 import { SpdxExpressionBadgeGroup } from '@/components/licenses';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Button } from '@/components/ui/button';
@@ -297,11 +298,14 @@ export const LicenseFindingsView = () => {
   return (
     <Card className='h-fit'>
       <CardHeader>
-        <CardTitle>
-          Detected Licenses ({totalDetectedLicenses.pagination.totalCount} in
-          total
-          {filtersInUse && matching})
-        </CardTitle>
+        <div className='flex items-center gap-1'>
+          <CardTitle>
+            Detected Licenses ({totalDetectedLicenses.pagination.totalCount} in
+            total
+            {filtersInUse && matching})
+          </CardTitle>
+          <HelpButton topic='license-findings' />
+        </div>
         <CardDescription>
           Licenses as detected in projects and packages by the configured
           scanners.

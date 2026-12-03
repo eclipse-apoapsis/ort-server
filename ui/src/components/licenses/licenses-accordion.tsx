@@ -22,6 +22,7 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 
 import { Identifier } from '@/api';
 import { getRunDetectedLicensesForIdentifierOptions } from '@/api/@tanstack/react-query.gen';
+import { HelpButton } from '@/components/help/help-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import {
   Accordion,
@@ -61,7 +62,10 @@ export const LicensesAccordion = ({
         <AccordionTrigger className='py-0 font-bold'>Licenses</AccordionTrigger>
         <AccordionContent>
           <div className='grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-2 pt-2 pl-2 text-sm'>
-            <div className='font-semibold'>Declared:</div>
+            <div className='flex items-center gap-1'>
+              <div className='font-semibold'>Declared:</div>
+              <HelpButton topic='license-findings#declared-license' />
+            </div>
             {declaredLicenses.length ? (
               <div className='flex flex-wrap gap-1'>
                 {declaredLicenses.map((license, index) => (
@@ -80,7 +84,10 @@ export const LicensesAccordion = ({
               </div>
             )}
 
-            <div className='font-semibold'>Detected:</div>
+            <div className='flex items-center gap-1'>
+              <div className='font-semibold'>Detected:</div>
+              <HelpButton topic='license-findings#detected-license' />
+            </div>
             {isPending ? (
               <LoadingIndicator />
             ) : licenses?.length ? (

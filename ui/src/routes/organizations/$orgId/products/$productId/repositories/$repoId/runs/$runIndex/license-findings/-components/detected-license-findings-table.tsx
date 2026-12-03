@@ -27,6 +27,7 @@ import swhLogo from '@/assets/software-heritage-logo.svg';
 import { BreakableString } from '@/components/breakable-string';
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { DataTable } from '@/components/data-table/data-table';
+import { HelpHeader } from '@/components/help/help-header';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import {
   Tooltip,
@@ -99,7 +100,7 @@ export const DetectedLicenseFindingsTable = ({
   const findingColumns = findingColumnHelper.columns([
     findingColumnHelper.accessor('path', {
       id: 'path',
-      header: 'Path',
+      header: () => <HelpHeader title='Path' topic='license-findings#path' />,
       cell: ({ row }) => {
         const url = purl
           ? buildSwhBrowseUrl(
@@ -154,16 +155,19 @@ export const DetectedLicenseFindingsTable = ({
     }),
     findingColumnHelper.accessor('startLine', {
       id: 'startLine',
-      header: 'Lines',
+      header: () => <HelpHeader title='Lines' topic='license-findings#lines' />,
       cell: ({ row }) =>
         formatLineRange(row.original.startLine, row.original.endLine),
+      // Wide enough for the title and the help button of the header.
+      minSize: 120,
       meta: {
         widthPercentage: 10,
       },
     }),
     findingColumnHelper.accessor('score', {
       id: 'score',
-      header: 'Score',
+      header: () => <HelpHeader title='Score' topic='license-findings#score' />,
+      minSize: 90,
       meta: {
         widthPercentage: 10,
       },
@@ -171,7 +175,10 @@ export const DetectedLicenseFindingsTable = ({
     }),
     findingColumnHelper.accessor('scanner', {
       id: 'scanner',
-      header: 'Scanner',
+      header: () => (
+        <HelpHeader title='Scanner' topic='license-findings#scanner' />
+      ),
+      minSize: 100,
       meta: {
         widthPercentage: 15,
       },

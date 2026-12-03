@@ -29,6 +29,21 @@ export const helpIndex = {
       'credentials-types': 'Add Credentials To Files',
     },
   },
+  'license-findings': {
+    title: 'License Findings',
+    sections: {
+      'declared-license': 'Declared License',
+      'detected-license': 'Detected License',
+      'processed-declared-license': 'Processed Declared License',
+      'spdx-expression': 'SPDX Expression',
+      'mapped-licenses': 'Mapped Licenses',
+      'unmapped-licenses': 'Unmapped Licenses',
+      path: 'Path',
+      lines: 'Lines',
+      score: 'Score',
+      scanner: 'Scanner',
+    },
+  },
   repositories: {
     title: 'Repositories',
     sections: {
