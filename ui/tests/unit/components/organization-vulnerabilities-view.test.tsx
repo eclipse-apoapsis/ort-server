@@ -64,6 +64,17 @@ const identifierOf = (name: string) => ({
 
 const purlOf = (name: string) => `pkg:maven/com.example/${name}@1.0`;
 
+const projectVulnerability = {
+  ...createVulnerabilityWithStats('project'),
+  identifier: {
+    type: 'Gradle',
+    namespace: '',
+    name: 'project',
+    version: '1.0',
+  },
+  purl: undefined,
+};
+
 // Serve three vulnerabilities per page, named after the query and their position. The total
 // query, with a limit of one, always reports 25 vulnerabilities.
 const getVulnerabilitiesPage = (query: VulnerabilitiesQuery = {}) => {
@@ -283,5 +294,15 @@ describe('organization vulnerabilities table', () => {
     await act(() => queryClient!.invalidateQueries());
 
     expect(await screen.findByText('Advisor')).toBeVisible();
+  });
+
+  it('shows a vulnerability of a project, which has no PURL, by its identifier', async () => {
+    mocks.vulnerabilities.mockResolvedValue(pageOf([projectVulnerability]));
+
+    renderVulnerabilities();
+
+    expect(await findVulnerability('project')).toBeVisible();
+    expect(screen.getByText('Gradle::project:1.0')).toBeVisible();
+    expect(getLinkedPackageIds()).toEqual(['Gradle::project:1.0']);
   });
 });

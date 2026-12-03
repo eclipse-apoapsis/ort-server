@@ -52,7 +52,7 @@ import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.util.HierarchyFilter
 import org.eclipse.apoapsis.ortserver.shared.apimodel.Identifier
 
-import org.jetbrains.exposed.v1.core.Expression
+import org.jetbrains.exposed.v1.core.ExpressionWithColumnType
 import org.jetbrains.exposed.v1.core.Join
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -277,7 +277,7 @@ private fun findVulnerabilitiesWithIdentifier(
 
 /**
  * Search for vulnerabilities and return effective PURLs with curation resolution. Vulnerabilities of identifiers
- * without a PURL, like those of projects, are not returned.
+ * without a PURL, like those of projects, or with an empty PURL are not returned.
  */
 private fun findVulnerabilitiesWithPurl(
     externalId: String,
@@ -316,7 +316,7 @@ private fun findVulnerabilitiesWithPurl(
  * PURLs are not determined for ORT runs outside the scope of the search. Return the joined query together with the
  * expression for the PURL.
  */
-private fun Join.joinPurls(condition: Op<Boolean>): Pair<Join, Expression<String>> {
+private fun Join.joinPurls(condition: Op<Boolean>): Pair<Join, ExpressionWithColumnType<String?>> {
     val riOrtRunId = OrtRunsTable.id.alias("ri_ort_run_id")
     val riIdentifierId = IdentifiersTable.id.alias("ri_identifier_id")
     val runIdPairs = select(riOrtRunId, riIdentifierId)

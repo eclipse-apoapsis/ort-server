@@ -213,8 +213,8 @@ class InsensitiveLikeOp(expr1: Expression<*>, expr2: Expression<*>) : Comparison
  */
 class InsensitiveRegexOp(expr1: Expression<*>, expr2: Expression<*>) : ComparisonOp(expr1, expr2, "~*")
 
-/** Apply the given [value] to filter this column by using the ILIKE operator. */
-fun Expression<String>.applyILike(value: String): Op<Boolean> =
+/** Apply the given [value] to filter this column by using the ILIKE operator. Null values never match. */
+fun Expression<out String?>.applyILike(value: String): Op<Boolean> =
     InsensitiveLikeOp(this, QueryParameter("%$value%", TextColumnType()))
 
 /** Apply the given [operator] and filter [value] to filter this expression by. */
@@ -225,8 +225,8 @@ fun Expression<String>.applyFilter(operator: ComparisonOperator, value: String):
         else -> throw IllegalArgumentException("Unsupported operator.")
     }
 
-/** Apply the given [value] to filter this column by using the ~* operator. */
-fun Expression<String>.applyIRegex(value: String): Op<Boolean> =
+/** Apply the given [value] to filter this column by using the ~* operator. Null values never match. */
+fun Expression<out String?>.applyIRegex(value: String): Op<Boolean> =
     InsensitiveRegexOp(this, QueryParameter(value, TextColumnType()))
 
 /**

@@ -43,7 +43,8 @@ type RunPackageLinkProps = {
     repoId: string;
     runIndex: string;
   };
-  // Issues and rule violations without a PURL belong to a project.
+  // Issues, rule violations, and vulnerabilities without a PURL belong to a
+  // project.
   linkProjectWhenPurlIsNull?: boolean;
   copyClassName?: string;
 };

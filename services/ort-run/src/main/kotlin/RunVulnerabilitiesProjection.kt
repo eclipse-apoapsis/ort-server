@@ -22,7 +22,7 @@ package org.eclipse.apoapsis.ortserver.services.ortrun
 import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityReference
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionBuilder
-import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.buildPurlByRunIdentifier
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.getPurlsForIdentifierIds
 import org.eclipse.apoapsis.ortserver.dao.repositories.advisorjob.AdvisorJobsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.advisorrun.AdvisorResultsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.advisorrun.AdvisorResultsVulnerabilitiesTable
@@ -41,7 +41,6 @@ import org.eclipse.apoapsis.ortserver.shared.apimodel.VulnerabilityResolution
 
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -67,7 +66,7 @@ internal object ProjectedRunVulnerabilitiesTable : Table("projected_run_vulnerab
     val description = text("description").nullable()
     val rating = integer("rating")
     val epssScore = float("epss_score").nullable()
-    val purl = text("purl")
+    val purl = text("purl").nullable()
     val identifierType = text("identifier_type")
     val identifierNamespace = text("identifier_namespace")
     val identifierName = text("identifier_name")
@@ -91,7 +90,7 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
         const val TYPE = "run-vulnerabilities"
 
         /** The current version of the schema of the projection. */
-        const val SCHEMA_VERSION = 3
+        const val SCHEMA_VERSION = 4
 
         /** The default number of affected packages for which the projection is built at once. */
         const val DEFAULT_CHUNK_SIZE = 500
@@ -137,7 +136,7 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
 
         val referencesByVulnerabilityId =
             fetchReferences(vulnerabilityRows.mapTo(mutableSetOf()) { it[VulnerabilitiesTable.id].value })
-        val purlsByIdentifierId = fetchPurls(ortRunId, identifierIds)
+        val purlsByIdentifierId = getPurlsForIdentifierIds(ortRunId, identifierIds)
         val resolutionsByVulnerabilityAndIdentifier = fetchResolutions(ortRunId, identifierIds)
 
         ProjectedRunVulnerabilitiesTable.batchInsert(vulnerabilityRows, shouldReturnGeneratedValues = false) { row ->
@@ -162,8 +161,7 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
             this[ProjectedRunVulnerabilitiesTable.description] = row[VulnerabilitiesTable.description]
             this[ProjectedRunVulnerabilitiesTable.rating] = references.overallRating().ordinal
             this[ProjectedRunVulnerabilitiesTable.epssScore] = references.highestEpssScore()
-            this[ProjectedRunVulnerabilitiesTable.purl] =
-                purlsByIdentifierId[identifierId].orEmpty().ifEmpty { identifier.toFallbackPurl() }
+            this[ProjectedRunVulnerabilitiesTable.purl] = purlsByIdentifierId[identifierId]
             this[ProjectedRunVulnerabilitiesTable.identifierType] = identifier.type
             this[ProjectedRunVulnerabilitiesTable.identifierNamespace] = identifier.namespace
             this[ProjectedRunVulnerabilitiesTable.identifierName] = identifier.name
@@ -205,25 +203,6 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
                     )
                 }
             )
-
-    private fun fetchPurls(ortRunId: Long, identifierIds: List<Long>): Map<Long, String> {
-        val runIdAlias = OrtRunsTable.id.alias("ri_ort_run_id")
-        val identifierIdAlias = IdentifiersTable.id.alias("ri_identifier_id")
-        val runIdentifierPairs = selectFromRun(ortRunId, runIdAlias, identifierIdAlias)
-            .andWhere { IdentifiersTable.id inList identifierIds }
-            .withDistinct()
-            .alias("run_identifier_pairs")
-
-        val purls = buildPurlByRunIdentifier(
-            runIdentifierPairs,
-            runIdentifierPairs[runIdAlias],
-            runIdentifierPairs[identifierIdAlias]
-        )
-
-        return purls.alias
-            .select(purls.alias[purls.identifierId], purls.alias[purls.purl])
-            .associate { it[purls.alias[purls.identifierId]].value to it[purls.alias[purls.purl]] }
-    }
 
     private fun fetchResolutions(
         ortRunId: Long,
