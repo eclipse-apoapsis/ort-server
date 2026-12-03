@@ -308,12 +308,9 @@ class MavenSettingsGeneratorTest : WordSpec({
             )
 
             content.shouldContain(
-                serverBlock(
-                    "central",
-                    infraUsernameSecret,
-                    infraPasswordSecret,
-                    { secret -> mockBuilder.infraSecretResolverFun.invoke(Path(secret.path)) }
-                ).withIndent(8)
+                serverBlock("central", infraUsernameSecret, infraPasswordSecret) { secret ->
+                    mockBuilder.infraSecretResolverFun.invoke(Path(secret.path))
+                }.withIndent(8)
             )
         }
 
@@ -383,12 +380,9 @@ class MavenSettingsGeneratorTest : WordSpec({
             val content = mockBuilder.generatedText()
             content.shouldContain(serverBlock("repo", secUser, secPass).withIndent(8))
             content.shouldNotContain(
-                serverBlock(
-                    "central",
-                    infraUsernameSecret,
-                    infraPasswordSecret,
-                    { secret -> mockBuilder.infraSecretResolverFun.invoke(Path(secret.path)) }
-                ).withIndent(8)
+                serverBlock("central", infraUsernameSecret, infraPasswordSecret) { secret ->
+                    mockBuilder.infraSecretResolverFun.invoke(Path(secret.path))
+                }.withIndent(8)
             )
             content.shouldContain(
                 mirrorBlock(
@@ -443,12 +437,9 @@ class MavenSettingsGeneratorTest : WordSpec({
             val content = mockBuilder.generatedText()
             content.shouldContain(serverBlock("repo", secUser, secPass).withIndent(8))
             content.shouldContain(
-                serverBlock(
-                    "central",
-                    infraUsernameSecret,
-                    infraPasswordSecret,
-                    { secret -> mockBuilder.infraSecretResolverFun.invoke(Path(secret.path)) }
-                ).withIndent(8)
+                serverBlock("central", infraUsernameSecret, infraPasswordSecret) { secret ->
+                    mockBuilder.infraSecretResolverFun.invoke(Path(secret.path))
+                }.withIndent(8)
             )
             content.shouldContain(
                 mirrorBlock(
