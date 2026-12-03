@@ -119,7 +119,7 @@ export const AnalyzerFields = ({
           <FormItem>
             <FormControl>
               <Switch
-                className='my-4 mr-4 data-[state=checked]:bg-green-500'
+                className='my-4 mr-4'
                 checked={field.value}
                 disabled
                 onCheckedChange={field.onChange}
@@ -198,7 +198,7 @@ export const AnalyzerFields = ({
           />
           <div className='flex flex-col gap-2'>
             <h3>{environmentVariables.label}</h3>
-            <div className='text-sm text-gray-500'>
+            <div className='text-muted-foreground text-sm'>
               {environmentVariables.description}
             </div>
             {(() => {

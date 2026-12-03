@@ -98,7 +98,7 @@ const RepositoryRunsComponent = () => {
                   {getRepositoryTypeLabel(repo.type)} repository
                 </span>{' '}
                 <Link
-                  className='text-sm font-semibold break-all hover:text-blue-400 hover:underline'
+                  className='link text-sm font-semibold break-all'
                   to={repo.url}
                   target='_blank'
                 >

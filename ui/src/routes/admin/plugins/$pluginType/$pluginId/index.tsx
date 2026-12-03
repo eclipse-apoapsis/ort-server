@@ -296,7 +296,6 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
         <div className='flex items-center gap-2'>
           <span className='text-sm'>Global Template</span>
           <Switch
-            className='data-[state=checked]:bg-green-500'
             checked={template.isGlobal}
             onCheckedChange={() => toggleIsGlobal()}
           />
@@ -330,12 +329,12 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
             onFocus: () => setIsSelectorUsed(true),
           }}
           emptyIndicator={
-            <p className='text-center text-lg leading-10 text-gray-600 dark:text-gray-400'>
+            <p className='text-muted-foreground text-center text-lg leading-10'>
               No results found.
             </p>
           }
           loadingIndicator={
-            <p className='text-center text-lg leading-10 text-gray-600 dark:text-gray-400'>
+            <p className='text-muted-foreground text-center text-lg leading-10'>
               Loading...
             </p>
           }

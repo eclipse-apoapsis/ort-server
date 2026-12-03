@@ -219,12 +219,12 @@ export const CreateUserForm = ({
                       {...field}
                       placeholder='(optional) Start typing to find organizations...'
                       emptyIndicator={
-                        <p className='text-center text-lg leading-10 text-gray-600 dark:text-gray-400'>
+                        <p className='text-muted-foreground text-center text-lg leading-10'>
                           No results found.
                         </p>
                       }
                       loadingIndicator={
-                        <p className='text-center text-lg leading-10 text-gray-600 dark:text-gray-400'>
+                        <p className='text-muted-foreground text-center text-lg leading-10'>
                           Loading...
                         </p>
                       }

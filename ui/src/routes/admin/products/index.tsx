@@ -89,7 +89,7 @@ const ProductCard = ({ product }: { product: Product }) => (
   <div className='flex flex-col gap-1'>
     <div className='flex items-center justify-between gap-2'>
       <Link
-        className='font-semibold wrap-anywhere text-blue-400 hover:underline'
+        className='link font-semibold wrap-anywhere'
         to='/organizations/$orgId/products/$productId'
         params={{
           orgId: product.organizationId.toString(),

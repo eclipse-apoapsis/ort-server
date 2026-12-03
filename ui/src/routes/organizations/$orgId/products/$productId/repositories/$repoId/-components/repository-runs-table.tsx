@@ -232,7 +232,8 @@ const SummaryCard = ({
                     {Object.entries(summary.labels!).map(([key, value]) => (
                       <Badge
                         key={key}
-                        className='max-w-full min-w-0 shrink bg-gray-200 break-words whitespace-normal text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                        variant='secondary'
+                        className='max-w-full min-w-0 shrink break-words whitespace-normal'
                       >
                         {key}: {value}
                       </Badge>
@@ -266,7 +267,7 @@ const RunIndexCell = ({
   return (
     <div className='flex items-center gap-1.5'>
       <Link
-        className='font-semibold text-blue-400 hover:underline'
+        className='link font-semibold'
         to={
           '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
         }

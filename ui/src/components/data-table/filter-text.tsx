@@ -57,9 +57,7 @@ export function FilterText({
       <PopoverTrigger asChild>
         <Button variant='ghost' size='narrow'>
           {showTitle && <span className='text-sm'>{title}</span>}
-          <Filter
-            className={cn('size-4', value.length > 0 && 'text-blue-500')}
-          />
+          <Filter className={cn('size-4', value.length > 0 && 'text-brand')} />
         </Button>
       </PopoverTrigger>
       <PopoverContent>
@@ -90,7 +88,7 @@ export function FilterText({
           >
             <XCircle
               className={cn(
-                'h-fit text-gray-400',
+                'text-muted-foreground h-fit',
                 value.length === 0 ? 'opacity-40' : 'opacity-100'
               )}
             />

@@ -61,7 +61,7 @@ const SnippetProvenance = ({ snippet }: { snippet: SnippetSource }) => {
         href={snippet.artifactUrl}
         target='_blank'
         rel='noopener noreferrer'
-        className='text-blue-400 hover:underline'
+        className='link'
       >
         <BreakableString text={snippet.artifactUrl} />
       </a>
@@ -75,7 +75,7 @@ const SnippetProvenance = ({ snippet }: { snippet: SnippetSource }) => {
           href={snippet.vcsUrl}
           target='_blank'
           rel='noopener noreferrer'
-          className='text-blue-400 hover:underline'
+          className='link'
         >
           <BreakableString text={snippet.vcsUrl} />
         </a>

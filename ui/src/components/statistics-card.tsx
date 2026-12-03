@@ -74,7 +74,7 @@ export const StatisticsCard = ({
       <CardContent className='text-sm'>
         <div className='flex flex-col items-start'>
           {counts.length > 0 && counts.some(({ count }) => count > 0) ? (
-            <div className='relative mb-2 h-3 w-full overflow-hidden rounded-sm bg-gray-100'>
+            <div className='bg-border relative mb-2 h-3 w-full overflow-hidden rounded-sm'>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className='relative h-full w-full cursor-default'>
