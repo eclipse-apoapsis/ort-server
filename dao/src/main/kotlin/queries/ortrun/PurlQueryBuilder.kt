@@ -34,10 +34,12 @@ import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.ExpressionWithColumnType
 import org.jetbrains.exposed.v1.core.ExpressionWithColumnTypeAlias
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.LongColumnType
 import org.jetbrains.exposed.v1.core.QueryAlias
 import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.castTo
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNotNull
@@ -48,6 +50,9 @@ import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.core.times
 import org.jetbrains.exposed.v1.jdbc.select
+
+/** The exclusive upper limit of the rank of a curation within its provider, as ranks are stored as integers. */
+private const val CURATION_RANK_LIMIT = 1L shl 31
 
 private class CuratedPurlResult(
     val alias: QueryAlias,
@@ -89,7 +94,7 @@ fun buildPurlByRunIdentifier(
         .groupBy(bpOrtRunId, bpIdentifierId)
         .alias("base_purl_by_run_identifier")
 
-    // Curated PURL using composite rank (provider_rank * 10000 + curation_rank).
+    // Curated PURL with the highest priority, see buildCuratedPurlByRunIdentifier().
     val curated = buildCuratedPurlByRunIdentifier(runIdPairs, riOrtRunIdCol, riIdentifierIdCol)
 
     // Combine: COALESCE(curated, base, '').
@@ -140,8 +145,10 @@ fun purlOrIdentifier(
  *
  * Replace two separate min/filter passes (find min provider_rank, filter, then find
  * min curation_rank within those, filter again) with collapsing both dimensions into a
- * single composite key which preserves the lexicographic ordering (provider_rank is
- * always the dominant term).
+ * single composite key `provider_rank * 2^31 + curation_rank`. As both ranks are
+ * non-negative integers below 2^31, this key preserves the lexicographic ordering
+ * exactly (provider_rank is always the dominant term). It is computed as a BIGINT to
+ * avoid overflows.
  *
  * With the composite rank, the resolution becomes 3 stages instead of 5:
  * 1. Collect all candidates with their composite rank
@@ -160,9 +167,9 @@ private fun buildCuratedPurlByRunIdentifier(
     // Stage 1: All curated PURL candidates with composite rank.
     val ccOrtRunId = riOrtRunIdCol.alias("cc_ort_run_id")
     val ccIdentifierId = riIdentifierIdCol.alias("cc_identifier_id")
-    val compositeRank =
-        (ResolvedPackageCurationProvidersTable.rank * 10000 + ResolvedPackageCurationsTable.rank)
-            .alias("composite_rank")
+    val providerRank = ResolvedPackageCurationProvidersTable.rank.castTo(LongColumnType())
+    val curationRank = ResolvedPackageCurationsTable.rank.castTo(LongColumnType())
+    val compositeRank = (providerRank * CURATION_RANK_LIMIT + curationRank).alias("composite_rank")
     val ccPurl = PackageCurationDataTable.purl.alias("cc_purl")
 
     val candidates = ResolvedConfigurationsTable

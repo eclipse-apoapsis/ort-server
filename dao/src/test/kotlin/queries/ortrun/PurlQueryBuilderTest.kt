@@ -1,0 +1,123 @@
+/*
+ * Copyright (C) 2026 The ORT Server Authors (See <https://github.com/eclipse-apoapsis/ort-server/blob/main/NOTICE>)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ * License-Filename: LICENSE
+ */
+
+package org.eclipse.apoapsis.ortserver.dao.queries.ortrun
+
+import io.kotest.core.spec.style.WordSpec
+import io.kotest.matchers.shouldBe
+
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.ResolvedPackageCurationsTable
+import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
+import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
+import org.eclipse.apoapsis.ortserver.dao.transaction
+import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.PackageCurationProviderConfig
+import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedPackageCurations
+import org.eclipse.apoapsis.ortserver.model.runs.Identifier
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCuration
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCurationData
+import org.eclipse.apoapsis.ortserver.utils.test.Integration
+
+import org.jetbrains.exposed.v1.core.alias
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.innerJoin
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.update
+
+class PurlQueryBuilderTest : WordSpec({
+    tags(Integration)
+
+    val dbExtension = extension(DatabaseTestExtension())
+
+    lateinit var db: Database
+    lateinit var fixtures: Fixtures
+
+    beforeEach {
+        db = dbExtension.db
+        fixtures = dbExtension.fixtures
+    }
+
+    /** Return the PURLs computed by [buildPurlByRunIdentifier] for all identifiers in the [ortRunIds]. */
+    suspend fun purlsFor(vararg ortRunIds: Long): Map<Pair<Long, Identifier>, String?> = db.transaction {
+        val riOrtRunId = OrtRunsTable.id.alias("ri_ort_run_id")
+        val riIdentifierId = IdentifiersTable.id.alias("ri_identifier_id")
+        val runIdPairs = OrtRunsTable.crossJoin(IdentifiersTable)
+            .select(riOrtRunId, riIdentifierId)
+            .where { OrtRunsTable.id inList ortRunIds.toList() }
+            .alias("run_identifier_pairs")
+
+        val purls = buildPurlByRunIdentifier(runIdPairs, runIdPairs[riOrtRunId], runIdPairs[riIdentifierId])
+
+        purls.alias
+            .innerJoin(IdentifiersTable, { purls.alias[purls.identifierId] }, { IdentifiersTable.id })
+            .select(purls.alias[purls.ortRunId], purls.alias[purls.purl], *IdentifiersTable.columns.toTypedArray())
+            .associate { row ->
+                val identifier = Identifier(
+                    type = row[IdentifiersTable.type],
+                    namespace = row[IdentifiersTable.namespace],
+                    name = row[IdentifiersTable.name],
+                    version = row[IdentifiersTable.version]
+                )
+
+                (row[purls.alias[purls.ortRunId]].value to identifier) to row[purls.alias[purls.purl]]
+            }
+    }
+
+    "buildPurlByRunIdentifier" should {
+        "prefer the curated PURL of a higher-priority provider regardless of the curation rank" {
+            val ortRun = fixtures.createOrtRun(fixtures.repository.id)
+            val pkg = fixtures.generatePackage(Identifier("Maven", "com.example", "lib", "1.5"))
+
+            fixtures.createAnalyzerRun(fixtures.createAnalyzerJob(ortRun.id).id, packages = setOf(pkg))
+            fixtures.resolvedConfigurationRepository.addPackageCurations(
+                ortRun.id,
+                listOf(
+                    ResolvedPackageCurations(
+                        provider = PackageCurationProviderConfig("provider1"),
+                        curations = listOf(PackageCuration(pkg.identifier, PackageCurationData(purl = "higher")))
+                    ),
+                    ResolvedPackageCurations(
+                        provider = PackageCurationProviderConfig("provider2"),
+                        curations = listOf(PackageCuration(pkg.identifier, PackageCurationData(purl = "lower")))
+                    )
+                )
+            )
+
+            // Simulate a higher-priority provider with many curations, as creating them would be too slow.
+            db.transaction {
+                ResolvedPackageCurationsTable.update({
+                    ResolvedPackageCurationsTable.packageCurationId inSubQuery PackageCurationsTable
+                        .innerJoin(PackageCurationDataTable)
+                        .select(PackageCurationsTable.id)
+                        .where { PackageCurationDataTable.purl eq "higher" }
+                }) {
+                    it[rank] = 10_001
+                }
+            }
+
+            purlsFor(ortRun.id)[ortRun.id to pkg.identifier] shouldBe "higher"
+        }
+    }
+})
