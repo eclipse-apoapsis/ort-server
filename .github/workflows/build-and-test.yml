@@ -72,15 +72,15 @@ jobs:
       uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
     - name: Get the Kotlin version
-      id: get-kotlin-plugin-info
+      id: get-kotlin-version
       shell: bash
-      run: echo "info=$(./gradlew -q :cli:properties | grep kotlin.plugin.loaded.in.projects)" >> $GITHUB_OUTPUT
+      run: echo "version=$(yq -o toml '.versions.kotlinPlugin' gradle/libs.versions.toml)" >> $GITHUB_OUTPUT
 
     - name: Cache the .konan directory
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.konan
-        key: ${{ steps.get-kotlin-plugin-info.outputs.info }}
+        key: konan-${{ runner.os }}-${{ steps.get-kotlin-version.outputs.version }}
 
     - name: Build CLI - ${{ matrix.target.name }}
       run: ./gradlew --scan --stacktrace cli:${{ matrix.target.task }}
