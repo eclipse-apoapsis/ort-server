@@ -154,7 +154,7 @@ export const DetectedLicenseFindingsTable = ({
     }),
     findingColumnHelper.accessor('startLine', {
       id: 'startLine',
-      header: 'Line Range',
+      header: 'Lines',
       cell: ({ row }) =>
         formatLineRange(row.original.startLine, row.original.endLine),
       meta: {
