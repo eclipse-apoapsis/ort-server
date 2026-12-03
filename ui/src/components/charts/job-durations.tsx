@@ -51,7 +51,7 @@ import { toastError } from '@/lib/toast';
 const chartConfig = {
   infrastructure: {
     label: 'Infrastructure',
-    color: 'gray',
+    color: 'var(--muted-foreground)',
   },
   analyzer: {
     label: 'Analyzer',
