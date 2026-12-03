@@ -57,7 +57,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     zlib1g-dev
 
 # renovate: datasource=github-releases depName=fossology/fossology
-ARG FOSSOLOGY_NOMOSSA_VERSION=4.7.2
+ARG FOSSOLOGY_NOMOSSA_VERSION=4.7.3
 # renovate: datasource=rubygems depName=licensee
 ARG LICENSEE_VERSION=10.1.0
 # renovate: datasource=github-releases depName=getprovenant/provenant extractVersion=^v(?<version>.*)$
