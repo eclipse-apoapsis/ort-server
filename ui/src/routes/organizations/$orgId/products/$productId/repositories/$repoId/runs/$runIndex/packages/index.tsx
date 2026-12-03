@@ -17,18 +17,27 @@
  * License-Filename: LICENSE
  */
 
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { ExpandedState } from '@tanstack/react-table';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import z from 'zod';
 
-import { Package } from '@/api';
+import {
+  getRunPackageLicenses,
+  GetRunPackageLicensesData,
+  getRunPackages,
+  GetRunPackagesData,
+  Licenses,
+  Options,
+  Package,
+  PagedSearchResponsePackagePackageFilters,
+} from '@/api';
 import {
   getRepositoryRunOptions,
-  getRunPackageLicensesOptions,
-  getRunPackagesOptions,
+  getRunPackageLicensesQueryKey,
+  getRunPackagesQueryKey,
 } from '@/api/@tanstack/react-query.gen';
 import { BreakableString } from '@/components/breakable-string';
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
@@ -81,6 +90,10 @@ import {
 } from '@/hooks/use-app-table';
 import type { AppRow } from '@/hooks/use-app-table';
 import { ACTION_COLUMN_SIZE } from '@/lib/constants';
+import {
+  preparedDataRetryOptions,
+  requestPreparedData,
+} from '@/lib/prepared-data';
 import { toastError } from '@/lib/toast';
 import { getRepositoryTypeLabel } from '@/lib/types';
 import {
@@ -97,6 +110,56 @@ import {
 import { useUserSettingsStore } from '@/store/user-settings.store';
 
 const defaultPageSize = 10;
+
+/**
+ * Query options for the packages of a run. The server prepares the packages when they are requested for the first
+ * time. With the `Prefer: respond-async` header, it answers with `202 Accepted` until they are ready instead of
+ * keeping the request open for a long time, so the request is repeated until then.
+ */
+const getPreparedRunPackagesOptions = (options: Options<GetRunPackagesData>) =>
+  queryOptions({
+    queryKey: getRunPackagesQueryKey(options),
+    queryFn: async ({ queryKey, signal }) => {
+      const response = await requestPreparedData(
+        () =>
+          getRunPackages({
+            ...options,
+            ...queryKey[0],
+            headers: { Prefer: 'respond-async' },
+            signal,
+            throwOnError: true,
+          }),
+        signal
+      );
+      return response.data as PagedSearchResponsePackagePackageFilters;
+    },
+    ...preparedDataRetryOptions,
+  });
+
+/**
+ * Query options for the declared licenses of the packages of a run, which are prepared together with the packages.
+ */
+const getPreparedRunPackageLicensesOptions = (
+  options: Options<GetRunPackageLicensesData>
+) =>
+  queryOptions({
+    queryKey: getRunPackageLicensesQueryKey(options),
+    queryFn: async ({ queryKey, signal }) => {
+      const response = await requestPreparedData(
+        () =>
+          getRunPackageLicenses({
+            ...options,
+            ...queryKey[0],
+            headers: { Prefer: 'respond-async' },
+            signal,
+            throwOnError: true,
+          }),
+        signal
+      );
+      return response.data as Licenses;
+    },
+    ...preparedDataRetryOptions,
+  });
 
 const columnHelper = createAppColumnHelper<Package>();
 
@@ -434,14 +497,14 @@ const PackagesComponent = () => {
   });
 
   const { data: totalPackages } = useSuspenseQuery({
-    ...getRunPackagesOptions({
+    ...getPreparedRunPackagesOptions({
       path: { runId: ortRun.id },
       query: { limit: 1 },
     }),
   });
 
   const { data: declaredLicensesOptions } = useSuspenseQuery({
-    ...getRunPackageLicensesOptions({
+    ...getPreparedRunPackageLicensesOptions({
       path: { runId: ortRun.id },
     }),
   });
@@ -451,7 +514,7 @@ const PackagesComponent = () => {
     isError,
     error,
   } = useSuspenseQuery({
-    ...getRunPackagesOptions({
+    ...getPreparedRunPackagesOptions({
       path: {
         runId: ortRun.id,
       },
