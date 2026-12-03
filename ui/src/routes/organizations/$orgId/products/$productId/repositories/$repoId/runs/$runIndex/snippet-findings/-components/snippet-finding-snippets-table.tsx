@@ -25,6 +25,7 @@ import { getRunSnippetFindingSnippetsOptions } from '@/api/@tanstack/react-query
 import { BreakableString } from '@/components/breakable-string';
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
+import { HelpButton } from '@/components/help/help-button';
 import { SpdxExpressionBadgeGroup } from '@/components/licenses';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import {
@@ -98,10 +99,15 @@ const SnippetSourceCard = ({ snippet }: { snippet: SnippetSource }) => {
             copyText={snippet.purl}
             className='h-5 px-2 align-middle'
           />
+          <HelpButton
+            topic='snippet-findings#snippet'
+            className='align-middle'
+          />
         </div>
         <div className='flex shrink-0 items-center gap-2'>
           <span className='text-muted-foreground text-sm'>Score:</span>
           <span className='font-semibold'>{snippet.score}</span>
+          <HelpButton topic='snippet-findings#score' />
         </div>
       </div>
 

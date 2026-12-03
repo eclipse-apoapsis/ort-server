@@ -266,4 +266,23 @@ describe('snippet findings view', () => {
       )
     ).toBeVisible();
   });
+
+  it('opens the help for the score of a snippet', async () => {
+    const { user } = renderRunPage(SnippetFindingsView, 'snippet-findings');
+
+    await screen.findByText('1 finding');
+    await toggleRow(user, '1 finding');
+    await screen.findByText('src/1/a.c');
+    await toggleRow(user, 'src/1/a.c');
+    await user.click(
+      await screen.findByRole('button', { name: 'Help: Score' })
+    );
+
+    await screen.findByRole('dialog', { name: 'Snippet Findings' });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Score' }).closest('section')
+      ).toHaveAttribute('data-highlighted-section')
+    );
+  });
 });

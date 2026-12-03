@@ -86,5 +86,15 @@ export const helpIndex = {
     },
   },
   secrets: { title: 'Secrets', sections: { name: 'Name', value: 'Value' } },
+  'snippet-findings': {
+    title: 'Snippet Findings',
+    sections: {
+      path: 'Path',
+      lines: 'Lines',
+      'snippet-count': 'Snippet Count',
+      snippet: 'Snippet',
+      score: 'Score',
+    },
+  },
   users: { title: 'Users', sections: { username: 'Username', role: 'Role' } },
 } as const;
