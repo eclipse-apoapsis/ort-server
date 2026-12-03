@@ -268,6 +268,41 @@ describe('packages view', () => {
     expect(await screen.findByText(middle.purl!)).toBeVisible();
   });
 
+  it('opens the help for the shortest dependency paths', async () => {
+    servePackages({
+      ...target,
+      shortestDependencyPaths: [
+        {
+          projectIdentifier: {
+            type: 'Gradle',
+            namespace: 'org.example',
+            name: 'project',
+            version: '1.0',
+          },
+          scope: 'compile',
+          path: [],
+        },
+      ],
+    });
+
+    const { user } = renderPackages(linkSearch);
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Help: Shortest Dependency Paths',
+      })
+    );
+
+    await screen.findByRole('dialog', { name: 'Packages' });
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole('heading', { name: 'Shortest Dependency Paths' })
+          .closest('section')
+      ).toHaveAttribute('data-highlighted-section')
+    );
+  });
+
   it('shows the PURL of a linked package in the filter if PURLs are shown', async () => {
     useUserSettingsStore.setState({
       packageIdType: packageIdTypeSchema.enum.PURL,

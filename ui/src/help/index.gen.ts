@@ -44,6 +44,20 @@ export const helpIndex = {
       scanner: 'Scanner',
     },
   },
+  packages: {
+    title: 'Packages',
+    sections: {
+      'package-id': 'Package ID',
+      'dependency-type': 'Dependency Type',
+      'source-artifact': 'Source Artifact',
+      'binary-artifact': 'Binary Artifact',
+      repository: 'Repository',
+      'shortest-dependency-paths': 'Shortest Dependency Paths',
+      curations: 'Curations',
+      'excluded-packages': 'Excluded Packages',
+      search: 'Search Package',
+    },
+  },
   repositories: {
     title: 'Repositories',
     sections: {

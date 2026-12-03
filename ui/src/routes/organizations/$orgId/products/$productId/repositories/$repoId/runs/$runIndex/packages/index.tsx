@@ -247,7 +247,10 @@ const renderSubComponent = ({
     <div className='flex flex-col gap-4'>
       {alternativeId && (
         <div className='flex gap-2'>
-          <div className='font-semibold'>{alternativeIdLabel}:</div>
+          <div className='flex shrink-0 items-center gap-1'>
+            <div className='font-semibold'>{alternativeIdLabel}:</div>
+            <HelpButton topic='packages#package-id' />
+          </div>
           <div className='min-w-0'>
             <BreakableString text={alternativeId} />
             <CopyToClipboard
@@ -283,8 +286,11 @@ const renderSubComponent = ({
       pkg.vcsProcessed.revision ||
       pkg.vcsProcessed.path ? (
         <div>
-          <div className='font-semibold'>
-            {getRepositoryTypeLabel(pkg.vcsProcessed.type)} Repository
+          <div className='flex items-center gap-1'>
+            <div className='font-semibold'>
+              {getRepositoryTypeLabel(pkg.vcsProcessed.type)} Repository
+            </div>
+            <HelpButton topic='packages#repository' />
           </div>
           <div className='ml-2'>
             <RenderProperty
@@ -306,7 +312,10 @@ const renderSubComponent = ({
       pkg.binaryArtifact.hashValue ||
       pkg.binaryArtifact.hashAlgorithm ? (
         <div>
-          <div className='font-semibold'>Binary Artifact</div>
+          <div className='flex items-center gap-1'>
+            <div className='font-semibold'>Binary Artifact</div>
+            <HelpButton topic='packages#binary-artifact' />
+          </div>
           <div className='ml-2'>
             <RenderProperty
               label='URL'
@@ -330,7 +339,10 @@ const renderSubComponent = ({
         pkg.sourceArtifact.hashValue ||
         pkg.sourceArtifact.hashAlgorithm ? (
         <div>
-          <div className='font-semibold'>Source Artifact</div>
+          <div className='flex items-center gap-1'>
+            <div className='font-semibold'>Source Artifact</div>
+            <HelpButton topic='packages#source-artifact' />
+          </div>
           <div className='ml-2'>
             <RenderProperty
               label='URL'
@@ -352,7 +364,10 @@ const renderSubComponent = ({
       )}
       {pkg.shortestDependencyPaths.length > 0 && (
         <div>
-          <div className='font-semibold'>Shortest Dependency Paths</div>
+          <div className='flex items-center gap-1'>
+            <div className='font-semibold'>Shortest Dependency Paths</div>
+            <HelpButton topic='packages#shortest-dependency-paths' />
+          </div>
           <DependencyPaths
             pkg={pkg}
             pkgIdType={packageIdType}
@@ -369,10 +384,13 @@ const renderSubComponent = ({
               Curations ({pkg.curations.length})
             </AccordionTrigger>
             <AccordionContent>
-              <div className='mb-4'>
-                Curations are shown from highest to lowest priority, where
-                higher-priority values take precedence over lower-priority
-                values.
+              <div className='mb-4 flex items-center gap-1'>
+                <div>
+                  Curations are shown from highest to lowest priority, where
+                  higher-priority values take precedence over lower-priority
+                  values.
+                </div>
+                <HelpButton topic='packages#curations' />
               </div>
               {pkg.curations.map((curation, idx) => (
                 <div key={idx} className=''>
@@ -666,10 +684,13 @@ const PackagesComponent = () => {
   return (
     <Card className='h-fit'>
       <CardHeader>
-        <CardTitle>
-          Packages ({totalPackages.pagination.totalCount} in total
-          {filtersInUse && matching})
-        </CardTitle>
+        <div className='flex items-center gap-1'>
+          <CardTitle>
+            Packages ({totalPackages.pagination.totalCount} in total
+            {filtersInUse && matching})
+          </CardTitle>
+          <HelpButton topic='packages' />
+        </div>
         <CardDescription>
           This view shows the flat set of de-duplicated packages discovered for
           all projects.
