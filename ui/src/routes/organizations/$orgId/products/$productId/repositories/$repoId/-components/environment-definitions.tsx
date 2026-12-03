@@ -338,7 +338,7 @@ export const EnvironmentDefinitionsFields = ({
                   removeEnvironmentDefinition(card.schema.key, card.index);
                 }}
               >
-                <TrashIcon className='h-4 w-4 text-red-500' />
+                <TrashIcon className='text-err h-4 w-4' />
               </Button>
             </CardHeader>
             <CardContent className='flex flex-col gap-4'>

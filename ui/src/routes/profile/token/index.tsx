@@ -158,9 +158,7 @@ const TokenPage = () => {
           </div>
 
           {errorMessage && (
-            <div className='text-sm text-red-600 dark:text-red-400'>
-              {errorMessage}
-            </div>
+            <div className='text-err text-sm'>{errorMessage}</div>
           )}
 
           <p className='text-sm'>

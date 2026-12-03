@@ -51,14 +51,27 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
 
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-fill: var(--warn-fill);
+  --color-warn-fill-foreground: var(--warn-fill-foreground);
+  --color-err: var(--err);
+  --color-err-soft: var(--err-soft);
+  --color-neutral-soft: var(--neutral-soft);
+
+  --color-sev-critical: var(--sev-critical);
+  --color-sev-high: var(--sev-high);
+  --color-sev-medium: var(--sev-medium);
+  --color-sev-low: var(--sev-low);
+  --color-sev-ink: var(--sev-ink);
+
   --color-analyzer: var(--analyzer);
   --color-advisor: var(--advisor);
   --color-scanner: var(--scanner);
   --color-evaluator: var(--evaluator);
   --color-reporter: var(--reporter);
-  --color-traffic-light-green: var(--traffic-light-green);
-  --color-traffic-light-yellow: var(--traffic-light-yellow);
-  --color-traffic-light-red: var(--traffic-light-red);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -96,15 +109,34 @@
   --brand: #a72145;
   --brand-foreground: #ffffff;
 
+  --ok: #067647;
+  --ok-soft: #dcfae6;
+  --warn: #b54708;
+  --warn-soft: #fef0c7;
+  /*
+   * Solid warning fills, such as job status dots, are lighter than the warning text, so
+   * that they stand apart from the error red, which has the same lightness as the text.
+   * The fill is light in both modes, so text on it is dark in both.
+   */
+  --warn-fill: #ca8504;
+  --warn-fill-foreground: #16171b;
+  --err: #c4321f;
+  --err-soft: #fee4e2;
+  --neutral-soft: #ededea;
+
+  --sev-critical: #8f1d2c;
+  --sev-high: #d4421e;
+  --sev-medium: #d99a06;
+  --sev-low: #8a8d94;
+  /* Medium and low are light in both modes, so text on them is dark in both. */
+  --sev-ink: #16171b;
+
   /* Job colors from the ORT brand: https://oss-review-toolkit.org/ort/ */
   --analyzer: rgb(0, 175, 170);
   --advisor: rgb(153, 123, 183);
   --scanner: rgb(209, 78, 96);
   --evaluator: rgb(51, 153, 204);
   --reporter: rgb(242, 144, 86);
-  --traffic-light-green: rgb(0, 164, 0);
-  --traffic-light-yellow: rgb(255, 186, 0);
-  --traffic-light-red: rgb(250, 56, 62);
 
   --chart-1: var(--foreground);
   --chart-2: var(--analyzer);
@@ -140,6 +172,20 @@
   --brand: #e0577b;
   /* White on this crimson is below 4.5:1, so text on it is dark. */
   --brand-foreground: #17181d;
+
+  --ok: #47cd89;
+  --ok-soft: #0f2a1d;
+  --warn: #f5b041;
+  --warn-soft: #33240a;
+  --warn-fill: #f5b041;
+  --err: #f0644f;
+  --err-soft: #3a1612;
+  --neutral-soft: #23252b;
+
+  --sev-critical: #ff6b81;
+  --sev-high: #f27a4b;
+  --sev-medium: #e9b53b;
+  --sev-low: #8a8d94;
 
   color-scheme: dark;
 }

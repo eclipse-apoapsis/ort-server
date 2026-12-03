@@ -42,7 +42,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { config } from '@/config';
-import { getStatusBackgroundColor } from '@/helpers/get-status-class';
+import { getStatusMarkColor } from '@/helpers/get-status-class';
 import { isJobFinished } from '@/helpers/job-helpers';
 import { RecentRunItem, useHomeRecentRunActions } from '@/providers/home-data';
 import { HomeEmptyState } from './home-empty-state';
@@ -140,7 +140,7 @@ const RecentRunListItem = ({ recentRun }: { recentRun: RecentRunItem }) => {
             <Badge variant='outline'>Unavailable</Badge>
           ) : (
             status && (
-              <Badge className={`border ${getStatusBackgroundColor(status)}`}>
+              <Badge className={`border ${getStatusMarkColor(status)}`}>
                 {status}
               </Badge>
             )

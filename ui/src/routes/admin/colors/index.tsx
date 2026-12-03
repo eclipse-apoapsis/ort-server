@@ -33,7 +33,7 @@ import {
 import {
   getEcosystemBackgroundColor,
   getRuleViolationSeverityBackgroundColor,
-  getStatusBackgroundColor,
+  getStatusMarkColor,
   getVulnerabilityRatingBackgroundColor,
   Status,
 } from '@/helpers/get-status-class';
@@ -80,13 +80,13 @@ const ColorsComponent = () => {
           <CardTitle>Run and job statuses</CardTitle>
         </CardHeader>
         <CardContent className='flex gap-2'>
-          <Badge className={`border ${getStatusBackgroundColor(undefined)}`}>
+          <Badge className={`border ${getStatusMarkColor(undefined)}`}>
             undefined
           </Badge>
           {statuses.map((status) => (
             <Badge
               key={status}
-              className={`border ${getStatusBackgroundColor(status as Status)}`}
+              className={`border ${getStatusMarkColor(status as Status)}`}
             >
               {status}
             </Badge>

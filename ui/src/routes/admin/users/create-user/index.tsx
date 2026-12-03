@@ -218,7 +218,6 @@ export const CreateUserForm = ({
                     <MultipleSelector
                       {...field}
                       placeholder='(optional) Start typing to find organizations...'
-                      badgeClassName='bg-amber-200 text-black'
                       emptyIndicator={
                         <p className='text-center text-lg leading-10 text-gray-600 dark:text-gray-400'>
                           No results found.
