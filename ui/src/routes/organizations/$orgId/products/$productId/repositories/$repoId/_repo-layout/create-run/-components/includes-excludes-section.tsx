@@ -85,7 +85,7 @@ export const IncludesExcludesSection = ({
       <h3>{includesExcludesField.label}</h3>
       <HelpButton topic='runs#includes-excludes' />
     </div>
-    <div className='text-sm text-gray-500'>
+    <div className='text-muted-foreground text-sm'>
       {includesExcludesField.description}
     </div>
     <Accordion
@@ -225,7 +225,9 @@ const IncludesExcludesItem = ({
         </span>
       </AccordionTrigger>
       <AccordionContent className='@container flex flex-col gap-3'>
-        <div className='text-sm text-gray-500'>{texts[kind].description}</div>
+        <div className='text-muted-foreground text-sm'>
+          {texts[kind].description}
+        </div>
         {fields.length > 0 && (
           <div
             aria-hidden
@@ -350,7 +352,9 @@ const IncludesExcludesItem = ({
           );
         })}
         {included > 0 && (
-          <div className='text-sm text-gray-500'>{texts[kind].includeNote}</div>
+          <div className='text-muted-foreground text-sm'>
+            {texts[kind].includeNote}
+          </div>
         )}
         {leavesNothing && projectSuggestions && (
           <div

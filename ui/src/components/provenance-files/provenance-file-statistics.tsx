@@ -47,9 +47,9 @@ type ProvenanceFileStatisticsViewProps = {
 };
 
 const kindColors: Record<ProvenanceFile['kind'], string> = {
-  SOURCE_ARTIFACT: 'bg-blue-500',
-  VCS: 'bg-green-500',
-  UNKNOWN: 'bg-gray-400',
+  SOURCE_ARTIFACT: 'bg-foreground/50',
+  VCS: 'bg-foreground',
+  UNKNOWN: 'bg-input',
 };
 
 /** Shorten the given [text] to at most [maxLength] characters by replacing its middle part with an ellipsis. */

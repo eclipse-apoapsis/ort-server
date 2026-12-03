@@ -128,7 +128,7 @@ const RecentRunListItem = ({ recentRun }: { recentRun: RecentRunItem }) => {
           params={params as LinkProps['params']}
           className='min-w-0 font-medium hover:underline'
         >
-          <span className='text-blue-400'>Run {recentRun.runIndex}</span>
+          <span>Run {recentRun.runIndex}</span>
           <span className='text-muted-foreground'> of </span>
           <span className='break-words'>
             {recentRun.organizationName} / {recentRun.productName} /{' '}
@@ -238,7 +238,7 @@ export const HomeRecentRunsSection = ({
     <Card>
       <CardHeader>
         <CardTitle className='flex items-center gap-2'>
-          <PlayCircle className='text-foreground h-5 w-5 dark:text-white' />
+          <PlayCircle className='text-foreground h-5 w-5' />
           Runs created recently
         </CardTitle>
         <CardDescription>

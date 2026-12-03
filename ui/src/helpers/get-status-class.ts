@@ -220,77 +220,102 @@ export function getResolvedBackgroundColor(status: ItemResolved): string {
     : getIssueSeverityBackgroundColor('WARNING');
 }
 
-// Get the color class for coloring the background of ecosystems.
-// These color classes are defined as follows:
-// 1. To avoid clashing with "status indicator colors" (e.g., red for "FAILED")
-//    elsewhere in the UI, those TailwindCSS color palettes which are already
-//    used for status indicators are excluded, which leaves 15 different color
-//    palettes to choose from.
-// 2. The package managers are grouped according to the programming languages,
-//    with a total of 14 different groups.
-// 3. Package managers which belong to the same group are chosen from inside
-//    these 14 color palettes in a way that the colors are visually distinct.
+// Ecosystems by language family. Each family has its own hue, and the ecosystems within a
+// family are shades of it. The class names are written out so that Tailwind finds them.
+// Ecosystem colors are always shown next to the ecosystem's name, so they are not mistaken
+// for a status, severity or job color.
+export const ECOSYSTEM_FAMILIES: {
+  name: string;
+  ecosystems: Record<string, string>;
+}[] = [
+  {
+    name: 'Java, Kotlin and Scala',
+    ecosystems: {
+      Maven: 'bg-eco-jvm',
+      Gradle: 'bg-eco-jvm/80',
+      GradleInspector: 'bg-eco-jvm/65',
+      SBT: 'bg-eco-jvm/50',
+      Tycho: 'bg-eco-jvm/50',
+    },
+  },
+  {
+    name: 'JavaScript',
+    ecosystems: {
+      NPM: 'bg-eco-js',
+      Yarn: 'bg-eco-js/80',
+      Yarn2: 'bg-eco-js/65',
+      PNPM: 'bg-eco-js/50',
+      Bower: 'bg-eco-js/50',
+    },
+  },
+  {
+    name: 'Python',
+    ecosystems: {
+      PIP: 'bg-eco-python',
+      Poetry: 'bg-eco-python/80',
+      Pipenv: 'bg-eco-python/65',
+    },
+  },
+  {
+    name: 'Go',
+    ecosystems: {
+      GoMod: 'bg-eco-go',
+    },
+  },
+  {
+    name: 'Rust',
+    ecosystems: {
+      Cargo: 'bg-eco-rust',
+    },
+  },
+  {
+    name: '.NET',
+    ecosystems: {
+      NuGet: 'bg-eco-dotnet',
+    },
+  },
+  {
+    name: 'Ruby',
+    ecosystems: {
+      Bundler: 'bg-eco-ruby',
+    },
+  },
+  {
+    name: 'Swift and Objective-C',
+    ecosystems: {
+      SwiftPM: 'bg-eco-apple',
+      CocoaPods: 'bg-eco-apple/80',
+      Carthage: 'bg-eco-apple/65',
+    },
+  },
+  {
+    name: 'PHP',
+    ecosystems: {
+      Composer: 'bg-eco-php',
+    },
+  },
+  {
+    name: 'C and C++',
+    ecosystems: {
+      Conan: 'bg-eco-cpp',
+      Bazel: 'bg-eco-cpp/80',
+    },
+  },
+  {
+    name: 'Dart, Haskell and Gleam',
+    ecosystems: {
+      Pub: 'bg-eco-other',
+      Stack: 'bg-eco-other/80',
+      Hex: 'bg-eco-other/65',
+    },
+  },
+];
+
+// Get the color class for coloring the background of ecosystems. Ecosystems without a family,
+// such as ORT project files and SPDX documents, are grey.
 export function getEcosystemBackgroundColor(ecosystem: string): string {
-  switch (ecosystem) {
-    case 'Bazel':
-      return 'bg-stone-500';
-    case 'Bower':
-      return 'bg-teal-300';
-    case 'Bundler':
-      return 'bg-pink-400';
-    case 'Cargo':
-      return 'bg-purple-400';
-    case 'Carthage':
-      return 'bg-emerald-500';
-    case 'CocoaPods':
-      return 'bg-rose-400';
-    case 'Composer':
-      return 'bg-neutral-400';
-    case 'Conan':
-      return 'bg-emerald-400';
-    case 'Hex':
-      return 'bg-fuchsia-500';
-    case 'GoMod':
-      return 'bg-cyan-500';
-    case 'Gradle':
-      return 'bg-indigo-400';
-    case 'GradleInspector':
-      return 'bg-indigo-500';
-    case 'Maven':
-      return 'bg-indigo-600';
-    case 'NPM':
-      return 'bg-teal-400';
-    case 'NuGet':
-      return 'bg-violet-500';
-    case 'OrtProjectFile':
-      return 'bg-orange-500';
-    case 'PIP':
-      return 'bg-lime-400';
-    case 'Pipenv':
-      return 'bg-lime-500';
-    case 'PNPM':
-      return 'bg-teal-500';
-    case 'Poetry':
-      return 'bg-lime-600';
-    case 'Pub':
-      return 'bg-fuchsia-400';
-    case 'SBT':
-      return 'bg-sky-400';
-    case 'SPDX':
-      return 'bg-zinc-400';
-    case 'SpdxDocumentFile':
-      return 'bg-zinc-400';
-    case 'Stack':
-      return 'bg-slate-400';
-    case 'SwiftPM':
-      return 'bg-rose-500';
-    case 'Tycho':
-      return 'bg-indigo-700';
-    case 'Yarn':
-      return 'bg-teal-600';
-    case 'Yarn2':
-      return 'bg-teal-700';
-    default:
-      return 'bg-neutral-300'; // Fallback for undefined ecosystems
-  }
+  return (
+    ECOSYSTEM_FAMILIES.find((family) => ecosystem in family.ecosystems)
+      ?.ecosystems[ecosystem] ?? 'bg-input'
+  );
 }

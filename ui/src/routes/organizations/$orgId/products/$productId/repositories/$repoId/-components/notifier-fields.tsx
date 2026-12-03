@@ -67,7 +67,7 @@ export const NotifierFields = ({
           <FormItem>
             <FormControl>
               <Switch
-                className='my-4 mr-4 data-[state=checked]:bg-green-500'
+                className='my-4 mr-4'
                 checked={field.value}
                 onCheckedChange={field.onChange}
               />

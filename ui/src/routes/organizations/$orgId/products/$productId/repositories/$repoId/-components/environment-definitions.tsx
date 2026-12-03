@@ -319,7 +319,7 @@ export const EnvironmentDefinitionsFields = ({
     <div className='flex flex-col gap-2'>
       <div>
         <h3>{environmentDefinitionsField.label}</h3>
-        <p className='mt-1 text-sm text-gray-500'>
+        <p className='text-muted-foreground mt-1 text-sm'>
           {environmentDefinitionsField.description}
         </p>
       </div>

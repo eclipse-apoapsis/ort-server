@@ -86,7 +86,7 @@ function SearchPackageComponent() {
         return (
           <div>
             <Link
-              className='block text-blue-400 hover:underline'
+              className='link block'
               to={
                 '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
               }
@@ -112,7 +112,7 @@ function SearchPackageComponent() {
         const id = getPackageIdString(row.original, packageIdType);
         return (
           <Link
-            className='font-semibold text-blue-400 hover:underline'
+            className='link font-semibold'
             to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/packages'
             params={{
               orgId: row.original.organizationId.toString(),
