@@ -38,6 +38,7 @@ import type {
   GetRunPackagesWithDetectedLicenseData,
   PackageIdentifier,
 } from '@/api';
+import { HelpPanel } from '@/components/help/help-panel';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { identifierToString } from '@/helpers/identifier-conversion';
 import { LicenseFindingsView } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings/-components/license-findings-view';
@@ -112,6 +113,7 @@ const renderView = (search: Record<string, unknown> = {}) =>
   renderInteractiveWithRouter(
     <TooltipProvider>
       <LicenseFindingsView />
+      <HelpPanel />
     </TooltipProvider>,
     {
       path: runPath + defaultStringifySearch(search),
@@ -622,6 +624,29 @@ describe('detected-license URL compatibility', () => {
     expect(router.history.location.state.__TSR_index).toBe(historyIndex);
     expect(within(findingsRegion('MIT')).getByRole('spinbutton')).toHaveValue(
       2
+    );
+  });
+});
+
+describe('help', () => {
+  it('opens the help for a column of the license findings', async () => {
+    const { user } = renderView({
+      licenseTables: { MIT: { packages: { [firstId]: {} } } },
+    });
+
+    await user.click(
+      await within(
+        await screen.findByLabelText(findingsName('MIT'), {
+          selector: 'section',
+        })
+      ).findByRole('button', { name: 'Help: Score' })
+    );
+
+    await screen.findByRole('dialog', { name: 'License Findings' });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Score' }).closest('section')
+      ).toHaveAttribute('data-highlighted-section')
     );
   });
 });

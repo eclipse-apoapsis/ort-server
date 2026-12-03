@@ -33,6 +33,7 @@ import {
 import { BreakableString } from '@/components/breakable-string';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { MarkItems } from '@/components/data-table/mark-items';
+import { HelpButton } from '@/components/help/help-button';
 import {
   LicensesAccordion,
   SpdxExpressionBadgeGroup,
@@ -128,8 +129,11 @@ const ProjectCard = ({ project }: { project: Project }) => {
         <div className='text-muted-foreground italic'>No definition file</div>
       )}
       {declaredLicenses.length > 0 ? (
-        <div className='flex gap-2 text-sm'>
-          <div className='font-semibold'>Declared License: </div>
+        <div className='flex items-center gap-2 text-sm'>
+          <div className='flex items-center gap-1'>
+            <div className='font-semibold'>Declared License:</div>
+            <HelpButton topic='license-findings#declared-license' />
+          </div>
           <LicenseList licenses={declaredLicenses} />
         </div>
       ) : (
@@ -169,10 +173,16 @@ const renderSubComponent = ({
       <RenderProperty label='Homepage' value={project.homepageUrl} type='url' />
       <RenderProperty label='CPE' value={project.cpe} />
       <div>
-        <div className='font-semibold'>Processed Declared License</div>
+        <div className='flex items-center gap-1'>
+          <div className='font-semibold'>Processed Declared License</div>
+          <HelpButton topic='license-findings#processed-declared-license' />
+        </div>
         <div className='ml-2'>
           <div className='space-y-1'>
-            <div className='text-sm font-semibold'>SPDX expression</div>
+            <div className='flex items-center gap-1'>
+              <div className='text-sm font-semibold'>SPDX expression</div>
+              <HelpButton topic='license-findings#spdx-expression' />
+            </div>
             {project.processedDeclaredLicense.spdxExpression ? (
               <SpdxExpressionBadgeGroup
                 expression={project.processedDeclaredLicense.spdxExpression}
@@ -187,7 +197,10 @@ const renderSubComponent = ({
             type='keyvalue'
           />
           <div className='space-y-1'>
-            <div className='text-sm font-semibold'>Unmapped licenses</div>
+            <div className='flex items-center gap-1'>
+              <div className='text-sm font-semibold'>Unmapped licenses</div>
+              <HelpButton topic='license-findings#unmapped-licenses' />
+            </div>
             {project.processedDeclaredLicense.unmappedLicenses.length > 0 ? (
               <LicenseList
                 licenses={project.processedDeclaredLicense.unmappedLicenses}

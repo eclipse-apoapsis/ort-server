@@ -35,6 +35,7 @@ import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { MarkItems } from '@/components/data-table/mark-items';
 import { DependencyPaths } from '@/components/dependency-paths';
+import { HelpButton } from '@/components/help/help-button';
 import {
   LicensesAccordion,
   SpdxExpressionBadgeGroup,
@@ -138,8 +139,11 @@ const PackageCard = ({ pkg }: { pkg: Package }) => {
       </div>
       <div className='flex items-start justify-between gap-4'>
         {declaredLicenses.length > 0 ? (
-          <div className='flex min-w-0 gap-2 text-sm'>
-            <div className='text-muted-foreground'>Declared License:</div>
+          <div className='flex min-w-0 items-center gap-2 text-sm'>
+            <div className='flex shrink-0 items-center gap-1'>
+              <div className='text-muted-foreground'>Declared License:</div>
+              <HelpButton topic='license-findings#declared-license' />
+            </div>
             <LicenseList licenses={declaredLicenses} />
           </div>
         ) : (
