@@ -94,7 +94,7 @@ export function FilterRegex({
               }}
             />
             {!evaluateRegex().isValid && (
-              <p className='pt-1 text-xs text-red-600'>
+              <p className='text-err pt-1 text-xs'>
                 {evaluateRegex().message?.issues[0]?.message}
               </p>
             )}

@@ -37,7 +37,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
-import { getStatusBackgroundColor } from '@/helpers/get-status-class';
+import { getStatusMarkColor } from '@/helpers/get-status-class';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { cn } from '@/lib/utils';
 import { runNeighboursOptions } from './run-neighbours';
@@ -143,9 +143,7 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
       </div>
       <div className='flex gap-4'>
         <div className='flex flex-col gap-2'>
-          <Badge
-            className={`border ${getStatusBackgroundColor(ortRun.status)}`}
-          >
+          <Badge className={`border ${getStatusMarkColor(ortRun.status)}`}>
             {ortRun.status}
           </Badge>
           <OrtRunJobStatus

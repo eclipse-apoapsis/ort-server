@@ -142,7 +142,7 @@ export const DeleteDialog = ({
       <AlertDialogContent onCloseAutoFocus={(e) => e.preventDefault()}>
         <AlertDialogHeader>
           <div className='flex items-center'>
-            <OctagonAlert className='h-8 w-8 pr-2 text-red-500' />
+            <OctagonAlert className='text-err h-8 w-8 pr-2' />
             <AlertDialogTitle>{title || 'Confirm deletion'}</AlertDialogTitle>
           </div>
         </AlertDialogHeader>
@@ -182,7 +182,7 @@ export const DeleteDialog = ({
               setIsPending(false);
               setOpen(false);
             }}
-            className='bg-red-500'
+            variant='destructive'
           >
             {isPending ? (
               <>

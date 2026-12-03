@@ -567,7 +567,7 @@ export const CreateRunForm = ({
                     parametersRemove(index);
                   }}
                 >
-                  <TrashIcon className='h-4 w-4 text-red-500' />
+                  <TrashIcon className='text-err h-4 w-4' />
                 </Button>
               </div>
             ))}
@@ -638,7 +638,7 @@ export const CreateRunForm = ({
                     labelsRemove(index);
                   }}
                 >
-                  <TrashIcon className='h-4 w-4 text-red-500' />
+                  <TrashIcon className='text-err h-4 w-4' />
                 </Button>
               </div>
             ))}

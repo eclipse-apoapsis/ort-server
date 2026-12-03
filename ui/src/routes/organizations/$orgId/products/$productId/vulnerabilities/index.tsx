@@ -118,7 +118,7 @@ const VulnerabilityCard = ({
           <CopyToClipboard copyText={id} className='h-5 px-2 align-middle' />
         </div>
         <Badge
-          className='bg-blue-300 whitespace-nowrap text-black'
+          className='bg-neutral-soft text-foreground whitespace-nowrap'
           variant='small'
         >
           {vulnerability.vulnerability.externalId}

@@ -29,7 +29,7 @@ import {
 } from '@/api';
 import { RunDuration } from '@/components/run-duration';
 import { Badge } from '@/components/ui/badge';
-import { getStatusBackgroundColor } from '@/helpers/get-status-class';
+import { getStatusMarkColor } from '@/helpers/get-status-class';
 import { JobState } from '@/helpers/job-helpers';
 import { ServerChangeLabel } from './config-fields';
 
@@ -81,7 +81,7 @@ export const JobTitle = ({
       ) : (
         <span className='flex flex-wrap items-center gap-2'>
           <Pause />
-          <Badge className={`border ${getStatusBackgroundColor(job.status)}`}>
+          <Badge className={`border ${getStatusMarkColor(job.status)}`}>
             {job.status}
           </Badge>
           {job.startedAt && (

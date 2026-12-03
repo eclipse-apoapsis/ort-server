@@ -62,7 +62,7 @@ import {
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
 import { diffResolvedJobConfigs } from '@/helpers/config-diff';
-import { getStatusBackgroundColor } from '@/helpers/get-status-class';
+import { getStatusMarkColor } from '@/helpers/get-status-class';
 import {
   createAppColumnHelper,
   selectNoTableState,
@@ -131,9 +131,7 @@ const SummaryCard = ({
     <div className='grid grid-cols-12 gap-2'>
       {/* Left column - status, job status, duration */}
       <div className='col-span-5 flex flex-col gap-2'>
-        <Badge
-          className={`border ${getStatusBackgroundColor(summary.status)} w-fit`}
-        >
+        <Badge className={`border ${getStatusMarkColor(summary.status)} w-fit`}>
           {summary.status}
         </Badge>
         <div className='col-span-2 flex flex-col items-start justify-center gap-2'>
@@ -202,9 +200,7 @@ const SummaryCard = ({
                     <Toggle
                       aria-label={comparisonTooltip}
                       className={
-                        isSelectedForComparison
-                          ? 'border-yellow-500 dark:border-yellow-400'
-                          : undefined
+                        isSelectedForComparison ? 'border-brand' : undefined
                       }
                       pressed={isSelectedForComparison}
                       variant='outline'

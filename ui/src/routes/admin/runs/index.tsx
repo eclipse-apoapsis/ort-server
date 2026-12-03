@@ -59,7 +59,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
-import { getStatusBackgroundColor } from '@/helpers/get-status-class';
+import { getStatusMarkColor } from '@/helpers/get-status-class';
 import {
   createAppColumnHelper,
   selectNoTableState,
@@ -172,9 +172,7 @@ const RunsComponent = () => {
     columnHelper.accessor('status', {
       header: 'Status',
       cell: ({ row }) => (
-        <Badge
-          className={`border ${getStatusBackgroundColor(row.original.status)}`}
-        >
+        <Badge className={`border ${getStatusMarkColor(row.original.status)}`}>
           {row.original.status}
         </Badge>
       ),
