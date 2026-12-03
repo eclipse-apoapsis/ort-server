@@ -453,34 +453,35 @@ COPY --from=bazelbuild /opt/bazel /opt/bazel
 COPY --from=bazelbuild /opt/go/bin/buildozer /opt/go/bin/buildozer
 
 #------------------------------------------------------------------------
+# Cosign for signature verification
+FROM ghcr.io/sigstore/cosign/cosign:v$COSIGN_VERSION AS cosign
+
+#------------------------------------------------------------------------
 # GLEAM
 FROM ort-base-image AS gleambuild
 
-ARG COSIGN_VERSION
+COPY --from=cosign /ko-app/cosign /usr/local/bin/cosign
+
 ARG GLEAM_VERSION
 
 ENV GLEAM_HOME=/opt/gleam
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-RUN COSIGN_ARCH=$(arch | sed s/aarch64/arm64/ | sed s/x86_64/amd64/) \
-    && curl -L "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-${COSIGN_ARCH}" \
-        -o /tmp/cosign \
-    && chmod +x /tmp/cosign \
-    && mkdir -p $GLEAM_HOME/bin \
+RUN mkdir -p $GLEAM_HOME/bin \
     && ARCH=$(arch) \
     && curl -L "https://github.com/gleam-lang/gleam/releases/download/v${GLEAM_VERSION}/gleam-v${GLEAM_VERSION}-${ARCH}-unknown-linux-musl.tar.gz" \
         -o /tmp/gleam.tar.gz \
     && curl -L "https://github.com/gleam-lang/gleam/releases/download/v${GLEAM_VERSION}/gleam-v${GLEAM_VERSION}-${ARCH}-unknown-linux-musl.tar.gz.sigstore" \
         -o /tmp/gleam.sigstore \
-    && /tmp/cosign verify-blob \
+    && cosign verify-blob \
         --bundle /tmp/gleam.sigstore \
         --certificate-identity-regexp "^https://github.com/gleam-lang/gleam/.*@refs/tags/v${GLEAM_VERSION}$" \
         --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
         /tmp/gleam.tar.gz \
     && tar -xzf /tmp/gleam.tar.gz -C $GLEAM_HOME/bin \
     && chmod a+x $GLEAM_HOME/bin/gleam \
-    && rm /tmp/gleam.tar.gz /tmp/gleam.sigstore /tmp/cosign \
+    && rm /tmp/gleam.tar.gz /tmp/gleam.sigstore \
     && $GLEAM_HOME/bin/gleam --version
 
 FROM scratch AS gleam
