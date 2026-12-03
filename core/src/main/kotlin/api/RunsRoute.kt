@@ -61,6 +61,8 @@ import org.eclipse.apoapsis.ortserver.components.authorization.routes.get
 import org.eclipse.apoapsis.ortserver.components.authorization.routes.requireSuperuser
 import org.eclipse.apoapsis.ortserver.components.authorization.service.AuthorizationService
 import org.eclipse.apoapsis.ortserver.components.authorization.service.InvalidHierarchyIdException
+import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
+import org.eclipse.apoapsis.ortserver.components.projections.map
 import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportStorageService
 import org.eclipse.apoapsis.ortserver.core.apiDocs.deleteRun
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRun
@@ -104,7 +106,6 @@ import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
 import org.eclipse.apoapsis.ortserver.services.ortrun.PackageService
 import org.eclipse.apoapsis.ortserver.services.ortrun.ProjectService
 import org.eclipse.apoapsis.ortserver.services.ortrun.RuleViolationService
-import org.eclipse.apoapsis.ortserver.services.ortrun.RunVulnerabilitiesResult
 import org.eclipse.apoapsis.ortserver.services.ortrun.VulnerabilityService
 import org.eclipse.apoapsis.ortserver.shared.apimappings.mapToApi
 import org.eclipse.apoapsis.ortserver.shared.apimappings.mapToModel
@@ -254,31 +255,13 @@ fun Route.runs() = route("runs") {
                 val pagingOptions = call.pagingOptions(SortProperty("rating", SortDirection.DESCENDING))
                 val filters = call.vulnerabilityFilters()
 
-                val respondAsync = call.prefersRespondAsync()
-                if (respondAsync) call.response.header(HttpHeaders.PreferenceApplied, RESPOND_ASYNC)
-
-                val result = vulnerabilityService.getForOrtRunId(
-                    call.ortRun.id,
-                    pagingOptions.mapToModel(),
-                    filters.mapToModel(),
-                    respondAsync
-                )
-
-                when (result) {
-                    is RunVulnerabilitiesResult.Available ->
-                        call.respond(HttpStatusCode.OK, result.vulnerabilities.mapToApi { it })
-
-                    RunVulnerabilitiesResult.Preparing -> {
-                        call.response.header(HttpHeaders.RetryAfter, PREPARING_RETRY_AFTER_SECONDS)
-                        call.respond(
-                            if (respondAsync) HttpStatusCode.Accepted else HttpStatusCode.ServiceUnavailable
-                        )
-                    }
-
-                    is RunVulnerabilitiesResult.Failed -> call.respond(
-                        HttpStatusCode.InternalServerError,
-                        ErrorResponse("Failed to prepare the vulnerabilities of the ORT run.", result.error)
-                    )
+                call.respondPrepared("vulnerabilities") { respondAsync ->
+                    vulnerabilityService.getForOrtRunId(
+                        call.ortRun.id,
+                        pagingOptions.mapToModel(),
+                        filters.mapToModel(),
+                        respondAsync
+                    ).map { vulnerabilities -> vulnerabilities.mapToApi { it } }
                 }
             }
 
@@ -700,6 +683,34 @@ private fun ApplicationCall.prefersRespondAsync(): Boolean =
     request.headers.getAll(HttpHeaders.Prefer).orEmpty()
         .flatMap { it.split(',') }
         .any { preference -> preference.substringBefore(';').substringBefore('=').trim().equals(RESPOND_ASYNC, true) }
+
+/**
+ * Respond with the data returned by [get], which is called with whether the client prefers an asynchronous response.
+ * If the data is still being prepared, respond with `202 Accepted` to clients that prefer an asynchronous response,
+ * and with `503 Service Unavailable` to other clients, together with a `Retry-After` header. Use the given [dataName]
+ * in the error message if preparing the data failed.
+ */
+private suspend inline fun <reified T : Any> ApplicationCall.respondPrepared(
+    dataName: String,
+    get: (respondAsync: Boolean) -> PreparedResult<T>
+) {
+    val respondAsync = prefersRespondAsync()
+    if (respondAsync) response.header(HttpHeaders.PreferenceApplied, RESPOND_ASYNC)
+
+    when (val result = get(respondAsync)) {
+        is PreparedResult.Available -> respond(HttpStatusCode.OK, result.data)
+
+        PreparedResult.Preparing -> {
+            response.header(HttpHeaders.RetryAfter, PREPARING_RETRY_AFTER_SECONDS)
+            respond(if (respondAsync) HttpStatusCode.Accepted else HttpStatusCode.ServiceUnavailable)
+        }
+
+        is PreparedResult.Failed -> respond(
+            HttpStatusCode.InternalServerError,
+            ErrorResponse("Failed to prepare the $dataName of the ORT run.", result.error)
+        )
+    }
+}
 
 /** A key under which the current [OrtRun] is stored in the current call. */
 private val keyOrtRun = AttributeKey<OrtRun>("RunsRoute.OrtRun")
