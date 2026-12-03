@@ -153,16 +153,16 @@ class MavenSettingsGeneratorTest : WordSpec({
                 val mockBuilder = MockConfigFileBuilder()
                 MavenSettingsGenerator().generate(mockBuilder.builder, emptyList())
 
-                val regexHttpProxyDefinition = "<proxies>\\s*" +
-                        "<proxy>\\s*" +
-                        "<id>.*?</id>\\s*" +
-                        "<active>true</active>\\s*" +
-                        "<protocol>http</protocol>\\s*" +
-                        "<host>http-proxy.example.com</host>\\s*" +
-                        "<port>8080</port>\\s*" +
-                        "<nonProxyHosts>\\*.example.com\\|\\*.cluster.local</nonProxyHosts>\\s*" +
-                        "</proxy>\\s*" +
-                        "</proxies>"
+                val regexHttpProxyDefinition = """<proxies>\s*""" +
+                        """<proxy>\s*""" +
+                        """<id>.*?</id>\s*""" +
+                        """<active>true</active>\s*""" +
+                        """<protocol>http</protocol>\s*""" +
+                        """<host>http-proxy.example.com</host>\s*""" +
+                        """<port>8080</port>\s*""" +
+                        """<nonProxyHosts>\*.example.com\|\*.cluster.local</nonProxyHosts>\s*""" +
+                        """</proxy>\s*""" +
+                        """</proxies>"""
 
                 mockBuilder.generatedText() shouldContain (
                     Regex(
@@ -188,16 +188,16 @@ class MavenSettingsGeneratorTest : WordSpec({
                 val mockBuilder = MockConfigFileBuilder()
                 MavenSettingsGenerator().generate(mockBuilder.builder, emptyList())
 
-                val regexHttpProxyDefinition = "<proxies>\\s*" +
-                        "<proxy>\\s*" +
-                        "<id>.*?</id>\\s*" +
-                        "<active>true</active>\\s*" +
-                        "<protocol>https</protocol>\\s*" +
-                        "<host>https-proxy.example.com</host>\\s*" +
-                        "<port>8081</port>\\s*" +
-                        "<nonProxyHosts>\\*.example.com\\|\\*.cluster.local</nonProxyHosts>\\s*" +
-                        "</proxy>\\s*" +
-                        "</proxies>"
+                val regexHttpProxyDefinition = """<proxies>\s*""" +
+                        """<proxy>\s*""" +
+                        """<id>.*?</id>\s*""" +
+                        """<active>true</active>\s*""" +
+                        """<protocol>https</protocol>\s*""" +
+                        """<host>https-proxy.example.com</host>\s*""" +
+                        """<port>8081</port>\s*""" +
+                        """<nonProxyHosts>\*.example.com\|\*.cluster.local</nonProxyHosts>\s*""" +
+                        """</proxy>\s*""" +
+                        """</proxies>"""
 
                 mockBuilder.generatedText() shouldContain (
                     Regex(
@@ -225,14 +225,14 @@ class MavenSettingsGeneratorTest : WordSpec({
 
                 // Just make sure that there are two <proxy> sections, one for http and one for https.
                 // Details of the <proxy> sections are covered already by other tests.
-                val regexHttpProxyDefinition = "<proxies>\\s*" +
-                        "<proxy>.*" +
-                        "<protocol>http</protocol>.*" +
-                        "</proxy>\\s*" +
-                        "<proxy>.*" +
-                        "<protocol>https</protocol>.*" +
-                        "</proxy>\\s*" +
-                        "</proxies>"
+                val regexHttpProxyDefinition = """<proxies>\s*""" +
+                        """<proxy>.*""" +
+                        """<protocol>http</protocol>.*""" +
+                        """</proxy>\s*""" +
+                        """<proxy>.*""" +
+                        """<protocol>https</protocol>.*""" +
+                        """</proxy>\s*""" +
+                        """</proxies>"""
 
                 mockBuilder.generatedText() shouldContain (
                     Regex(

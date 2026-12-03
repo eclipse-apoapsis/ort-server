@@ -105,7 +105,7 @@ private fun DataSource.truncate(tables: List<String>) {
     connection.use { connection ->
         connection.createStatement().use { statement ->
             statement.execute(
-                "TRUNCATE TABLE ${tables.joinToString { "\"$TEST_DB_SCHEMA\".\"$it\"" }} RESTART IDENTITY CASCADE"
+                "TRUNCATE TABLE ${tables.joinToString { """"$TEST_DB_SCHEMA"."$it"""" }} RESTART IDENTITY CASCADE"
             )
         }
     }

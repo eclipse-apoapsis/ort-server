@@ -39,10 +39,10 @@ class MavenSettingsGenerator : EnvironmentConfigGenerator<MavenDefinition> {
         private const val MAVEN_SETTINGS_PATH = ".m2/settings.xml"
 
         /** The attributes of the `settings` root element. */
-        private const val ROOT_ATTRIBUTES = "xmlns=\"http://maven.apache.org/SETTINGS/1.1.0\" " +
-                "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" " +
-                "xsi:schemaLocation=\"http://maven.apache.org/SETTINGS/1.1.0 " + "" +
-                "http://maven.apache.org/xsd/settings-1.1.0.xsd\""
+        private const val ROOT_ATTRIBUTES = """xmlns="http://maven.apache.org/SETTINGS/1.1.0" """ +
+                """xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" """ +
+                """xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.1.0 """ +
+                """http://maven.apache.org/xsd/settings-1.1.0.xsd""""
 
         /** Print XML content with an opening and closing [tag] and the given [content]. */
         private fun PrintWriter.printTag(tag: String, content: String) {

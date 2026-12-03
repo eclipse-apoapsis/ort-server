@@ -34,11 +34,11 @@ import java.io.File
 class JsonSchemaTest : WordSpec({
     val validConfigs = File("src/test/resources")
         .walk().maxDepth(1)
-        .filter { it.isFile && it.name.matches(Regex("\\.ort\\.env(\\..*)?\\.yml")) }
+        .filter { it.isFile && it.name.matches(Regex("""\.ort\.env(\..*)?\.yml""")) }
 
     val invalidConfigs = File("src/test/resources/invalid")
         .walk().maxDepth(1)
-        .filter { it.isFile && it.name.matches(Regex("\\.ort\\.env(\\..*)?\\.yml")) }
+        .filter { it.isFile && it.name.matches(Regex("""\.ort\.env(\..*)?\.yml""")) }
 
     "JSON schema" should {
         "successfully validate all valid .ort.env.yml files" {
