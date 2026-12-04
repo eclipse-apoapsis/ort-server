@@ -29,14 +29,9 @@ import { withProductPermission } from '@/components/authorization';
 import { OptionalInput } from '@/components/form/optional-input.tsx';
 import { PasswordInput } from '@/components/form/password-input';
 import { HelpButton } from '@/components/help/help-button';
+import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import {
   Form,
   FormControl,
@@ -86,159 +81,168 @@ export const CreateRepositoryForm = ({
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <div className='flex items-center gap-1'>
-          <CardTitle>Add Repository</CardTitle>
-          <HelpButton topic='repositories' />
-        </div>
-      </CardHeader>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
-          <CardContent className='space-y-4'>
-            <div className='grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]'>
-              <FormField
-                control={form.control}
-                name='url'
-                render={({ field }) => (
-                  <FormItem>
-                    <div className='flex items-center gap-1'>
-                      <FormLabel>URL</FormLabel>
-                      <HelpButton topic='repositories#url' />
-                    </div>
-                    <FormControl autoFocus>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name='type'
-                render={({ field }) => (
-                  <FormItem>
-                    <div className='flex items-center gap-1'>
-                      <FormLabel>Type</FormLabel>
-                      <HelpButton topic='repositories#type' />
-                    </div>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder='Select a type' />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {Object.values(zRepositoryType.enum).map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {getRepositoryTypeLabel(type)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              control={form.control}
-              name='name'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <OptionalInput {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='description'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <OptionalInput {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className='grid gap-4 md:grid-cols-2'>
-              <FormField
-                control={form.control}
-                name='username'
-                render={({ field }) => (
-                  <FormItem>
-                    <div className='flex items-center gap-1'>
-                      <FormLabel>Username</FormLabel>
-                      <HelpButton topic='repositories#username' />
-                    </div>
-                    <FormControl>
-                      <OptionalInput
-                        placeholder='(optional, only needed for private repositories)'
-                        {...field}
-                        onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                          field.onChange(event);
-                          void form.trigger(['username', 'password']);
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name='password'
-                render={({ field }) => (
-                  <FormItem>
-                    <div className='flex items-center gap-1'>
-                      <FormLabel>
-                        Password or Personal Access Token (PAT)
-                      </FormLabel>
-                      <HelpButton topic='repositories#password' />
-                    </div>
-                    <FormControl>
-                      <PasswordInput
-                        {...field}
-                        placeholder='(optional, only needed for private repositories)'
-                        onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                          field.onChange(event);
-                          void form.trigger(['username', 'password']);
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Button
-              type='submit'
-              disabled={isPending || !form.formState.isValid}
+    <div className='flex flex-col gap-8'>
+      <PageHeader
+        title='New repository'
+        adornment={<HelpButton topic='repositories' />}
+      />
+      <SheetSection title='Repository details'>
+        <Card className='max-w-2xl'>
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className='flex flex-col gap-6'
             >
-              {isPending ? (
-                <>
-                  <span className='sr-only'>Adding repository...</span>
-                  <Loader2 size={16} className='mx-3 animate-spin' />
-                </>
-              ) : (
-                'Add'
-              )}
-            </Button>
-          </CardFooter>
-        </form>
-      </Form>
-    </Card>
+              <CardContent className='flex flex-col gap-5'>
+                <div className='grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]'>
+                  <FormField
+                    control={form.control}
+                    name='url'
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className='flex items-center gap-1'>
+                          <FormLabel>URL</FormLabel>
+                          <HelpButton topic='repositories#url' />
+                        </div>
+                        <FormControl autoFocus>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='type'
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className='flex items-center gap-1'>
+                          <FormLabel>Type</FormLabel>
+                          <HelpButton topic='repositories#type' />
+                        </div>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder='Select a type' />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {Object.values(zRepositoryType.enum).map((type) => (
+                              <SelectItem key={type} value={type}>
+                                {getRepositoryTypeLabel(type)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormField
+                  control={form.control}
+                  name='name'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <OptionalInput {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name='description'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <OptionalInput {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className='grid gap-4 md:grid-cols-2'>
+                  <FormField
+                    control={form.control}
+                    name='username'
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className='flex items-center gap-1'>
+                          <FormLabel>Username</FormLabel>
+                          <HelpButton topic='repositories#username' />
+                        </div>
+                        <FormControl>
+                          <OptionalInput
+                            placeholder='(optional, only needed for private repositories)'
+                            {...field}
+                            onChange={(
+                              event: ChangeEvent<HTMLInputElement>
+                            ) => {
+                              field.onChange(event);
+                              void form.trigger(['username', 'password']);
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='password'
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className='flex items-center gap-1'>
+                          <FormLabel>
+                            Password or Personal Access Token (PAT)
+                          </FormLabel>
+                          <HelpButton topic='repositories#password' />
+                        </div>
+                        <FormControl>
+                          <PasswordInput
+                            {...field}
+                            placeholder='(optional, only needed for private repositories)'
+                            onChange={(
+                              event: ChangeEvent<HTMLInputElement>
+                            ) => {
+                              field.onChange(event);
+                              void form.trigger(['username', 'password']);
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button
+                  type='submit'
+                  disabled={isPending || !form.formState.isValid}
+                >
+                  {isPending ? (
+                    <>
+                      <span className='sr-only'>Adding repository...</span>
+                      <Loader2 size={16} className='mx-3 animate-spin' />
+                    </>
+                  ) : (
+                    'Add'
+                  )}
+                </Button>
+              </CardFooter>
+            </form>
+          </Form>
+        </Card>
+      </SheetSection>
+    </div>
   );
 };
 
