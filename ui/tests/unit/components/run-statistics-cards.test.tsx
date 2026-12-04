@@ -285,8 +285,8 @@ describe('run statistics boundary', () => {
             runId={42}
             status='FINISHED'
           />
-          <IssuesStatisticsCard jobIncluded runId={42} status='FINISHED' />
           <PackagesStatisticsCard jobIncluded runId={42} status='FINISHED' />
+          <IssuesStatisticsCard jobIncluded runId={42} status='FINISHED' />
         </div>
       </QueryBoundary>
     );
@@ -295,8 +295,8 @@ describe('run statistics boundary', () => {
     expect(mocks.statisticsCardProps.map(({ title }) => title)).toEqual([
       'Rule Violations',
       'Vulnerabilities',
-      'Issues',
       'Packages',
+      'Issues',
     ]);
   });
 });
