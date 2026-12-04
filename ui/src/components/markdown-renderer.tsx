@@ -38,12 +38,7 @@ export const MarkdownLink = ({
   children?: ReactNode;
   href?: string;
 }) => (
-  <a
-    href={href}
-    target='_blank'
-    rel='noopener noreferrer'
-    className='link font-semibold'
-  >
+  <a href={href} target='_blank' rel='noopener noreferrer' className='link'>
     {children}
   </a>
 );
@@ -121,7 +116,7 @@ export const MarkdownRenderer = ({
           ),
           pre: ({ children }) => {
             return (
-              <pre className='bg-muted text-foreground rounded p-1'>
+              <pre className='not-prose bg-muted text-foreground my-3 overflow-x-auto rounded-xs border p-2 font-mono text-xs'>
                 {children}
               </pre>
             );

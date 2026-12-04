@@ -19,6 +19,8 @@
 
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/jetbrains-mono';
 
 @config '../tailwind.config.js';
 
@@ -90,6 +92,27 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+
+  --font-sans:
+    'Hanken Grotesk Variable', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.5rem;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -236,11 +259,18 @@
   ::file-selector-button {
     border-color: var(--border);
   }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
   button {
     cursor: pointer;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans text-sm;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'ss01' off;
   }
   ::selection {
     background: color-mix(in srgb, var(--brand) 22%, transparent);
@@ -249,6 +279,13 @@
   input,
   textarea {
     caret-color: var(--brand);
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
   }
   * {
     scrollbar-width: thin;
@@ -259,6 +296,7 @@
 /* Entity links in tables and text: ink, not blue; the underline arrives on hover. */
 @utility link {
   color: var(--foreground);
+  font-weight: 500;
   text-decoration-line: none;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;

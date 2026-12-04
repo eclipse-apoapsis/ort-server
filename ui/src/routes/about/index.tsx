@@ -85,7 +85,7 @@ export const About = () => {
                 </div>
                 <Link
                   to={info.releaseUrl}
-                  className='link font-semibold'
+                  className='link'
                   target='_blank'
                   rel='noopener noreferrer'
                 >
@@ -101,7 +101,7 @@ export const About = () => {
             <div className='text-muted-foreground font-semibold'>Linux</div>
             <a
               href={`${baseUrl}/osc-cli-linux-x64.tar.gz`}
-              className='link font-semibold'
+              className='link'
               target='_blank'
               rel='noopener noreferrer'
             >
@@ -115,7 +115,7 @@ export const About = () => {
             </div>
             <a
               href={`${baseUrl}/osc-cli-macos-arm64.tar.gz`}
-              className='link font-semibold'
+              className='link'
               target='_blank'
               rel='noopener noreferrer'
             >
@@ -124,7 +124,7 @@ export const About = () => {
             <div className='text-muted-foreground font-semibold'>Windows</div>
             <a
               href={`${baseUrl}/osc-cli-windows-x64.zip`}
-              className='link font-semibold'
+              className='link'
               target='_blank'
               rel='noopener noreferrer'
             >

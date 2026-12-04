@@ -267,7 +267,7 @@ const RunIndexCell = ({
   return (
     <div className='flex items-center gap-1.5'>
       <Link
-        className='link font-semibold'
+        className='link'
         to={
           '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
         }

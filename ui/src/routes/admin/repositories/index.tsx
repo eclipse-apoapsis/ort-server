@@ -117,7 +117,7 @@ const RepositoryCard = ({ repository }: { repository: Repository }) => (
     <div className='flex items-center justify-between gap-2'>
       <div className='flex flex-wrap items-baseline gap-x-2'>
         <Link
-          className='link font-semibold wrap-anywhere'
+          className='link wrap-anywhere'
           to='/organizations/$orgId/products/$productId/repositories/$repoId'
           params={{
             orgId: repository.organizationId.toString(),
