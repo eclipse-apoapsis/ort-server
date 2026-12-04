@@ -42,17 +42,11 @@ import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { OrtRunJobStatus } from '@/components/ort-run-job-status';
+import { PageHeader } from '@/components/page-header';
 import { RunDuration } from '@/components/run-duration';
 import { StatusMark } from '@/components/status-mark';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   Tooltip,
   TooltipContent,
@@ -365,33 +359,31 @@ const RunsComponent = () => {
   const matching = `, ${filteredRuns} matching filters`;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          Runs ({totalRuns} in total{filtersInUse && matching})
-        </CardTitle>
-        <CardDescription className='sr-only'>
-          A list of all runs.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <DataTable
-          table={table}
-          setCurrentPageOptions={(currentPage) => {
-            return {
-              to: Route.to,
-              search: { ...search, page: currentPage },
-            };
-          }}
-          setPageSizeOptions={(size) => {
-            return {
-              to: Route.to,
-              search: { ...search, page: 1, pageSize: size },
-            };
-          }}
-        />
-      </CardContent>
-    </Card>
+    <div className='flex flex-col gap-6'>
+      <PageHeader
+        title={
+          <>
+            Runs ({totalRuns} in total{filtersInUse && matching})
+          </>
+        }
+        description='A list of all runs.'
+      />
+      <DataTable
+        table={table}
+        setCurrentPageOptions={(currentPage) => {
+          return {
+            to: Route.to,
+            search: { ...search, page: currentPage },
+          };
+        }}
+        setPageSizeOptions={(size) => {
+          return {
+            to: Route.to,
+            search: { ...search, page: 1, pageSize: size },
+          };
+        }}
+      />
+    </div>
   );
 };
 

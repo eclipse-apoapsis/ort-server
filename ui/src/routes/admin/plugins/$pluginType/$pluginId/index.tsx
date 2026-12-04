@@ -44,15 +44,9 @@ import { zPluginType } from '@/api/zod.gen';
 import { DeleteDialog } from '@/components/delete-dialog.tsx';
 import { DeleteIconButton } from '@/components/delete-icon-button.tsx';
 import { LoadingIndicator } from '@/components/loading-indicator.tsx';
+import { PageHeader, SheetSection } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge.tsx';
 import { Button } from '@/components/ui/button.tsx';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card.tsx';
 import MultipleSelector, {
   Option,
 } from '@/components/ui/multiple-selector.tsx';
@@ -262,9 +256,9 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
   });
 
   return (
-    <Card className='mb-2'>
-      <CardHeader className='flex flex-row items-center justify-between'>
-        <CardTitle>{template.name}</CardTitle>
+    <SheetSection
+      title={template.name}
+      actions={
         <div className='flex items-center gap-1'>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -291,8 +285,9 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
             tooltip='Delete Template'
           />
         </div>
-      </CardHeader>
-      <CardContent>
+      }
+    >
+      <div className='max-w-2xl'>
         <div className='flex items-center gap-2'>
           <span className='text-sm'>Global Template</span>
           <Switch
@@ -404,8 +399,8 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
             </div>
           );
         })}
-      </CardContent>
-    </Card>
+      </div>
+    </SheetSection>
   );
 };
 
@@ -460,19 +455,23 @@ const PluginTemplatesComponent = () => {
   }
 
   return (
-    <Card className='mb-4 h-fit'>
-      <CardHeader>
-        <CardTitle>
-          {plugin.displayName} Templates ({pluginTemplates.length})
-        </CardTitle>
-        <CardDescription>
-          Manage plugin templates for the {plugin.displayName}{' '}
-          {getPluginTypeLabel(pluginType)} plugin.
-        </CardDescription>
-        <div className='py-2'>
+    <div className='flex flex-col gap-8'>
+      <PageHeader
+        title={
+          <>
+            {plugin.displayName} Templates ({pluginTemplates.length})
+          </>
+        }
+        description={
+          <>
+            Manage plugin templates for the {plugin.displayName}{' '}
+            {getPluginTypeLabel(pluginType)} plugin.
+          </>
+        }
+        actions={
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button asChild size='sm' className='ml-auto gap-1'>
+              <Button asChild size='sm' className='gap-1'>
                 <Link
                   to={'/admin/plugins/$pluginType/$pluginId/create-template'}
                   params={{
@@ -488,22 +487,20 @@ const PluginTemplatesComponent = () => {
               Create a new plugin configuration template.
             </TooltipContent>
           </Tooltip>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {pluginTemplates.length > 0 ? (
-          pluginTemplates.map((template) => (
-            <PluginTemplateCard
-              key={template.name}
-              plugin={plugin}
-              template={template}
-            />
-          ))
-        ) : (
-          <p>No templates found for this plugin.</p>
-        )}
-      </CardContent>
-    </Card>
+        }
+      />
+      {pluginTemplates.length > 0 ? (
+        pluginTemplates.map((template) => (
+          <PluginTemplateCard
+            key={template.name}
+            plugin={plugin}
+            template={template}
+          />
+        ))
+      ) : (
+        <p>No templates found for this plugin.</p>
+      )}
+    </div>
   );
 };
 

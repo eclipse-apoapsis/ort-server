@@ -20,9 +20,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { JobStatus, OrtRunStatus, Severity, VulnerabilityRating } from '@/api';
+import { PageHeader, SheetSection } from '@/components/page-header';
 import { StatusMark } from '@/components/status-mark';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -62,34 +62,26 @@ const ColorsComponent = () => {
   ];
 
   return (
-    <div className='flex flex-col gap-4'>
-      <Card>
-        <CardHeader>
-          <CardTitle>ORT brand colors for the workers</CardTitle>
-        </CardHeader>
-        <CardContent className='flex gap-2'>
+    <div className='flex flex-col gap-8'>
+      <PageHeader title='Colors' />
+      <SheetSection title='ORT brand colors for the workers'>
+        <div className='flex gap-2'>
           <Badge className='bg-analyzer border'>Analyzer</Badge>
           <Badge className='bg-advisor border'>Advisor</Badge>
           <Badge className='bg-scanner border'>Scanner</Badge>
           <Badge className='bg-evaluator border'>Evaluator</Badge>
           <Badge className='bg-reporter border'>Reporter</Badge>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Run and job statuses</CardTitle>
-        </CardHeader>
-        <CardContent className='flex gap-2'>
+        </div>
+      </SheetSection>
+      <SheetSection title='Run and job statuses'>
+        <div className='flex gap-2'>
           {statuses.map((status) => (
             <StatusMark key={status} status={status} />
           ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Vulnerability ratings</CardTitle>
-        </CardHeader>
-        <CardContent className='flex gap-2'>
+        </div>
+      </SheetSection>
+      <SheetSection title='Vulnerability ratings'>
+        <div className='flex gap-2'>
           {ratings.map((rating) => (
             <Badge
               key={rating}
@@ -100,13 +92,10 @@ const ColorsComponent = () => {
               {rating}
             </Badge>
           ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Rule violation and issue severities</CardTitle>
-        </CardHeader>
-        <CardContent className='flex gap-2'>
+        </div>
+      </SheetSection>
+      <SheetSection title='Rule violation and issue severities'>
+        <div className='flex gap-2'>
           {severities.map((severity) => (
             <Badge
               key={severity}
@@ -117,51 +106,47 @@ const ColorsComponent = () => {
               {severity}
             </Badge>
           ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Ecosystem colors</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Language family</TableHead>
-                <TableHead>Ecosystems</TableHead>
+        </div>
+      </SheetSection>
+      <SheetSection title='Ecosystem colors'>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Language family</TableHead>
+              <TableHead>Ecosystems</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {[
+              ...ECOSYSTEM_FAMILIES,
+              {
+                name: 'No family',
+                ecosystems: Object.fromEntries(
+                  ['OrtProjectFile', 'SPDX', 'SpdxDocumentFile'].map((name) => [
+                    name,
+                    getEcosystemBackgroundColor(name),
+                  ])
+                ),
+              },
+            ].map((family) => (
+              <TableRow key={family.name}>
+                <TableCell>{family.name}</TableCell>
+                <TableCell className='flex flex-wrap gap-x-4 gap-y-1'>
+                  {Object.entries(family.ecosystems).map(([name, color]) => (
+                    <span
+                      key={name}
+                      className='inline-flex items-center gap-1.5'
+                    >
+                      <span className={`size-3 ${color}`} />
+                      {name}
+                    </span>
+                  ))}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {[
-                ...ECOSYSTEM_FAMILIES,
-                {
-                  name: 'No family',
-                  ecosystems: Object.fromEntries(
-                    ['OrtProjectFile', 'SPDX', 'SpdxDocumentFile'].map(
-                      (name) => [name, getEcosystemBackgroundColor(name)]
-                    )
-                  ),
-                },
-              ].map((family) => (
-                <TableRow key={family.name}>
-                  <TableCell>{family.name}</TableCell>
-                  <TableCell className='flex flex-wrap gap-x-4 gap-y-1'>
-                    {Object.entries(family.ecosystems).map(([name, color]) => (
-                      <span
-                        key={name}
-                        className='inline-flex items-center gap-1.5'
-                      >
-                        <span className={`size-3 ${color}`} />
-                        {name}
-                      </span>
-                    ))}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            ))}
+          </TableBody>
+        </Table>
+      </SheetSection>
     </div>
   );
 };
