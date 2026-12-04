@@ -28,14 +28,8 @@ import { DataTable } from '@/components/data-table/data-table';
 import { RegexForm } from '@/components/form/regex-form';
 import { HelpButton } from '@/components/help/help-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
+import { PageHeader } from '@/components/page-header';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   EMPTY_SORTING_STATE,
   updateColumnSorting,
@@ -188,19 +182,14 @@ function SearchPackageComponent() {
   }
 
   return (
-    <Card className='h-fit'>
-      <CardHeader>
-        <div className='flex items-center gap-1'>
-          <CardTitle>Search Package</CardTitle>
-          <HelpButton topic='packages#search' />
-        </div>
-        <CardDescription>
-          Search for ORT runs in repositories of this organization that contain
-          matching packages.
-        </CardDescription>
-      </CardHeader>
+    <div className='flex flex-col gap-6'>
+      <PageHeader
+        title='Search Package'
+        adornment={<HelpButton topic='packages#search' />}
+        description='Search for ORT runs in repositories of this organization that contain matching packages.'
+      />
       <RegexForm
-        className='mx-12'
+        className='max-w-2xl'
         initialValue={identifier}
         onRegexChange={(regex) => {
           navigate({
@@ -210,37 +199,35 @@ function SearchPackageComponent() {
           });
         }}
       />
-      <CardContent>
-        {isRunsPending && identifier ? (
-          <LoadingIndicator />
-        ) : (
-          <DataTable
-            table={table}
-            setCurrentPageOptions={(currentPage) => {
-              return {
-                to: Route.to,
-                search: { ...search, page: currentPage },
-              };
-            }}
-            setPageSizeOptions={(size) => {
-              return {
-                to: Route.to,
-                search: { ...search, page: 1, pageSize: size },
-              };
-            }}
-            setSortingOptions={(sortBy) => {
-              return {
-                to: Route.to,
-                search: {
-                  ...search,
-                  sortBy: updateColumnSorting(search.sortBy, sortBy),
-                },
-              };
-            }}
-          />
-        )}
-      </CardContent>
-    </Card>
+      {isRunsPending && identifier ? (
+        <LoadingIndicator />
+      ) : (
+        <DataTable
+          table={table}
+          setCurrentPageOptions={(currentPage) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: currentPage },
+            };
+          }}
+          setPageSizeOptions={(size) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: 1, pageSize: size },
+            };
+          }}
+          setSortingOptions={(sortBy) => {
+            return {
+              to: Route.to,
+              search: {
+                ...search,
+                sortBy: updateColumnSorting(search.sortBy, sortBy),
+              },
+            };
+          }}
+        />
+      )}
+    </div>
   );
 }
 

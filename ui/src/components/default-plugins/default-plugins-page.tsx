@@ -22,12 +22,7 @@ import type {
   DefaultPluginsCategory,
   PreconfiguredPluginDescriptor,
 } from '@/api';
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { PageHeader } from '@/components/page-header';
 import { DefaultPluginsCard } from './default-plugins-card';
 import { defaultPluginsCategories, type DefaultPluginsLevel } from './utils';
 
@@ -56,13 +51,8 @@ export const DefaultPluginsPage = ({
   setDefaults,
   resetDefaults,
 }: DefaultPluginsPageProps) => (
-  <div className='flex flex-col gap-4'>
-    <Card>
-      <CardHeader>
-        <CardTitle>Default Plugins</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-    </Card>
+  <div className='flex flex-col gap-6'>
+    <PageHeader title='Default Plugins' description={description} />
     {defaultPluginsCategories.map((info) => {
       const defaultsForCategory = defaults.find(
         (entry) => entry.category === info.category
