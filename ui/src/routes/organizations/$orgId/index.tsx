@@ -72,10 +72,10 @@ const OrganizationProductsStatisticsFallback = ({
 
 const OrganizationStatisticsFallback = ({ value }: StatisticsFallbackProps) => (
   <StatisticsRow>
-    <StatisticsCard title='Vulnerabilities' value={value} />
-    <StatisticsCard title='Issues' value={value} />
     <StatisticsCard title='Rule Violations' value={value} />
+    <StatisticsCard title='Vulnerabilities' value={value} />
     <StatisticsCard title='Packages' value={value} />
+    <StatisticsCard title='Issues' value={value} />
   </StatisticsRow>
 );
 
@@ -154,6 +154,9 @@ const OrganizationComponent = () => {
         resetKey={`${organization.id}-statistics`}
       >
         <StatisticsRow className='[&>a:hover]:bg-muted/60'>
+          <OrganizationViolationsStatisticsCard
+            organizationId={organization.id}
+          />
           <Link
             to='/organizations/$orgId/vulnerabilities'
             params={{
@@ -170,13 +173,10 @@ const OrganizationComponent = () => {
               organizationId={organization.id}
             />
           </Link>
-          <OrganizationIssuesStatisticsCard organizationId={organization.id} />
-          <OrganizationViolationsStatisticsCard
-            organizationId={organization.id}
-          />
           <OrganizationPackagesStatisticsCard
             organizationId={organization.id}
           />
+          <OrganizationIssuesStatisticsCard organizationId={organization.id} />
         </StatisticsRow>
       </QueryBoundary>
       <Card>
