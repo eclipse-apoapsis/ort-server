@@ -43,6 +43,8 @@ dependencies {
     implementation(projects.shared.coroutines)
     implementation(projects.utils.logging)
 
+    implementation(libs.exposed.kotlinDatetime)
+
     implementation(ortLibs.utils.common)
 
     testImplementation(testFixtures(projects.dao))
