@@ -118,6 +118,7 @@ import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
 import org.eclipse.apoapsis.ortserver.services.ortrun.PackageService
 import org.eclipse.apoapsis.ortserver.services.ortrun.ProjectService
 import org.eclipse.apoapsis.ortserver.services.ortrun.RuleViolationService
+import org.eclipse.apoapsis.ortserver.services.ortrun.RunPackagesProjectionBuilder
 import org.eclipse.apoapsis.ortserver.services.ortrun.RunVulnerabilitiesProjectionBuilder
 import org.eclipse.apoapsis.ortserver.services.ortrun.VulnerabilityService
 
@@ -247,6 +248,7 @@ fun ortServerModule(config: ApplicationConfig, db: Database?, authorizationServi
     singleOf(::PluginTemplateService)
 
     singleOf(::ProjectionRegistry)
+    single { RunPackagesProjectionBuilder() } bind ProjectionBuilder::class
     single { RunVulnerabilitiesProjectionBuilder() } bind ProjectionBuilder::class
     single { ProjectionService(get(), get(), getAll(), ProjectionConfig.create(get<ConfigManager>())) }
 
