@@ -30,6 +30,7 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
+import { PageHeader } from '@/components/page-header';
 import { PluginAvailabilityToggle } from '@/components/plugin-availability-toggle';
 import {
   Accordion,
@@ -182,44 +183,47 @@ const PluginsComponent = () => {
   const scanners = plugins.filter((plugin) => plugin.type === 'SCANNER');
 
   return (
-    <Accordion type='single' collapsible className='rounded-lg border'>
-      <PluginList
-        value='advisors'
-        title='Advisors'
-        description='Advisors integrate external vulnerability databases to get information about vulnerabilities in packages.'
-        plugins={advisors}
-      />
-      <PluginList
-        value='package-configuration-providers'
-        title='Package Configuration Providers'
-        description='Providers for package configurations which are used to set path excludes and license finding curations for packages.'
-        plugins={packageConfigurationProviders}
-      />
-      <PluginList
-        value='package-curation-providers'
-        title='Package Curation Providers'
-        description='Providers for package curations which are used to correct metadata of packages.'
-        plugins={packageCurationProviders}
-      />
-      <PluginList
-        value='package-managers'
-        title='Package Managers'
-        description='Package managers are used to detect packages and their dependencies.'
-        plugins={packageManagers}
-      />
-      <PluginList
-        value='reporters'
-        title='Reporters'
-        description='Reporters generate reports like SBOMs from the data collected in a run.'
-        plugins={reporters}
-      />
-      <PluginList
-        value='scanners'
-        title='Scanners'
-        description='Scanners scan packages for license and copyright information.'
-        plugins={scanners}
-      />
-    </Accordion>
+    <div className='flex flex-col gap-6'>
+      <PageHeader title='Installed Plugins' />
+      <Accordion type='single' collapsible className='rounded-lg border'>
+        <PluginList
+          value='advisors'
+          title='Advisors'
+          description='Advisors integrate external vulnerability databases to get information about vulnerabilities in packages.'
+          plugins={advisors}
+        />
+        <PluginList
+          value='package-configuration-providers'
+          title='Package Configuration Providers'
+          description='Providers for package configurations which are used to set path excludes and license finding curations for packages.'
+          plugins={packageConfigurationProviders}
+        />
+        <PluginList
+          value='package-curation-providers'
+          title='Package Curation Providers'
+          description='Providers for package curations which are used to correct metadata of packages.'
+          plugins={packageCurationProviders}
+        />
+        <PluginList
+          value='package-managers'
+          title='Package Managers'
+          description='Package managers are used to detect packages and their dependencies.'
+          plugins={packageManagers}
+        />
+        <PluginList
+          value='reporters'
+          title='Reporters'
+          description='Reporters generate reports like SBOMs from the data collected in a run.'
+          plugins={reporters}
+        />
+        <PluginList
+          value='scanners'
+          title='Scanners'
+          description='Scanners scan packages for license and copyright information.'
+          plugins={scanners}
+        />
+      </Accordion>
+    </div>
   );
 };
 
