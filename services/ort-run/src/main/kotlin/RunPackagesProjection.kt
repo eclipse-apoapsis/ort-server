@@ -33,11 +33,13 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProjectsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ShortestDependencyPathsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.resolvedconfiguration.CuratedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.dao.utils.jsonb
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Package
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCuration
 
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Table
@@ -117,20 +119,29 @@ class RunPackagesProjectionBuilder(private val chunkSize: Int = DEFAULT_CHUNK_SI
 
         val analyzerRunId = OrtRunsTable.getAnalyzerRunIdById(ortRunId) ?: return
         val analyzedPackages = getAnalyzedPackages(ortRunId, analyzerRunId)
+        val curationsByIdentifier = CuratedPackagesTable.getForOrtRunId(ortRunId)
 
         analyzedPackages.chunked(chunkSize).forEach { chunk ->
-            buildChunk(ortRunId, analyzerRunId, chunk)
+            buildChunk(ortRunId, analyzerRunId, chunk, curationsByIdentifier)
         }
     }
 
     /** Build the projection for the given [chunk] of packages of the ORT run with the given [ortRunId]. */
-    private fun buildChunk(ortRunId: Long, analyzerRunId: Long, chunk: List<AnalyzedPackage>) {
+    private fun buildChunk(
+        ortRunId: Long,
+        analyzerRunId: Long,
+        chunk: List<AnalyzedPackage>,
+        curationsByIdentifier: Map<Identifier, List<Pair<String, PackageCuration>>>
+    ) {
         val curatedPackages = getCuratedPackages(chunk)
         val shortestPathsByPackageId = getShortestDependencyPaths(analyzerRunId, chunk.map { it.packageId })
 
         ProjectedRunPackagesTable.batchInsert(chunk, shouldReturnGeneratedValues = false) { analyzedPackage ->
             val pkg = curatedPackages.getValue(analyzedPackage.packageId)
             val shortestPaths = shortestPathsByPackageId[analyzedPackage.packageId].orEmpty()
+            val curations = curationsByIdentifier[pkg.identifier].orEmpty().map { (providerName, curation) ->
+                ApiPackageCuration(providerName, curation.data.mapToApi())
+            }
 
             this[ProjectedRunPackagesTable.ortRunId] = ortRunId
             this[ProjectedRunPackagesTable.identifierId] = analyzedPackage.identifierId
@@ -158,7 +169,7 @@ class RunPackagesProjectionBuilder(private val chunkSize: Int = DEFAULT_CHUNK_SI
             this[ProjectedRunPackagesTable.sourceCodeOrigins] = pkg.sourceCodeOrigins?.map { it.mapToApi() }
             this[ProjectedRunPackagesTable.labels] = pkg.labels
             this[ProjectedRunPackagesTable.publishedAt] = pkg.publishedAt
-            this[ProjectedRunPackagesTable.curations] = emptyList()
+            this[ProjectedRunPackagesTable.curations] = curations
             this[ProjectedRunPackagesTable.shortestDependencyPaths] = shortestPaths.map { it.mapToApi() }
             this[ProjectedRunPackagesTable.isDirectDependency] = shortestPaths.any { it.path.isEmpty() }
             this[ProjectedRunPackagesTable.excluded] = analyzedPackage.excluded
