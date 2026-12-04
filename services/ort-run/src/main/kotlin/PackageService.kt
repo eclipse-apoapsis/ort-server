@@ -242,7 +242,7 @@ class PackageService(private val db: Database, private val ortRunService: OrtRun
                 val shortestDependencyPaths = shortestPathsByPackage[modelPackage.identifier].orEmpty()
 
                 val packageCurations = curationsMap[modelPackage.identifier].orEmpty()
-                val curatedModelPackage = modelPackage.applyCurations(curationsMap).metadata.mapToModel()
+                val curatedModelPackage = modelPackage.applyCurations(curationsMap)
 
                 val apiCurations = packageCurations.map { (providerName, curation) ->
                     ApiPackageCuration(providerName, curation.data.mapToApi())
@@ -366,7 +366,7 @@ private fun getCuratedDeclaredLicenses(
 
     return PackageDao.find { PackagesTable.id inList packageIds }.map { dao ->
         val modelPackage = dao.mapToModel()
-        val curatedModelPackage = modelPackage.applyCurations(curationsByIdentifier).metadata.mapToModel()
+        val curatedModelPackage = modelPackage.applyCurations(curationsByIdentifier)
 
         dao.id to curatedModelPackage.processedDeclaredLicense
     }
@@ -401,15 +401,16 @@ private fun createEffectivePublishedAtExpression(ortRunId: Long): CustomFunction
     )
 }
 
+/** Apply the curations of the ORT run in [curationsByIdentifier] to this package and return the curated package. */
 private fun ModelPackage.applyCurations(
     curationsByIdentifier: Map<Identifier, List<Pair<String, PackageCuration>>>
-): OrtCuratedPackage {
+): ModelPackage {
     // Like ORT, apply the curations with the lowest priority first, so that those with the highest priority win.
     val curations = curationsByIdentifier[identifier].orEmpty().asReversed()
 
     return curations.fold(OrtCuratedPackage(mapToOrt())) { curatedPackage, (_, curation) ->
         curation.mapToOrt().apply(curatedPackage)
-    }
+    }.metadata.mapToModel()
 }
 
 private fun PackagesTable.joinAnalyzerTables() =
