@@ -33,6 +33,7 @@ import org.eclipse.apoapsis.ortserver.services.utils.toSortOrder
 import org.eclipse.apoapsis.ortserver.shared.apimodel.Identifier
 
 import org.jetbrains.exposed.v1.core.BooleanColumnType
+import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.CustomOperator
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -48,6 +49,7 @@ import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.jdbc.Query
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
@@ -103,6 +105,30 @@ internal fun queryProjectedRunPackages(
     query.limit(parameters.limit ?: ListQueryParameters.DEFAULT_LIMIT).offset(parameters.offset ?: 0L)
 
     return query to totalCount
+}
+
+/** Return the distinct processed declared licenses of the projected packages of the ORT run with [ortRunId]. */
+internal fun queryProjectedProcessedDeclaredLicenses(ortRunId: Long): List<String> {
+    val license = ProjectedRunPackagesTable.processedDeclaredLicense
+
+    return ProjectedRunPackagesTable
+        .select(license)
+        .withDistinct()
+        .where { (ProjectedRunPackagesTable.ortRunId eq ortRunId) and license.isNotNull() }
+        .mapNotNull { it[license] }
+        .sortedWith(String.CASE_INSENSITIVE_ORDER)
+}
+
+/** Return the distinct unmapped declared licenses of the projected packages of the ORT run with [ortRunId]. */
+internal fun queryProjectedUnmappedDeclaredLicenses(ortRunId: Long): List<String> {
+    val license = CustomFunction<String>("unnest", TextColumnType(), ProjectedRunPackagesTable.unmappedDeclaredLicenses)
+
+    return ProjectedRunPackagesTable
+        .select(license)
+        .withDistinct()
+        .where { ProjectedRunPackagesTable.ortRunId eq ortRunId }
+        .map { it[license] }
+        .sortedWith(String.CASE_INSENSITIVE_ORDER)
 }
 
 /** Return an expression for the identifier of a projected package in the format of ORT. */
