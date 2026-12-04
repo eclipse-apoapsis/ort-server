@@ -19,6 +19,7 @@
 
 package org.eclipse.apoapsis.ortserver.services.ortrun
 
+import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.core.spec.style.WordSpec
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.beEmpty
@@ -29,18 +30,27 @@ import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.containExactly as containExactlyEntries
+import io.kotest.matchers.nulls.beNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 import io.mockk.mockk
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.model.Licenses
 import org.eclipse.apoapsis.ortserver.api.v1.model.Package as ApiPackage
+import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionBuilder
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionConfig
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionRegistry
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionService
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
 import org.eclipse.apoapsis.ortserver.dao.transaction
@@ -82,6 +92,8 @@ class PackageServiceTest : WordSpec() {
 
     private lateinit var db: Database
     private lateinit var fixtures: Fixtures
+    private lateinit var ortRunService: OrtRunService
+    private lateinit var projectionService: ProjectionService
     private lateinit var service: PackageService
 
     init {
@@ -91,7 +103,7 @@ class PackageServiceTest : WordSpec() {
             db = dbExtension.db
             fixtures = dbExtension.fixtures
 
-            val ortRunService = OrtRunService(
+            ortRunService = OrtRunService(
                 db,
                 fixtures.advisorJobRepository,
                 fixtures.advisorRunRepository,
@@ -113,7 +125,92 @@ class PackageServiceTest : WordSpec() {
                 mockk()
             )
 
-            service = PackageService(db, ortRunService)
+            projectionService = createProjectionService(RunPackagesProjectionBuilder())
+            service = PackageService(db, ortRunService, projectionService)
+        }
+
+        afterEach {
+            projectionService.stop()
+        }
+
+        "getForOrtRunId" should {
+            "return no packages as long as the analyzer has not stored its run" {
+                val ortRun = fixtures.createOrtRun()
+                fixtures.createAnalyzerJob(ortRun.id)
+
+                service.getForOrtRunId(ortRun.id) shouldBe
+                        PreparedResult.Available(ListQueryResult(emptyList(), ListQueryParameters.DEFAULT, 0))
+
+                ProjectionRegistry(db).get(ortRun.runPackagesProjectionKey()) should beNull()
+            }
+
+            "prepare the packages before returning them" {
+                val pkg = fixtures.generatePackage(Identifier("Maven", "com.example", "example", "1.0"))
+                val ortRun = createAnalyzerRunWithPackages(setOf(pkg))
+
+                service.getForOrtRunId(ortRun.id) shouldBe PreparedResult.Preparing
+
+                eventually(10.seconds) {
+                    val result = service.getForOrtRunId(ortRun.id)
+
+                    result.shouldBeInstanceOf<PreparedResult.Available<ListQueryResult<ApiPackage>>>()
+                    result.data.data should containExactly(pkg.mapToApi())
+                }
+            }
+
+            "return the error if preparing the packages failed" {
+                val ortRun = createAnalyzerRunWithPackages(
+                    setOf(fixtures.generatePackage(Identifier("Maven", "com.example", "example", "1.0")))
+                )
+
+                val failingProjectionService = createProjectionService(
+                    object : ProjectionBuilder {
+                        override val type = RunPackagesProjectionBuilder.TYPE
+                        override val schemaVersion = RunPackagesProjectionBuilder.SCHEMA_VERSION
+
+                        override suspend fun build(ortRunId: Long) = error("Something went wrong.")
+                    }
+                )
+                val failingService = PackageService(db, ortRunService, failingProjectionService)
+
+                try {
+                    failingService.getForOrtRunId(ortRun.id)
+
+                    eventually(10.seconds) {
+                        failingService.getForOrtRunId(ortRun.id) shouldBe
+                                PreparedResult.Failed("Something went wrong.")
+                    }
+                } finally {
+                    failingProjectionService.stop()
+                }
+            }
+        }
+
+        "getLicensesForOrtRunId" should {
+            "return no licenses as long as the analyzer has not stored its run" {
+                val ortRun = fixtures.createOrtRun()
+                fixtures.createAnalyzerJob(ortRun.id)
+
+                service.getLicensesForOrtRunId(ortRun.id) shouldBe
+                        PreparedResult.Available(Licenses(emptyList(), emptyList()))
+
+                ProjectionRegistry(db).get(ortRun.runPackagesProjectionKey()) should beNull()
+            }
+
+            "prepare the licenses before returning them" {
+                val pkg = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "example", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense("MIT", emptyMap(), setOf("unknown"))
+                )
+                val ortRun = createAnalyzerRunWithPackages(setOf(pkg))
+
+                service.getLicensesForOrtRunId(ortRun.id) shouldBe PreparedResult.Preparing
+
+                eventually(10.seconds) {
+                    service.getLicensesForOrtRunId(ortRun.id) shouldBe
+                            PreparedResult.Available(Licenses(listOf("MIT"), listOf("unknown")))
+                }
+            }
         }
 
         "listForOrtRunId" should {
@@ -1332,6 +1429,17 @@ class PackageServiceTest : WordSpec() {
             }
         }
     }
+
+    private fun createProjectionService(builder: ProjectionBuilder) =
+        // Do not wait for builds, so that the tests can observe the state while a projection is being prepared.
+        ProjectionService(
+            db,
+            ProjectionRegistry(db),
+            listOf(builder),
+            ProjectionConfig(asyncRequestWait = Duration.ZERO, syncRequestWait = Duration.ZERO)
+        )
+
+    private fun OrtRun.runPackagesProjectionKey() = ProjectionKey(id, RunPackagesProjectionBuilder.TYPE)
 
     /** Build the projection of the packages of the ORT run with the given [ortRunId]. */
     private suspend fun buildProjection(ortRunId: Long) {

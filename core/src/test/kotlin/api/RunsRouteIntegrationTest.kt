@@ -24,6 +24,7 @@ import com.typesafe.config.ConfigFactory
 import io.kotest.assertions.AssertionErrorBuilder
 import io.kotest.assertions.ktor.client.haveHeader
 import io.kotest.assertions.ktor.client.shouldHaveStatus
+import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.engine.spec.tempdir
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.beEmpty
@@ -2765,6 +2766,60 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
             }
         }
 
+        "respond with Accepted while the packages are being prepared if async responses are preferred" {
+            // Do not wait for the build, so that the request is answered before the build has finished.
+            integrationTestApplication(mapOf("projections.asyncRequestWaitMillis" to "0")) {
+                val ortRun = createRunWithPackages(
+                    setOf(dbExtension.fixtures.generatePackage(Identifier("Maven", "com.example", "lib", "1.0")))
+                )
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/packages") {
+                    header(HttpHeaders.Prefer, "respond-async")
+                }
+
+                response shouldHaveStatus HttpStatusCode.Accepted
+                response.headers[HttpHeaders.RetryAfter] shouldBe "1"
+                response.headers[HttpHeaders.PreferenceApplied] shouldBe "respond-async"
+
+                val readyResponse = superuserClient.get("/api/v1/runs/${ortRun.id}/packages")
+
+                readyResponse shouldHaveStatus HttpStatusCode.OK
+                readyResponse.body<PagedSearchResponse<ApiPackage, PackageFilters>>().data shouldHaveSize 1
+            }
+        }
+
+        "respond with Service Unavailable if the packages are not prepared in time" {
+            // Do not wait for the build, so that the request is answered before the build has finished.
+            integrationTestApplication(mapOf("projections.syncRequestWaitMillis" to "0")) {
+                val ortRun = createRunWithPackages(
+                    setOf(dbExtension.fixtures.generatePackage(Identifier("Maven", "com.example", "lib", "1.0")))
+                )
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/packages")
+
+                response shouldHaveStatus HttpStatusCode.ServiceUnavailable
+                response.headers[HttpHeaders.RetryAfter] shouldBe "1"
+                response.headers[HttpHeaders.PreferenceApplied] shouldBe null
+
+                // Wait for the build to finish, so that it does not conflict with cleaning up the database.
+                eventually(10.seconds) {
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/packages") shouldHaveStatus HttpStatusCode.OK
+                }
+            }
+        }
+
+        "respond with no packages as long as the analyzer has not stored its run" {
+            integrationTestApplication {
+                val ortRun = dbExtension.fixtures.createOrtRun(repositoryId = repositoryId)
+                dbExtension.fixtures.createAnalyzerJob(ortRunId = ortRun.id)
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/packages")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                response.body<PagedSearchResponse<ApiPackage, PackageFilters>>().data should beEmpty()
+            }
+        }
+
         "require RepositoryPermission.READ_ORT_RUNS" {
             val run = ortRunRepository.create(
                 repositoryId,
@@ -4195,6 +4250,45 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                     "MIT"
                 )
                 licenses.unmappedDeclaredLicenses shouldBe listOf("custom-license", licenseUrl, "unknown-license")
+            }
+        }
+
+        "respond with Accepted while the licenses are being prepared if async responses are preferred" {
+            // Do not wait for the build, so that the request is answered before the build has finished.
+            integrationTestApplication(mapOf("projections.asyncRequestWaitMillis" to "0")) {
+                val ortRun = createRunWithPackages(
+                    setOf(
+                        dbExtension.fixtures.generatePackage(
+                            Identifier("Maven", "com.example", "lib", "1.0"),
+                            processedDeclaredLicense = ProcessedDeclaredLicense("MIT", emptyMap(), emptySet())
+                        )
+                    )
+                )
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/packages/licenses") {
+                    header(HttpHeaders.Prefer, "respond-async")
+                }
+
+                response shouldHaveStatus HttpStatusCode.Accepted
+                response.headers[HttpHeaders.RetryAfter] shouldBe "1"
+                response.headers[HttpHeaders.PreferenceApplied] shouldBe "respond-async"
+
+                val readyResponse = superuserClient.get("/api/v1/runs/${ortRun.id}/packages/licenses")
+
+                readyResponse shouldHaveStatus HttpStatusCode.OK
+                readyResponse.body<Licenses>() shouldBe Licenses(listOf("MIT"), emptyList())
+            }
+        }
+
+        "respond with no licenses as long as the analyzer has not stored its run" {
+            integrationTestApplication {
+                val ortRun = dbExtension.fixtures.createOrtRun(repositoryId = repositoryId)
+                dbExtension.fixtures.createAnalyzerJob(ortRunId = ortRun.id)
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/packages/licenses")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                response.body<Licenses>() shouldBe Licenses(emptyList(), emptyList())
             }
         }
 
