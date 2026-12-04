@@ -19,7 +19,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { PlusIcon } from 'lucide-react';
+import { ExternalLink, PlusIcon } from 'lucide-react';
 
 import {
   getRepositoryOptions,
@@ -29,14 +29,8 @@ import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { JobDurations } from '@/components/charts/job-durations';
 import { RepositoryFavoriteButton } from '@/components/favorite-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
+import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Tooltip, TooltipContent } from '@/components/ui/tooltip';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { toastError } from '@/lib/toast';
@@ -77,93 +71,79 @@ const RepositoryRunsComponent = () => {
   }
 
   return (
-    <div className='flex flex-col gap-4'>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <div className='flex justify-between gap-2'>
-              <div className='flex items-center gap-2'>
-                <span>{repo.name}</span>
-                <RepositoryFavoriteButton
-                  organizationId={params.orgId}
-                  productId={params.productId}
-                  repository={repo}
-                  size='xs'
-                  variant='ghost'
-                  className='size-6 p-0'
-                />
-              </div>
-              <div>
-                <span className='text-sm font-normal'>
-                  {getRepositoryTypeLabel(repo.type)} repository
-                </span>{' '}
+    <div className='flex flex-col gap-8'>
+      <PageHeader
+        title={
+          <Link className='link font-semibold' to={repo.url} target='_blank'>
+            {repo.url}
+            <ExternalLink className='text-muted-foreground ml-2 inline size-4 align-baseline' />
+          </Link>
+        }
+        adornment={
+          <RepositoryFavoriteButton
+            organizationId={params.orgId}
+            productId={params.productId}
+            repository={repo}
+            size='xs'
+            variant='ghost'
+            className='size-6 p-0'
+          />
+        }
+        description={
+          <span className='flex flex-col gap-0.5'>
+            <span>
+              {repo.name && (
+                <>
+                  <span className='text-foreground font-medium'>
+                    {repo.name}
+                  </span>
+                  {' · '}
+                </>
+              )}
+              {getRepositoryTypeLabel(repo.type)} repository · ID{' '}
+              <span className='text-foreground font-medium'>{repo.id}</span>
+            </span>
+            {repo.description && <span>{repo.description}</span>}
+          </span>
+        }
+        actions={
+          <Tooltip>
+            <ActionTooltipTrigger disabled={canTriggerRun === false}>
+              <Button asChild disabled={canTriggerRun === false}>
                 <Link
-                  className='link text-sm break-all'
-                  to={repo.url}
-                  target='_blank'
+                  to='/organizations/$orgId/products/$productId/repositories/$repoId/create-run'
+                  params={{
+                    orgId: params.orgId,
+                    productId: params.productId,
+                    repoId: params.repoId,
+                  }}
                 >
-                  {repo.url}
+                  <PlusIcon />
+                  New run
                 </Link>
-              </div>
-            </div>
-          </CardTitle>
-          <CardDescription>
-            <div className='flex justify-between'>
-              {repo.description}
-              <div>
-                Repository ID: <span className='font-bold'>{repo.id}</span>
-              </div>
-            </div>
-          </CardDescription>
-        </CardHeader>
-      </Card>
+              </Button>
+            </ActionTooltipTrigger>
+            {canTriggerRun === false && (
+              <TooltipContent>Insufficient permissions.</TooltipContent>
+            )}
+          </Tooltip>
+        }
+      />
       <JobDurations
         repoId={params.repoId}
         pageIndex={pageIndex}
         pageSize={pageSize}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Runs</CardTitle>
-          <div className='py-2'>
-            <Tooltip>
-              <ActionTooltipTrigger disabled={canTriggerRun === false}>
-                <Button
-                  asChild
-                  size='sm'
-                  className='ml-auto gap-1'
-                  disabled={canTriggerRun === false}
-                >
-                  <Link
-                    to='/organizations/$orgId/products/$productId/repositories/$repoId/create-run'
-                    params={{
-                      orgId: params.orgId,
-                      productId: params.productId,
-                      repoId: params.repoId,
-                    }}
-                  >
-                    New run
-                    <PlusIcon className='h-4 w-4' />
-                  </Link>
-                </Button>
-              </ActionTooltipTrigger>
-              {canTriggerRun === false && (
-                <TooltipContent>Insufficient permissions.</TooltipContent>
-              )}
-            </Tooltip>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <RepositoryRunsTable
-            orgId={params.orgId}
-            productId={params.productId}
-            repoId={params.repoId}
-            pageIndex={pageIndex}
-            pageSize={pageSize}
-            search={search}
-          />
-        </CardContent>
-      </Card>
+      <SheetSection title='Runs'>
+        <RepositoryRunsTable
+          orgId={params.orgId}
+          productId={params.productId}
+          repoId={params.repoId}
+          pageIndex={pageIndex}
+          pageSize={pageSize}
+          search={search}
+        />
+      </SheetSection>
     </div>
   );
 };
