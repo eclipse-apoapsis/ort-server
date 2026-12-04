@@ -72,10 +72,10 @@ const ProductRepositoriesStatisticsFallback = ({
 
 const ProductStatisticsFallback = ({ value }: StatisticsFallbackProps) => (
   <StatisticsRow>
-    <StatisticsCard title='Vulnerabilities' value={value} />
-    <StatisticsCard title='Issues' value={value} />
     <StatisticsCard title='Rule Violations' value={value} />
+    <StatisticsCard title='Vulnerabilities' value={value} />
     <StatisticsCard title='Packages' value={value} />
+    <StatisticsCard title='Issues' value={value} />
   </StatisticsRow>
 );
 
@@ -156,6 +156,7 @@ const ProductComponent = () => {
         resetKey={`${product.id}-statistics`}
       >
         <StatisticsRow className='[&>a:hover]:bg-muted/60'>
+          <ProductViolationsStatisticsCard productId={product.id} />
           <Link
             to='/organizations/$orgId/products/$productId/vulnerabilities'
             params={{
@@ -171,9 +172,8 @@ const ProductComponent = () => {
           >
             <ProductVulnerabilitiesStatisticsCard productId={product.id} />
           </Link>
-          <ProductIssuesStatisticsCard productId={product.id} />
-          <ProductViolationsStatisticsCard productId={product.id} />
           <ProductPackagesStatisticsCard productId={product.id} />
+          <ProductIssuesStatisticsCard productId={product.id} />
         </StatisticsRow>
       </QueryBoundary>
       <Card>

@@ -42,8 +42,8 @@ export const RunStatisticsFallback = ({
   <StatisticsRow>
     <StatisticsCard title='Rule Violations' value={value} />
     <StatisticsCard title='Vulnerabilities' value={value} />
-    <StatisticsCard title='Issues' value={value} />
     <StatisticsCard title='Packages' value={value} />
+    <StatisticsCard title='Issues' value={value} />
   </StatisticsRow>
 );
 
@@ -122,6 +122,21 @@ const RunComponent = () => {
           />
         </Link>
         <Link
+          to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/packages'
+          params={{
+            orgId: params.orgId,
+            productId: params.productId,
+            repoId: params.repoId,
+            runIndex: params.runIndex,
+          }}
+        >
+          <PackagesStatisticsCard
+            jobIncluded={ortRun.jobConfigs.analyzer !== undefined}
+            runId={ortRun.id}
+            status={ortRun.jobs.analyzer?.status}
+          />
+        </Link>
+        <Link
           to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/issues'
           params={{
             orgId: params.orgId,
@@ -135,21 +150,6 @@ const RunComponent = () => {
           }}
         >
           <IssuesStatisticsCard
-            jobIncluded={ortRun.jobConfigs.analyzer !== undefined}
-            runId={ortRun.id}
-            status={ortRun.jobs.analyzer?.status}
-          />
-        </Link>
-        <Link
-          to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/packages'
-          params={{
-            orgId: params.orgId,
-            productId: params.productId,
-            repoId: params.repoId,
-            runIndex: params.runIndex,
-          }}
-        >
-          <PackagesStatisticsCard
             jobIncluded={ortRun.jobConfigs.analyzer !== undefined}
             runId={ortRun.id}
             status={ortRun.jobs.analyzer?.status}
