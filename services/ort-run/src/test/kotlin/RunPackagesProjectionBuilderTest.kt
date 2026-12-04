@@ -40,6 +40,8 @@ import org.eclipse.apoapsis.ortserver.model.SourceCodeOrigin
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Package
 import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
+import org.eclipse.apoapsis.ortserver.model.runs.Project
+import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.utils.test.Integration
 
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -52,6 +54,7 @@ class RunPackagesProjectionBuilderTest : WordSpec({
     val dbExtension = extension(DatabaseTestExtension())
     val builder = RunPackagesProjectionBuilder()
 
+    val project = Identifier("Gradle", "", "project", "1.0")
     val lib1 = Identifier("Maven", "com.example", "lib1", "1.0")
     val lib2 = Identifier("Maven", "com.example", "lib2", "1.0")
     val lib3 = Identifier("Maven", "com.example", "lib3", "1.0")
@@ -60,6 +63,8 @@ class RunPackagesProjectionBuilderTest : WordSpec({
     suspend fun createRun(
         packages: Set<Package>,
         curatedPackages: Set<Package> = emptySet(),
+        projects: Set<Project> = emptySet(),
+        shortestDependencyPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap(),
         excludedPackageIds: Set<Identifier> = emptySet()
     ): Long {
         val fixtures = dbExtension.fixtures
@@ -68,7 +73,9 @@ class RunPackagesProjectionBuilderTest : WordSpec({
 
         fixtures.createAnalyzerRun(
             analyzerJobId = analyzerJob.id,
+            projects = projects,
             packages = packages,
+            shortestDependencyPaths = shortestDependencyPaths,
             curatedPackages = curatedPackages,
             excludedPackageIds = excludedPackageIds
         )
@@ -163,6 +170,36 @@ class RunPackagesProjectionBuilderTest : WordSpec({
                 containExactly("pkg:maven/com.example/curated1@1.0", pkg2.purl)
         }
 
+        "store the shortest dependency paths and whether packages are direct dependencies" {
+            val pkg1 = dbExtension.fixtures.generatePackage(lib1)
+            val pkg2 = dbExtension.fixtures.generatePackage(lib2)
+            val pkg3 = dbExtension.fixtures.generatePackage(lib3)
+
+            val directPath = ShortestDependencyPath(project, "compile", emptyList())
+            val transitivePath = ShortestDependencyPath(project, "test", listOf(lib1))
+
+            val ortRunId = createRun(
+                packages = setOf(pkg1, pkg2, pkg3),
+                projects = setOf(dbExtension.fixtures.getProject(project)),
+                shortestDependencyPaths = mapOf(
+                    lib1 to listOf(directPath),
+                    lib2 to listOf(transitivePath, directPath.copy(scope = "runtime")),
+                    lib3 to listOf(transitivePath)
+                )
+            )
+
+            buildProjection(ortRunId)
+
+            val rows = projectedRows(ortRunId)
+
+            rows.map { it[ProjectedRunPackagesTable.isDirectDependency] } should containExactly(true, true, false)
+            rows.map { it[ProjectedRunPackagesTable.shortestDependencyPaths] } should containExactly(
+                listOf(directPath.mapToApi()),
+                listOf(transitivePath.mapToApi(), directPath.copy(scope = "runtime").mapToApi()),
+                listOf(transitivePath.mapToApi())
+            )
+        }
+
         "store whether packages are excluded" {
             val ortRunId = createRun(
                 packages = setOf(lib1, lib2).mapTo(mutableSetOf()) { dbExtension.fixtures.generatePackage(it) },
@@ -183,6 +220,8 @@ class RunPackagesProjectionBuilderTest : WordSpec({
                 row[ProjectedRunPackagesTable.processedDeclaredLicense] should beNull()
                 row[ProjectedRunPackagesTable.publishedAt] should beNull()
                 row[ProjectedRunPackagesTable.sourceCodeOrigins] should beNull()
+                row[ProjectedRunPackagesTable.shortestDependencyPaths] should beEmpty()
+                row[ProjectedRunPackagesTable.isDirectDependency] shouldBe false
             }
         }
 
