@@ -114,10 +114,18 @@
   --text-3xl: 2rem;
   --text-3xl--line-height: 2.5rem;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: 0 8px 24px -12px rgb(0 0 0 / 0.18);
+  --shadow-lg: 0 16px 40px -16px rgb(0 0 0 / 0.22);
 }
 
 :root,
@@ -192,8 +200,6 @@
   --chart-3: var(--evaluator);
   --chart-4: var(--reporter);
   --chart-5: var(--advisor);
-
-  --radius: 0.5rem;
 
   color-scheme: light;
 }
@@ -272,6 +278,14 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'ss01' off;
   }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
   ::selection {
     background: color-mix(in srgb, var(--brand) 22%, transparent);
     color: inherit;
@@ -290,6 +304,15 @@
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--input) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
