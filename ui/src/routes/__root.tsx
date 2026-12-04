@@ -50,7 +50,9 @@ const RootComponent = () => {
         <AppRail slotRef={setSlot} />
         {/* While the drawer is open, the page behind it cannot be reached. */}
         <div className='flex min-w-0 flex-1 flex-col md:p-2' inert={open}>
-          <div className='bg-background flex min-h-[calc(100vh-1rem)] flex-1 flex-col md:rounded-sm md:border'>
+          {/* Covers the gap above the sheet, so that the top bar stays in place while the page scrolls under it. */}
+          <div className='bg-ground sticky top-0 z-30 -mx-2 -mt-2 hidden h-2 md:block' />
+          <div className='bg-background flex min-h-[calc(100vh-1rem)] flex-1 flex-col md:rounded-sm md:border md:border-t-0'>
             <Header />
             <main className='mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-6 px-4 py-6 md:px-8'>
               <Outlet />
