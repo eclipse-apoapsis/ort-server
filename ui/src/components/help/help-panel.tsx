@@ -68,7 +68,7 @@ const HelpDocumentLink = ({
   return (
     <button
       type='button'
-      className='link cursor-pointer font-semibold'
+      className='inline-link cursor-pointer'
       onClick={(event) => {
         // The link disappears when the document changes, so keep the focus in the panel.
         event.currentTarget.closest<HTMLElement>('[role=dialog]')?.focus();

@@ -39,6 +39,9 @@ find /usr/share/nginx/html/assets -name '*.js' -exec sed -i "s#UI_BASEPATH_PLACE
 find /usr/share/nginx/html/assets -name '*.js' -exec sed -i "s#UI_CLIENT_ID_PLACEHOLDER#$UI_CLIENT_ID#g" {} +
 find /usr/share/nginx/html/assets -name '*.js' -exec sed -i "s#UI_URL_PLACEHOLDER#$UI_URL#g" {} +
 
+# Add base path to the asset references in CSS files, such as the fonts.
+find /usr/share/nginx/html/assets -name '*.css' -exec sed -i "s#url(/assets/#url(${UI_BASEPATH}assets/#g" {} +
+
 # Pre-compress CSS and JS assets after all placeholder substitutions have been applied.
 # nginx will serve these .gz files directly via gzip_static, avoiding per-request compression.
 find /usr/share/nginx/html/assets \( -name '*.css' -o -name '*.js' \) | xargs gzip -k -f

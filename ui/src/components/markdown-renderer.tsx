@@ -42,7 +42,7 @@ export const MarkdownLink = ({
     href={href}
     target='_blank'
     rel='noopener noreferrer'
-    className='link font-semibold'
+    className='inline-link'
   >
     {children}
   </a>
@@ -121,7 +121,7 @@ export const MarkdownRenderer = ({
           ),
           pre: ({ children }) => {
             return (
-              <pre className='bg-muted text-foreground rounded p-1'>
+              <pre className='not-prose bg-muted text-foreground my-3 overflow-x-auto rounded-xs border p-2 font-mono text-xs'>
                 {children}
               </pre>
             );

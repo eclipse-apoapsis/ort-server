@@ -76,7 +76,7 @@ export const RunPackageLink = ({
         <TooltipTrigger asChild>
           {linksProject ? (
             <Link
-              className='link text-left font-semibold'
+              className='link text-left'
               to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/projects'
               params={params}
               search={{
@@ -89,7 +89,7 @@ export const RunPackageLink = ({
             </Link>
           ) : (
             <Link
-              className='link text-left font-semibold'
+              className='link text-left'
               to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/packages'
               params={params}
               search={

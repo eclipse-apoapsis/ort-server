@@ -112,7 +112,7 @@ const RunsComponent = () => {
         return (
           <div>
             <Link
-              className='link block font-semibold wrap-anywhere'
+              className='link block wrap-anywhere'
               to={
                 '/organizations/$orgId/products/$productId/repositories/$repoId'
               }
