@@ -264,7 +264,10 @@ The type scale is compressed for density: `sm` is 13px and is the body size; `ba
 
 ### Hierarchy
 
-- **Title** (600, 0.9375rem/1.25rem): Card titles.
+- **Headline** (600, 1.75rem/2rem, -0.015em): The one page title on a sheet, in the page
+  header.
+- **Title** (600, 0.9375rem/1.25rem): Section headings on a sheet and card titles, with a
+  muted 13px count beside them.
 - **Body** (400, 0.8125rem/1.25rem, tabular): Default text and table cells.
 - **Label** (500, 0.6875rem/1rem, 0.06em, uppercase, muted): Captions that name data or a
   control, such as table column heads. Use the `label-caps` utility.
@@ -349,6 +352,16 @@ Quiet and ink led; the primary action is the darkest thing on the page.
 - **Badge:** 20px, 1px corners, 11px semibold, 0.02em tracking; the destructive badge is
   red on red tint.
 
+### Page Header and Sections
+
+- **Page header** (`PageHeader`): the headline, an adornment right after it (a favorite
+  star, a status mark), a muted 13px description of at most 75 characters per line, and
+  the page's actions on the right; the actions wrap below the title on narrow screens.
+- **Sections** (`SheetSection`): a 15px semibold title with an optional muted count and
+  the section's own actions, then its content: a table straight on the sheet, or a form
+  in a card of at most 672px. Sections stack with 24px to 32px gaps; there is no card
+  around a page.
+
 ### Cards
 
 - **Corners:** 2px. **Background:** background. **Shadow:** none. **Border:** 1px hairline.
@@ -424,6 +437,8 @@ When the figures are links, the hovered one takes the muted surface.
 ### Don't:
 
 - **Don't** put summary figures in stat card tiles or lay content out as card grids.
+- **Don't** box a page or a table in a card on the sheet; cards hold forms and grouped
+  settings.
 - **Don't** color links blue or underline them at rest.
 - **Don't** add shadows to anything that sits on the page; shadows belong to menus,
   popovers, dialogs and toasts.
