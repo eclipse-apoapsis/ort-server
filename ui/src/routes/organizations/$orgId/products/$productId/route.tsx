@@ -65,22 +65,22 @@ const Layout = () => {
       ],
     },
     {
-      label: 'Search',
+      label: 'Search runs',
       items: [
         {
-          title: 'Packages',
+          title: 'By package',
           to: '/organizations/$orgId/products/$productId/search-package',
           icon: () => <Search className='h-4 w-4' />,
         },
         {
-          title: 'Vulnerabilities',
+          title: 'By vulnerability',
           to: '/organizations/$orgId/products/$productId/search-vulnerability',
           icon: () => <Search className='h-4 w-4' />,
         },
       ],
     },
     {
-      label: 'Product',
+      label: 'Manage',
       items: [
         {
           title: 'Secrets',
