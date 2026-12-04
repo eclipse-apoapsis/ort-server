@@ -35,8 +35,6 @@ import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
-import io.mockk.mockk
-
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -92,7 +90,6 @@ class PackageServiceTest : WordSpec() {
 
     private lateinit var db: Database
     private lateinit var fixtures: Fixtures
-    private lateinit var ortRunService: OrtRunService
     private lateinit var projectionService: ProjectionService
     private lateinit var service: PackageService
 
@@ -103,30 +100,8 @@ class PackageServiceTest : WordSpec() {
             db = dbExtension.db
             fixtures = dbExtension.fixtures
 
-            ortRunService = OrtRunService(
-                db,
-                fixtures.advisorJobRepository,
-                fixtures.advisorRunRepository,
-                fixtures.analyzerJobRepository,
-                fixtures.analyzerRunRepository,
-                fixtures.evaluatorJobRepository,
-                fixtures.evaluatorRunRepository,
-                fixtures.ortRunRepository,
-                fixtures.reporterJobRepository,
-                fixtures.reporterRunRepository,
-                fixtures.notifierJobRepository,
-                fixtures.notifierRunRepository,
-                fixtures.repositoryConfigurationRepository,
-                fixtures.repositoryRepository,
-                fixtures.resolvedConfigurationRepository,
-                fixtures.scannerJobRepository,
-                fixtures.scannerRunRepository,
-                mockk(),
-                mockk()
-            )
-
             projectionService = createProjectionService(RunPackagesProjectionBuilder())
-            service = PackageService(db, ortRunService, projectionService)
+            service = PackageService(db, projectionService)
         }
 
         afterEach {
@@ -171,7 +146,7 @@ class PackageServiceTest : WordSpec() {
                         override suspend fun build(ortRunId: Long) = error("Something went wrong.")
                     }
                 )
-                val failingService = PackageService(db, ortRunService, failingProjectionService)
+                val failingService = PackageService(db, failingProjectionService)
 
                 try {
                     failingService.getForOrtRunId(ortRun.id)
@@ -1458,7 +1433,7 @@ class PackageServiceTest : WordSpec() {
         filters: PackageFilters = PackageFilters()
     ): ListQueryResult<ApiPackage> {
         buildProjection(ortRunId)
-        return service.listProjectedForOrtRunId(ortRunId, parameters, filters)
+        return service.listForOrtRunId(ortRunId, parameters, filters)
     }
 
     /** Get the processed declared licenses of the ORT run with the given [ortRunId] after building its projection. */
