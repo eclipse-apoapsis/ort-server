@@ -333,6 +333,21 @@ class PackageService(private val db: Database, private val ortRunService: OrtRun
 
             licenses.sortedWith(String.CASE_INSENSITIVE_ORDER)
         }
+
+    /**
+     * List the packages of the ORT run with the given [ortRunId] from its projection, which must have been built with
+     * the [RunPackagesProjectionBuilder] before, using the given [parameters] and [filters]. Filters and sorting use
+     * the values with the curations applied.
+     */
+    suspend fun listProjectedForOrtRunId(
+        ortRunId: Long,
+        parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
+        filters: PackageFilters = PackageFilters()
+    ): ListQueryResult<ApiPackage> = db.transaction {
+        val (query, totalCount) = queryProjectedRunPackages(ortRunId, parameters, filters)
+
+        ListQueryResult(data = query.map { it.toApiPackage() }, params = parameters, totalCount = totalCount)
+    }
 }
 
 private fun getCuratedDeclaredLicenses(
