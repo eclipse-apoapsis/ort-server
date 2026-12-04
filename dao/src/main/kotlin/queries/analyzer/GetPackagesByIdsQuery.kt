@@ -24,7 +24,6 @@ import kotlin.collections.orEmpty
 import org.eclipse.apoapsis.ortserver.dao.Query
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AuthorsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.MappedDeclaredLicensesTable
-import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAuthorsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesDeclaredLicensesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
@@ -46,23 +45,22 @@ import org.eclipse.apoapsis.ortserver.model.runs.VcsInfo
 
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.alias
-import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
-/** A query to get the [Package]s for a given [analyzerRunId]. Returns an empty set if no packages are found. */
-class GetPackagesForAnalyzerRunQuery(
-    /** The ID of the analyzer run to retrieve packages for. */
-    val analyzerRunId: Long
-) : Query<Set<Package>> {
-    override fun execute(): Set<Package> {
-        val packageIds = PackagesAnalyzerRunsTable
-            .select(PackagesAnalyzerRunsTable.packageId)
-            .where { PackagesAnalyzerRunsTable.analyzerRunId eq analyzerRunId }
-            .mapTo(mutableSetOf()) { it[PackagesAnalyzerRunsTable.packageId].value }
-
-        if (packageIds.isEmpty()) return emptySet()
+/**
+ * A query to get the [Package]s with the given [packageIds], keyed by their ID. The packages are loaded with a fixed
+ * number of queries, independent of the number of packages. IDs of packages that do not exist are not contained in
+ * the result.
+ */
+class GetPackagesByIdsQuery(
+    /** The IDs of the packages to retrieve. */
+    val packageIds: Collection<Long>
+) : Query<Map<Long, Package>> {
+    override fun execute(): Map<Long, Package> {
+        val ids = packageIds.toSet()
+        if (ids.isEmpty()) return emptyMap()
 
         val vcsProcessedTable = VcsInfoTable.alias("vcs_processed_info")
         val binaryArtifacts = RemoteArtifactsTable.alias("binary_artifacts")
@@ -85,15 +83,15 @@ class GetPackagesForAnalyzerRunQuery(
                 sourceArtifacts[RemoteArtifactsTable.id]
             )
             .selectAll()
-            .where { PackagesTable.id inList packageIds }
+            .where { PackagesTable.id inList ids }
             .toList()
 
-        val authorsByPackageId = getAuthors(packageIds)
-        val declaredLicensesByPackageId = getDeclaredLicenses(packageIds)
-        val processedDeclaredLicenseByPackageId = getProcessedDeclaredLicenses(packageIds)
-        val labelsByPackageId = getLabels(packageIds)
+        val authorsByPackageId = getAuthors(ids)
+        val declaredLicensesByPackageId = getDeclaredLicenses(ids)
+        val processedDeclaredLicenseByPackageId = getProcessedDeclaredLicenses(ids)
+        val labelsByPackageId = getLabels(ids)
 
-        return resultRows.mapTo(mutableSetOf()) { resultRow ->
+        return resultRows.associate { resultRow ->
             val pkgId = resultRow[PackagesTable.id].value
 
             val identifier = Identifier(
@@ -135,7 +133,7 @@ class GetPackagesForAnalyzerRunQuery(
                 path = resultRow[vcsProcessedTable[VcsInfoTable.path]]
             )
 
-            Package(
+            pkgId to Package(
                 identifier = identifier,
                 purl = resultRow[PackagesTable.purl],
                 cpe = resultRow[PackagesTable.cpe],
