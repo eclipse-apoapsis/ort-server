@@ -39,8 +39,11 @@ import kotlin.time.toKotlinInstant
 
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
 import org.eclipse.apoapsis.ortserver.api.v1.model.Package as ApiPackage
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionRegistry
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
+import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.AnalyzerJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.JobConfigurations
 import org.eclipse.apoapsis.ortserver.model.OrtRun
@@ -969,6 +972,126 @@ class PackageServiceTest : WordSpec() {
                     }
                 }
             }
+
+            "filter by the curated purl in runs with resolved packages" {
+                val pkg1 = fixtures.generatePackage(Identifier("Maven", "com.example", "example1", "1.0"))
+                val pkg2 = fixtures.generatePackage(Identifier("Maven", "com.example", "example2", "1.0"))
+
+                val ortRunId = createAnalyzerRunWithPackages(
+                    setOf(pkg1, pkg2),
+                    curatedPackages = setOf(pkg1.copy(purl = "pkg:maven/org.curated/renamed@1.0"), pkg2)
+                ).id
+
+                val curatedMatches = listForOrtRunId(
+                    ortRunId,
+                    filters = PackageFilters(purl = FilterOperatorAndValue(ComparisonOperator.ILIKE, "org.curated"))
+                )
+                val analyzedMatches = listForOrtRunId(
+                    ortRunId,
+                    filters = PackageFilters(purl = FilterOperatorAndValue(ComparisonOperator.ILIKE, "example1"))
+                )
+
+                curatedMatches.data.map { it.identifier.name } should containExactly("example1")
+                curatedMatches.totalCount shouldBe 1
+                analyzedMatches.data should beEmpty()
+                analyzedMatches.totalCount shouldBe 0
+            }
+
+            "filter by the curated declared licenses in runs with resolved packages" {
+                val pkg1 = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "example1", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense("MIT", emptyMap(), emptySet())
+                )
+                val pkg2 = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "example2", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense(null, emptyMap(), setOf("unknown"))
+                )
+                val pkg3 = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "example3", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense("MIT", emptyMap(), emptySet())
+                )
+
+                val ortRunId = createAnalyzerRunWithPackages(
+                    setOf(pkg1, pkg2, pkg3),
+                    curatedPackages = setOf(
+                        pkg1.copy(
+                            processedDeclaredLicense = ProcessedDeclaredLicense("Apache-2.0", emptyMap(), emptySet())
+                        ),
+                        pkg2.copy(processedDeclaredLicense = ProcessedDeclaredLicense("MIT", emptyMap(), emptySet())),
+                        pkg3
+                    )
+                ).id
+
+                val included = listForOrtRunId(
+                    ortRunId,
+                    filters = PackageFilters(
+                        declaredLicense = FilterOperatorAndValue(ComparisonOperator.IN, setOf("MIT", "unknown"))
+                    )
+                )
+                val excluded = listForOrtRunId(
+                    ortRunId,
+                    filters = PackageFilters(
+                        declaredLicense = FilterOperatorAndValue(ComparisonOperator.NOT_IN, setOf("MIT"))
+                    )
+                )
+
+                included.data.map { it.identifier.name } should containExactly("example2", "example3")
+                included.totalCount shouldBe 2
+                excluded.data.map { it.identifier.name } should containExactly("example1")
+                excluded.totalCount shouldBe 1
+            }
+
+            "keep packages without a declared license when excluding declared licenses" {
+                val pkg1 = fixtures.generatePackage(Identifier("Maven", "com.example", "example1", "1.0"))
+                val pkg2 = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "example2", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense("MIT", emptyMap(), emptySet())
+                )
+
+                val ortRunId = createAnalyzerRunWithPackages(setOf(pkg1, pkg2), curatedPackages = setOf(pkg1, pkg2)).id
+
+                val results = listForOrtRunId(
+                    ortRunId,
+                    filters = PackageFilters(
+                        declaredLicense = FilterOperatorAndValue(ComparisonOperator.NOT_IN, setOf("MIT"))
+                    )
+                )
+
+                results.data.map { it.identifier.name } should containExactly("example1")
+            }
+
+            "sort by the curated values in runs with resolved packages" {
+                val pkgA = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "a", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense("Apache-2.0", emptyMap(), emptySet())
+                ).copy(publishedAt = Instant.parse("2024-01-01T00:00:00Z"))
+                val pkgB = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "b", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense("MIT", emptyMap(), emptySet())
+                ).copy(publishedAt = Instant.parse("2024-02-01T00:00:00Z"))
+
+                val ortRunId = createAnalyzerRunWithPackages(
+                    setOf(pkgA, pkgB),
+                    curatedPackages = setOf(
+                        pkgA.copy(
+                            purl = "pkg:maven/com.example/z@1.0",
+                            processedDeclaredLicense = ProcessedDeclaredLicense("Zlib", emptyMap(), emptySet()),
+                            publishedAt = Instant.parse("2024-03-01T00:00:00Z")
+                        ),
+                        pkgB
+                    )
+                ).id
+
+                suspend fun namesSortedBy(field: String) =
+                    listForOrtRunId(
+                        ortRunId,
+                        ListQueryParameters(sortFields = listOf(OrderField(field, OrderDirection.ASCENDING)))
+                    ).data.map { it.identifier.name }
+
+                namesSortedBy("purl") should containExactly("b", "a")
+                namesSortedBy("processedDeclaredLicense") should containExactly("b", "a")
+                namesSortedBy("publishedAt") should containExactly("b", "a")
+            }
         }
 
         "countForOrtRunId" should {
@@ -1169,12 +1292,25 @@ class PackageServiceTest : WordSpec() {
         }
     }
 
-    /** List the packages of the ORT run with the given [ortRunId]. */
+    /** Build the projection of the packages of the ORT run with the given [ortRunId]. */
+    private suspend fun buildProjection(ortRunId: Long) {
+        ProjectionRegistry(db).requestBuild(
+            ProjectionKey(ortRunId, RunPackagesProjectionBuilder.TYPE),
+            RunPackagesProjectionBuilder.SCHEMA_VERSION
+        )
+
+        db.transaction { RunPackagesProjectionBuilder().build(ortRunId) }
+    }
+
+    /** List the packages of the ORT run with the given [ortRunId] after building its projection. */
     private suspend fun listForOrtRunId(
         ortRunId: Long,
         parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
         filters: PackageFilters = PackageFilters()
-    ): ListQueryResult<ApiPackage> = service.listForOrtRunId(ortRunId, parameters, filters)
+    ): ListQueryResult<ApiPackage> {
+        buildProjection(ortRunId)
+        return service.listProjectedForOrtRunId(ortRunId, parameters, filters)
+    }
 
     /** Get the processed declared licenses of the ORT run with the given [ortRunId]. */
     private suspend fun getProcessedDeclaredLicenses(ortRunId: Long): List<String> =
@@ -1240,7 +1376,8 @@ class PackageServiceTest : WordSpec() {
         packages: Set<Package>,
         repositoryId: Long = fixtures.repository.id,
         projects: Set<Project> = emptySet(),
-        shortestPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap()
+        shortestPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap(),
+        curatedPackages: Set<Package> = emptySet()
     ): OrtRun {
         val ortRun = fixtures.createOrtRun(
             repositoryId = repositoryId,
@@ -1257,7 +1394,8 @@ class PackageServiceTest : WordSpec() {
             analyzerJobId = analyzerJob.id,
             projects = projects,
             packages = packages,
-            shortestDependencyPaths = shortestPaths
+            shortestDependencyPaths = shortestPaths,
+            curatedPackages = curatedPackages
         )
 
         return ortRun
