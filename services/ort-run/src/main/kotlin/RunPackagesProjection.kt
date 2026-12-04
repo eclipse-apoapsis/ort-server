@@ -51,6 +51,8 @@ import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 
+import org.ossreviewtoolkit.model.CuratedPackage as OrtCuratedPackage
+
 /**
  * The table of the projection of the packages of an ORT run. It contains one row for each package of the run, with the
  * curations applied by ORT.
@@ -119,10 +121,14 @@ class RunPackagesProjectionBuilder(private val chunkSize: Int = DEFAULT_CHUNK_SI
 
         val analyzerRunId = OrtRunsTable.getAnalyzerRunIdById(ortRunId) ?: return
         val analyzedPackages = getAnalyzedPackages(ortRunId, analyzerRunId)
+
+        // TODO: Remove the fallback for ORT runs without resolved packages.
+        val hasResolvedPackages = analyzedPackages.any { it.curatedPackageId != null }
+
         val curationsByIdentifier = CuratedPackagesTable.getForOrtRunId(ortRunId)
 
         analyzedPackages.chunked(chunkSize).forEach { chunk ->
-            buildChunk(ortRunId, analyzerRunId, chunk, curationsByIdentifier)
+            buildChunk(ortRunId, analyzerRunId, chunk, hasResolvedPackages, curationsByIdentifier)
         }
     }
 
@@ -131,9 +137,10 @@ class RunPackagesProjectionBuilder(private val chunkSize: Int = DEFAULT_CHUNK_SI
         ortRunId: Long,
         analyzerRunId: Long,
         chunk: List<AnalyzedPackage>,
+        hasResolvedPackages: Boolean,
         curationsByIdentifier: Map<Identifier, List<Pair<String, PackageCuration>>>
     ) {
-        val curatedPackages = getCuratedPackages(chunk)
+        val curatedPackages = getCuratedPackages(chunk, hasResolvedPackages, curationsByIdentifier)
         val shortestPathsByPackageId = getShortestDependencyPaths(analyzerRunId, chunk.map { it.packageId })
 
         ProjectedRunPackagesTable.batchInsert(chunk, shouldReturnGeneratedValues = false) { analyzedPackage ->
@@ -206,10 +213,20 @@ class RunPackagesProjectionBuilder(private val chunkSize: Int = DEFAULT_CHUNK_SI
 
     /**
      * Return the packages of the given [chunk] with the curations applied by ORT, keyed by the ID of the analyzed
-     * package. These are the curated packages stored by the analyzer. Packages without a resolved package are taken as
-     * analyzed.
+     * package. If the ORT run [has resolved packages][hasResolvedPackages], these are the curated packages stored by
+     * the analyzer. Packages without a resolved package are taken as analyzed.
      */
-    private fun getCuratedPackages(chunk: List<AnalyzedPackage>): Map<Long, Package> {
+    private fun getCuratedPackages(
+        chunk: List<AnalyzedPackage>,
+        hasResolvedPackages: Boolean,
+        curationsByIdentifier: Map<Identifier, List<Pair<String, PackageCuration>>>
+    ): Map<Long, Package> {
+        if (!hasResolvedPackages) {
+            // TODO: Remove the fallback for ORT runs without resolved packages.
+            return GetPackagesByIdsQuery(chunk.map { it.packageId }).execute()
+                .mapValues { (_, pkg) -> pkg.applyCurations(curationsByIdentifier) }
+        }
+
         val packageIdsToLoad = chunk.associate { it.packageId to (it.curatedPackageId ?: it.packageId) }
         val packagesById = GetPackagesByIdsQuery(packageIdsToLoad.values).execute()
 
@@ -269,3 +286,20 @@ private data class AnalyzedPackage(
     val excluded: Boolean,
     val curatedPackageId: Long?
 )
+
+/**
+ * Apply the curations of the ORT run in [curationsByIdentifier] to this package. This is only needed for ORT runs
+ * without resolved packages, because newer ORT runs store the packages with the curations applied by ORT.
+ *
+ * TODO: Remove the fallback for ORT runs without resolved packages.
+ */
+internal fun Package.applyCurations(
+    curationsByIdentifier: Map<Identifier, List<Pair<String, PackageCuration>>>
+): Package {
+    // Like ORT, apply the curations with the lowest priority first, so that those with the highest priority win.
+    val curations = curationsByIdentifier[identifier].orEmpty().asReversed()
+
+    return curations.fold(OrtCuratedPackage(mapToOrt())) { curatedPackage, (_, curation) ->
+        curation.mapToOrt().apply(curatedPackage)
+    }.metadata.mapToModel()
+}
