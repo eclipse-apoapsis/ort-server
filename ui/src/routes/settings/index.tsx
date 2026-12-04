@@ -22,13 +22,9 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   Form,
   FormControl,
@@ -38,7 +34,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Separator } from '@/components/ui/separator';
 import { toast } from '@/lib/toast';
 import { packageIdTypeSchema } from '@/schemas';
 import { useUserSettingsStore } from '@/store/user-settings.store';
@@ -68,63 +63,64 @@ const SettingsPage = () => {
   }
 
   return (
-    <Card className='mx-auto w-full max-w-4xl'>
-      <CardHeader>
-        <h2 className='text-3xl font-bold tracking-tight'>Preferences</h2>
-        <CardDescription>
-          These user-specific choices are saved as cookies in the browser.
-          Clearing browser cookies will result in preferences to be reset to
-          their defaults.
-        </CardDescription>
-      </CardHeader>
-      <Separator />
-      <CardContent>
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className='mt-4 space-y-8'
-          >
-            <FormField
-              control={form.control}
-              name='packageIdType'
-              render={({ field }) => (
-                <FormItem className='space-y-3'>
-                  <FormLabel>Package ID type</FormLabel>
-                  <FormControl className='mt-2'>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className='ml-4 flex flex-col space-y-0'
-                    >
-                      <FormItem className='flex items-center space-y-0 space-x-3'>
-                        <FormControl>
-                          <RadioGroupItem
-                            value={packageIdTypeSchema.enum.ORT_ID}
-                          />
-                        </FormControl>
-                        <FormLabel className='font-normal'>ORT ID</FormLabel>
-                      </FormItem>
-                      <FormItem className='flex items-center space-y-0 space-x-3'>
-                        <FormControl>
-                          <RadioGroupItem
-                            value={packageIdTypeSchema.enum.PURL}
-                          />
-                        </FormControl>
-                        <FormLabel className='font-normal'>
-                          Package URL (PURL)
-                        </FormLabel>
-                      </FormItem>
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type='submit'>Save</Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+    <div className='flex flex-col gap-8'>
+      <PageHeader
+        title='Preferences'
+        description='These user-specific choices are saved as cookies in the browser. Clearing browser cookies will result in preferences to be reset to their defaults.'
+      />
+      <SheetSection title='Packages'>
+        <Card className='max-w-2xl'>
+          <CardContent>
+            <Form {...form}>
+              <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className='space-y-8'
+              >
+                <FormField
+                  control={form.control}
+                  name='packageIdType'
+                  render={({ field }) => (
+                    <FormItem className='space-y-3'>
+                      <FormLabel>Package ID type</FormLabel>
+                      <FormControl className='mt-2'>
+                        <RadioGroup
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          className='ml-4 flex flex-col space-y-0'
+                        >
+                          <FormItem className='flex items-center space-y-0 space-x-3'>
+                            <FormControl>
+                              <RadioGroupItem
+                                value={packageIdTypeSchema.enum.ORT_ID}
+                              />
+                            </FormControl>
+                            <FormLabel className='font-normal'>
+                              ORT ID
+                            </FormLabel>
+                          </FormItem>
+                          <FormItem className='flex items-center space-y-0 space-x-3'>
+                            <FormControl>
+                              <RadioGroupItem
+                                value={packageIdTypeSchema.enum.PURL}
+                              />
+                            </FormControl>
+                            <FormLabel className='font-normal'>
+                              Package URL (PURL)
+                            </FormLabel>
+                          </FormItem>
+                        </RadioGroup>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button type='submit'>Save</Button>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+      </SheetSection>
+    </div>
   );
 };
 

@@ -25,16 +25,8 @@ import { useState } from 'react';
 
 import { getCliOidcConfigOptions } from '@/api/@tanstack/react-query.gen';
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
+import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import {
   Tooltip,
   TooltipContent,
@@ -106,18 +98,13 @@ const TokenPage = () => {
   };
 
   return (
-    <div className='mx-auto flex w-full max-w-4xl flex-col gap-6'>
-      <Card>
-        <CardHeader>
-          <CardTitle className='text-3xl font-bold tracking-tight'>
-            Authentication Token
-          </CardTitle>
-          <CardDescription>
-            Generate a token for automation usage.
-          </CardDescription>
-        </CardHeader>
-        <Separator />
-        <CardContent className='space-y-4 pt-6'>
+    <div className='flex flex-col gap-8'>
+      <PageHeader
+        title='Authentication Token'
+        description='Generate a token for automation usage.'
+      />
+      <SheetSection title='How it works'>
+        <div className='flex max-w-[75ch] flex-col gap-4'>
           <p className='text-sm'>
             Generate a token for automation, so scripts and tools can
             authenticate without manual login and 2FA.
@@ -170,9 +157,8 @@ const TokenPage = () => {
             After authorization, you will see the token on the next page exactly
             once.
           </p>
-        </CardContent>
-        <Separator />
-        <CardFooter className='flex flex-col items-stretch gap-3 sm:flex-row sm:justify-end'>
+        </div>
+        <div className='flex flex-col items-stretch gap-3 pt-2 sm:flex-row'>
           <Button asChild variant='outline'>
             <Link to='/profile'>Back to profile</Link>
           </Button>
@@ -203,8 +189,8 @@ const TokenPage = () => {
           >
             {isRedirecting ? 'Redirecting...' : 'Generate authentication token'}
           </Button>
-        </CardFooter>
-      </Card>
+        </div>
+      </SheetSection>
     </div>
   );
 };

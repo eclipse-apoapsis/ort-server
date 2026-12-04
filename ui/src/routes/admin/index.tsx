@@ -20,6 +20,7 @@
 import { createFileRoute, linkOptions } from '@tanstack/react-router';
 import { Blocks, ListVideo, Network, User } from 'lucide-react';
 
+import { PageHeader } from '@/components/page-header';
 import { DefaultPluginsNote } from './-components/default-plugins-note';
 import { HierarchyFigures } from './-components/hierarchy-figures';
 import { InstalledPluginsNote } from './-components/installed-plugins-note';
@@ -42,12 +43,10 @@ import { WaitingRunsNote } from './-components/waiting-runs-note';
 
 const OverviewContent = () => (
   <div className='flex flex-col gap-4'>
-    <div className='flex flex-col gap-1'>
-      <h1 className='text-2xl font-semibold tracking-tight'>Overview</h1>
-      <p className='text-muted-foreground text-sm'>
-        The runs, hierarchy, users and plugins of this server.
-      </p>
-    </div>
+    <PageHeader
+      title='Overview'
+      description='The runs, hierarchy, users and plugins of this server.'
+    />
     <div className='bg-card text-card-foreground divide-y rounded-xl border shadow-sm'>
       <OverviewRow
         title='Runs'

@@ -29,15 +29,9 @@ import {
   setServerSettingByKeyMutation,
 } from '@/api/@tanstack/react-query.gen';
 import { LoadingIndicator } from '@/components/loading-indicator.tsx';
+import { SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button.tsx';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card.tsx';
+import { Card, CardContent, CardFooter } from '@/components/ui/card.tsx';
 import {
   Form,
   FormControl,
@@ -159,91 +153,90 @@ export function HomeIconForm() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Home Icons</CardTitle>
-        <CardDescription>
-          Customise the home icons for light/dark mode by providing URLs to icon
-          images. The toggle specifies whether the default ORT Server icon
-          should be used or the icons from the provided URLs. In case only one
-          URL is provided (in either of the fields), it will be used for both
-          light and dark modes.
-        </CardDescription>
-      </CardHeader>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
-          <CardContent className='space-y-4'>
-            <FormField
-              control={form.control}
-              name='iconUrl'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Light mode</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='iconUrlDark'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Dark mode</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='isEnabled'
-              render={({ field }) => (
-                <FormItem className='flex items-center gap-2'>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormLabel>Enable customization</FormLabel>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-          <CardFooter className='flex gap-2'>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type='button'
-                  variant='outline'
-                  onClick={() => form.reset()}
-                >
-                  Reset
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                Revert to the saved home icon and clear unsaved edits.
-              </TooltipContent>
-            </Tooltip>
-            <Button type='submit' disabled={isLightPending || isDarkPending}>
-              {isLightPending || isDarkPending ? (
-                <>
-                  <span className='sr-only'>Saving ...</span>
-                  <Loader2 size={16} className='mx-3 animate-spin' />
-                </>
-              ) : (
-                'Save'
-              )}
-            </Button>
-          </CardFooter>
-        </form>
-      </Form>
-    </Card>
+    <SheetSection title='Home Icons'>
+      <p className='text-muted-foreground max-w-[75ch] text-[0.8125rem] text-pretty'>
+        Customise the home icons for light/dark mode by providing URLs to icon
+        images. The toggle specifies whether the default ORT Server icon should
+        be used or the icons from the provided URLs. In case only one URL is
+        provided (in either of the fields), it will be used for both light and
+        dark modes.
+      </p>
+      <Card className='max-w-2xl'>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
+            <CardContent className='space-y-4'>
+              <FormField
+                control={form.control}
+                name='iconUrl'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Light mode</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='iconUrlDark'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Dark mode</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='isEnabled'
+                render={({ field }) => (
+                  <FormItem className='flex items-center gap-2'>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormLabel>Enable customization</FormLabel>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+            <CardFooter className='flex gap-2'>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    onClick={() => form.reset()}
+                  >
+                    Reset
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Revert to the saved home icon and clear unsaved edits.
+                </TooltipContent>
+              </Tooltip>
+              <Button type='submit' disabled={isLightPending || isDarkPending}>
+                {isLightPending || isDarkPending ? (
+                  <>
+                    <span className='sr-only'>Saving ...</span>
+                    <Loader2 size={16} className='mx-3 animate-spin' />
+                  </>
+                ) : (
+                  'Save'
+                )}
+              </Button>
+            </CardFooter>
+          </form>
+        </Form>
+      </Card>
+    </SheetSection>
   );
 }

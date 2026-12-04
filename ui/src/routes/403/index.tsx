@@ -18,14 +18,16 @@
  */
 
 import { createFileRoute } from '@tanstack/react-router';
-import { Lock } from 'lucide-react';
+
+import { PageHeader } from '@/components/page-header';
 
 export const Route = createFileRoute('/403/')({
   component: () => (
-    <div className='flex flex-col items-center justify-center'>
-      <Lock size={64} className='mt-8' />
-      <h1 className='mt-4 text-center text-3xl font-bold'>403 Forbidden</h1>
-      <p className='mt-4'>Sorry, you are not allowed to access this page.</p>
+    <div className='flex flex-col gap-6'>
+      <PageHeader
+        title='403 Forbidden'
+        description='Sorry, you are not allowed to access this page.'
+      />
     </div>
   ),
 });

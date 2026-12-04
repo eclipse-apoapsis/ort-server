@@ -124,12 +124,12 @@ const renderTemplates = async () => {
   return { user };
 };
 
-// The card of the template with the given name.
+// The section of the template with the given name.
 const templateCard = (name: string) =>
   within(
     screen
-      .getByText(name, { selector: '[data-slot="card-title"]' })
-      .closest<HTMLElement>('[data-slot="card"]')!
+      .getByRole('heading', { level: 2, name })
+      .closest<HTMLElement>('section')!
   );
 
 const expectTemplatesFetchedAgain = () =>
