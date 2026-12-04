@@ -2,6 +2,7 @@
 name: ORT Server
 description: A dense review tool for OSS Review Toolkit runs, set in ink on white with hairlines, near square corners and color reserved for meaning.
 colors:
+  ground: "#f3f3f1"
   background: "#ffffff"
   ink: "#16171b"
   muted-surface: "#f3f3f1"
@@ -32,6 +33,13 @@ colors:
   dark-muted-surface: "#202127"
   dark-muted-text: "#9c9ea5"
   dark-hairline: "#2d2f36"
+  rail: "#16171b"
+  rail-text: "#b6b8bf"
+  rail-muted: "#80838c"
+  rail-active: "#24262c"
+  rail-hairline: "#2a2c32"
+  dark-ground: "#0b0c0e"
+  dark-rail: "#0a0a0c"
   dark-brand-crimson: "#e0577b"
   dark-ok: "#47cd89"
   dark-warn: "#f5b041"
@@ -156,6 +164,8 @@ own, always shown next to their names. Links are ink, not blue.
 
 **Key Characteristics:**
 
+- Every page is a white sheet on a pale ground, beside a navigation rail that is ink
+  in both modes.
 - Ink on white in light mode, light ink on near black in dark mode.
 - 1px hairlines; 2px corners at most on working surfaces, 1px on marks.
 - Flat at rest; soft shadows only on layers that float (menus, popovers, dialogs, toasts).
@@ -202,7 +212,8 @@ block.
 
 ### Neutral
 
-- **Background** (`background`, #ffffff; dark #17181d): The page, cards, inputs.
+- **Ground** (`ground`, #f3f3f1; dark #0b0c0e): Behind the sheet.
+- **Background** (`background`, #ffffff; dark #17181d): The sheet, cards, inputs.
 - **Muted Surface** (`muted`, `secondary`, #f3f3f1; dark #202127): Table footers, selected
   rows, secondary buttons, code blocks.
 - **Muted Text** (`muted-foreground`, #62646b; dark #9c9ea5): Secondary text, captions,
@@ -218,6 +229,11 @@ block.
   #777bb3), C and C++ (`eco-cpp`, #7d6e62), and Dart, Haskell and Gleam (`eco-other`,
   #5f8a84); lighter in dark mode. The first ecosystem of a family takes the full color,
   the others 80, 65 and 50 percent of it. Ecosystems without a family are field stroke.
+- **Rail family**: Rail (`rail`, #16171b; dark #0a0a0c), rail text (`rail-foreground`,
+  #b6b8bf), rail muted (`rail-muted`, #80838c) for section labels, rail active
+  (`rail-active`, #24262c) for the hovered and current item, rail hairline
+  (`rail-border`, #2a2c32), and white (`rail-highlight`) for the brand and the current
+  item.
 
 ### Named Rules
 
@@ -262,6 +278,16 @@ The type scale is compressed for density: `sm` is 13px and is the body size; `ba
 
 **The Label Earns Its Caps Rule.** Uppercase small labels name a column, a figure, a field
 or a group. They are not decorative eyebrows above page headings.
+
+## Layout
+
+The frame is a rail plus a sheet. The ink rail is 232px wide and full height (sticky on
+desktop; a drawer below the `md` breakpoint, behind a 40% black scrim). The sheet sits 8px
+inside the viewport on desktop with a hairline border and 2px corners, on the ground
+color; on phones it goes edge to edge. The organization is chosen in the rail's switcher.
+
+Content is capped at 1680px and padded 32px on desktop, 16px on phones, 24px from the top.
+Blocks on a sheet stack with 24px gaps.
 
 ## Elevation & Depth
 
@@ -346,6 +372,21 @@ tab is ink with a 2px crimson underline.
   row takes the muted surface and the inset crimson bar.
 - **Pagination:** 28px controls and muted 13px captions.
 
+### Navigation
+
+- **Rail:** always ink, in both modes. The brand (the configurable home icon at 24px and
+  the product name, 15px semibold white) heads it at 56px; the organization switcher
+  follows (44px, rail hairline border, a tiny uppercase "Organization" label over the
+  name). Inside an organization or the administration, a scope block names the current
+  product, repository or run under a hairline, then the sections of the page with 11px
+  uppercase rail muted labels. Elsewhere the rail holds a general navigation: Home,
+  Organizations, Administration for superusers, Profile, Preferences and About.
+- **Rail items:** 32px rows, 20px inset, a 16px icon 8px before the 13px rail text, so
+  each item can be found by shape too. Hover and current both use rail active; the
+  current item turns white, medium weight, with a 2px crimson bar on its left edge.
+- **Mobile:** the rail becomes a drawer opened from a ghost menu button in the header and
+  closes on navigation.
+
 ### Summary Figures
 
 A row of figures divided by hairlines (`StatisticsRow` of `StatisticsCard`): an uppercase
@@ -364,8 +405,10 @@ When the figures are links, the hovered one takes the muted surface.
 
 ### Do:
 
-- **Do** keep crimson to the brand, the current position (active tab, selected row) and
-  live state.
+- **Do** set every page on a white sheet over the ground with the ink rail beside it, in
+  both light and dark mode.
+- **Do** keep crimson to the brand, the current position (active rail item, active tab,
+  selected row) and live state.
 - **Do** color jobs only with their ORT job colors, and use the status family and the
   severity ramp only for status and severity.
 - **Do** separate with 1px hairlines.
