@@ -48,7 +48,7 @@ export const ProductVulnerabilitiesStatisticsCard = ({
     <StatisticsCard
       title='Vulnerabilities'
       icon={() => <ShieldQuestion className='h-4 w-4' />}
-      value={unresolved || '-'}
+      value={unresolved ?? '-'}
       total={total || undefined}
       counts={
         counts

@@ -48,7 +48,7 @@ export const ProductViolationsStatisticsCard = ({
     <StatisticsCard
       title='Rule Violations'
       icon={() => <Scale className='h-4 w-4' />}
-      value={unresolved || '-'}
+      value={unresolved ?? '-'}
       total={total || undefined}
       counts={
         counts
