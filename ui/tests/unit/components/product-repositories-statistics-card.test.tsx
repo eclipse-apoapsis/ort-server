@@ -71,8 +71,7 @@ describe('ProductRepositoriesStatisticsCard', () => {
   it('renders the repository total and add action', async () => {
     const markup = await renderCard();
 
-    expect(markup).toContain('Repositories');
-    expect(markup).toContain('>12<');
+    expect(markup).toContain('>12</span> repositories');
     expect(markup).toContain('Add repository');
     expect(markup).toContain(
       'href="/organizations/42/products/84/create-repository"'

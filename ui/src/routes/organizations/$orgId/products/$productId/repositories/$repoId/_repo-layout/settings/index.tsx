@@ -36,8 +36,10 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { withRepositoryPermission } from '@/components/authorization';
 import { DeleteDialog } from '@/components/delete-dialog';
+import { HelpButton } from '@/components/help/help-button';
+import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { ApiError } from '@/lib/api-error';
 import { repositoryDeleted, repositoryUpdated } from '@/lib/entity-cache';
@@ -170,31 +172,46 @@ export const RepositorySettingsPage = () => {
 
   return (
     <div className='flex flex-col gap-8'>
-      <EditRepositoryForm
-        defaultValues={{
-          description: repository.description || '',
-          name: repository.name || '',
-          url: repository.url,
-          type: repository.type,
-        }}
-        isPending={isPending}
-        onCancel={() =>
-          navigate({
-            to:
-              '/organizations/' +
-              params.orgId +
-              '/products/' +
-              params.productId,
-          })
-        }
-        onSubmit={onSubmit}
+      <PageHeader
+        title='Settings'
+        adornment={<HelpButton topic='repositories' />}
+        description={`Edit the details of ${repository.url}, move it to another product or delete it.`}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Danger Zone</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className='flex flex-col gap-4'>
+      <SheetSection title='Edit repository'>
+        <EditRepositoryForm
+          defaultValues={{
+            description: repository.description || '',
+            name: repository.name || '',
+            url: repository.url,
+            type: repository.type,
+          }}
+          isPending={isPending}
+          onCancel={() =>
+            navigate({
+              to:
+                '/organizations/' +
+                params.orgId +
+                '/products/' +
+                params.productId,
+            })
+          }
+          onSubmit={onSubmit}
+        />
+      </SheetSection>
+      <SheetSection title='Move repository'>
+        <Card className='max-w-2xl'>
+          <CardContent className='flex flex-col gap-4'>
+            <div>Move this repository to another product</div>
+            <MoveRepository
+              repoUrl={repository.url}
+              disabled={canDelete !== true}
+            />
+          </CardContent>
+        </Card>
+      </SheetSection>
+      <SheetSection title='Delete repository'>
+        <Card className='max-w-2xl'>
+          <CardContent>
             <div className='flex justify-between'>
               <div>Delete this repository</div>
               <DeleteDialog
@@ -208,14 +225,9 @@ export const RepositorySettingsPage = () => {
                 disabled={canDelete !== true}
               />
             </div>
-            <div>Move this repository to another product</div>
-            <MoveRepository
-              repoUrl={repository.url}
-              disabled={canDelete !== true}
-            />
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </SheetSection>
     </div>
   );
 };

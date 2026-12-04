@@ -27,13 +27,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { ProvenanceFileStatistics } from '@/api';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { PageHeader } from '@/components/page-header';
 import { updateColumnSorting } from '@/helpers/handle-multisort';
 import { routePrefetchStaleTime } from '@/lib/query-client';
 import { toast, toastError } from '@/lib/toast';
@@ -144,45 +138,40 @@ export const ProvenanceFilesPage = <
     navigate({ to, search: { ...search, page: 1, filter } });
 
   return (
-    <Card className='h-fit'>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent className='flex flex-col gap-6'>
-        <ProvenanceFileStatisticsView
-          statistics={statistics}
-          onRefresh={refresh}
-          isRefreshing={isRefreshing}
-          onFilter={filterBy}
-        />
-        <ProvenanceFilesTable
-          files={files.data}
-          totalCount={files.pagination.totalCount}
-          search={search}
-          defaultPageSize={provenanceFilesDefaultPageSize}
-          thingName={thingName}
-          onDownload={onDownload}
-          onDelete={onDelete}
-          onFilterChange={filterBy}
-          setCurrentPageOptions={(currentPage) => ({
-            to,
-            search: { ...search, page: currentPage },
-          })}
-          setPageSizeOptions={(size) => ({
-            to,
-            search: { ...search, page: 1, pageSize: size },
-          })}
-          setSortingOptions={(sortBy) => ({
-            to,
-            search: {
-              ...search,
-              page: 1,
-              sortBy: updateColumnSorting(search.sortBy, sortBy),
-            },
-          })}
-        />
-      </CardContent>
-    </Card>
+    <div className='flex flex-col gap-6'>
+      <PageHeader title={title} description={description} />
+      <ProvenanceFileStatisticsView
+        statistics={statistics}
+        onRefresh={refresh}
+        isRefreshing={isRefreshing}
+        onFilter={filterBy}
+      />
+      <ProvenanceFilesTable
+        files={files.data}
+        totalCount={files.pagination.totalCount}
+        search={search}
+        defaultPageSize={provenanceFilesDefaultPageSize}
+        thingName={thingName}
+        onDownload={onDownload}
+        onDelete={onDelete}
+        onFilterChange={filterBy}
+        setCurrentPageOptions={(currentPage) => ({
+          to,
+          search: { ...search, page: currentPage },
+        })}
+        setPageSizeOptions={(size) => ({
+          to,
+          search: { ...search, page: 1, pageSize: size },
+        })}
+        setSortingOptions={(sortBy) => ({
+          to,
+          search: {
+            ...search,
+            page: 1,
+            sortBy: updateColumnSorting(search.sortBy, sortBy),
+          },
+        })}
+      />
+    </div>
   );
 };

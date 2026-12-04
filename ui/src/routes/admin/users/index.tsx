@@ -44,15 +44,9 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
+import { PageHeader } from '@/components/page-header';
 import { TooltipIfTruncated } from '@/components/tooltip-if-truncated';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Tooltip,
@@ -346,18 +340,14 @@ const Users = () => {
   );
 
   return (
-    <Card className='h-fit'>
-      <CardHeader>
-        <CardTitle>Users</CardTitle>
-        <CardDescription>
-          These are all current users of the server. By clicking the delete
-          button in the action column you can delete users, and a written
-          confirmation is required to prevent accidental deletions.
-        </CardDescription>
-        <div className='py-2'>
+    <div className='flex flex-col gap-6'>
+      <PageHeader
+        title='Users'
+        description='These are all current users of the server. By clicking the delete button in the action column you can delete users, and a written confirmation is required to prevent accidental deletions.'
+        actions={
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button asChild size='sm' className='ml-auto gap-1'>
+              <Button asChild size='sm' className='gap-1'>
                 <Link to='/admin/users/create-user'>
                   Create user
                   <UserPlus className='h-4 w-4' />
@@ -366,9 +356,9 @@ const Users = () => {
             </TooltipTrigger>
             <TooltipContent>Create a new user account.</TooltipContent>
           </Tooltip>
-        </div>
-      </CardHeader>
-      <CardContent>
+        }
+      />
+      <div>
         <UserSearch key={search.search ?? ''} search={search} />
         <DataTable
           table={table}
@@ -395,8 +385,8 @@ const Users = () => {
             };
           }}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };
 

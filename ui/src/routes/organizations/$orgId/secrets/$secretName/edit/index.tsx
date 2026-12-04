@@ -32,14 +32,9 @@ import { withOrganizationPermission } from '@/components/authorization';
 import { PasswordInput } from '@/components/form/password-input';
 import { HelpButton } from '@/components/help/help-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
+import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import {
   Form,
   FormControl,
@@ -114,95 +109,100 @@ const EditOrganizationSecretPage = () => {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div className='flex items-center gap-1'>
-          <CardTitle>Edit Organization Secret</CardTitle>
-          <HelpButton topic='secrets' />
-        </div>
-      </CardHeader>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
-          <CardContent className='space-y-4'>
-            <FormField
-              control={form.control}
-              name='name'
-              render={({ field }) => (
-                <FormItem>
-                  <div className='flex items-center gap-1'>
-                    <FormLabel>Name</FormLabel>
-                    <HelpButton topic='secrets#name' />
-                  </div>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormDescription>
-                    The name of the secret (cannot be changed).
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-              disabled
-            />
-            <FormField
-              control={form.control}
-              name='value'
-              render={({ field }) => (
-                <FormItem className='mt-0'>
-                  <div className='flex items-center gap-1'>
-                    <FormLabel>Value</FormLabel>
-                    <HelpButton topic='secrets#value' />
-                  </div>
-                  <FormControl autoFocus>
-                    <PasswordInput {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='description'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder='(optional)' />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-          <CardFooter>
-            <Button
-              type='button'
-              className='m-1'
-              variant='outline'
-              onClick={() =>
-                navigate({
-                  to: search.returnTo || '/organizations/$orgId/secrets',
-                  params: { orgId: params.orgId },
-                })
-              }
-              disabled={isPending}
+    <div className='flex flex-col gap-8'>
+      <PageHeader
+        title='Edit secret'
+        adornment={<HelpButton topic='secrets' />}
+      />
+      <SheetSection title='Secret details'>
+        <Card className='max-w-2xl'>
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className='flex flex-col gap-6'
             >
-              Cancel
-            </Button>
-            <Button type='submit' disabled={isPending}>
-              {isPending ? (
-                <>
-                  <span className='sr-only'>Editing secret...</span>
-                  <Loader2 size={16} className='mx-3 animate-spin' />
-                </>
-              ) : (
-                'Submit'
-              )}
-            </Button>
-          </CardFooter>
-        </form>
-      </Form>
-    </Card>
+              <CardContent className='flex flex-col gap-5'>
+                <FormField
+                  control={form.control}
+                  name='name'
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className='flex items-center gap-1'>
+                        <FormLabel>Name</FormLabel>
+                        <HelpButton topic='secrets#name' />
+                      </div>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        The name of the secret (cannot be changed).
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                  disabled
+                />
+                <FormField
+                  control={form.control}
+                  name='value'
+                  render={({ field }) => (
+                    <FormItem className='mt-0'>
+                      <div className='flex items-center gap-1'>
+                        <FormLabel>Value</FormLabel>
+                        <HelpButton topic='secrets#value' />
+                      </div>
+                      <FormControl autoFocus>
+                        <PasswordInput {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name='description'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder='(optional)' />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+              <CardFooter>
+                <Button
+                  type='button'
+                  className='m-1'
+                  variant='outline'
+                  onClick={() =>
+                    navigate({
+                      to: search.returnTo || '/organizations/$orgId/secrets',
+                      params: { orgId: params.orgId },
+                    })
+                  }
+                  disabled={isPending}
+                >
+                  Cancel
+                </Button>
+                <Button type='submit' disabled={isPending}>
+                  {isPending ? (
+                    <>
+                      <span className='sr-only'>Editing secret...</span>
+                      <Loader2 size={16} className='mx-3 animate-spin' />
+                    </>
+                  ) : (
+                    'Submit'
+                  )}
+                </Button>
+              </CardFooter>
+            </form>
+          </Form>
+        </Card>
+      </SheetSection>
+    </div>
   );
 };
 

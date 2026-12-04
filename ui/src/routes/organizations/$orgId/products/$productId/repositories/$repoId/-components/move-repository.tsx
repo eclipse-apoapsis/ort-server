@@ -128,7 +128,7 @@ export const MoveRepository = ({
   }
 
   return (
-    <div className='flex items-center gap-2'>
+    <div className='flex flex-wrap items-center gap-2'>
       <DisabledReasonTooltip disabled={disabled}>
         <SearchableInfiniteList
           trigger={

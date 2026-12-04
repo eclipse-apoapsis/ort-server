@@ -43,15 +43,9 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
+import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Tooltip, TooltipContent } from '@/components/ui/tooltip';
 import { selectNoTableState, useAppTable } from '@/hooks/use-app-table';
 import type { AppCellContext, AppColumnDef } from '@/hooks/use-app-table';
@@ -348,12 +342,12 @@ const RepositorySecrets = () => {
   }
 
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Repository Secrets</CardTitle>
-          <CardDescription>Manage secrets for {repo.url}.</CardDescription>
-          <div className='py-2'>
+    <div className='flex flex-col gap-8'>
+      <div className='flex flex-col gap-6'>
+        <PageHeader
+          title='Repository Secrets'
+          description={`Manage secrets for ${repo.url}.`}
+          actions={
             <Tooltip>
               <ActionTooltipTrigger disabled={canWriteSecrets !== true}>
                 <Button
@@ -381,128 +375,114 @@ const RepositorySecrets = () => {
                   : 'Insufficient permissions.'}
               </TooltipContent>
             </Tooltip>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            table={table}
-            setCurrentPageOptions={(currentPage) => {
-              return {
-                to: Route.to,
-                search: { ...search, page: currentPage },
-              };
-            }}
-            setPageSizeOptions={(size) => {
-              return {
-                to: Route.to,
-                search: { ...search, page: 1, pageSize: size },
-              };
-            }}
-          />
-        </CardContent>
-      </Card>
-      <Card className='mt-4'>
-        <CardHeader>
-          <CardTitle>Product Secrets</CardTitle>
-          <CardDescription>
-            Inherited secrets from {product.name}.
-          </CardDescription>
-          <div className='py-2'>
-            <Tooltip>
-              <ActionTooltipTrigger
+          }
+        />
+        <DataTable
+          table={table}
+          setCurrentPageOptions={(currentPage) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: currentPage },
+            };
+          }}
+          setPageSizeOptions={(size) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: 1, pageSize: size },
+            };
+          }}
+        />
+      </div>
+      <SheetSection
+        title='Product Secrets'
+        meta={`Inherited secrets from ${product.name}.`}
+        actions={
+          <Tooltip>
+            <ActionTooltipTrigger disabled={canManageProductSecrets === false}>
+              <Button
+                asChild
+                size='sm'
+                className='ml-auto gap-1'
                 disabled={canManageProductSecrets === false}
               >
-                <Button
-                  asChild
-                  size='sm'
-                  className='ml-auto gap-1'
-                  disabled={canManageProductSecrets === false}
+                <Link
+                  to='/organizations/$orgId/products/$productId/secrets'
+                  params={{
+                    orgId: params.orgId,
+                    productId: params.productId,
+                  }}
                 >
-                  <Link
-                    to='/organizations/$orgId/products/$productId/secrets'
-                    params={{
-                      orgId: params.orgId,
-                      productId: params.productId,
-                    }}
-                  >
-                    Manage product secrets
-                  </Link>
-                </Button>
-              </ActionTooltipTrigger>
-              {canManageProductSecrets === false && (
-                <TooltipContent>Insufficient permissions.</TooltipContent>
-              )}
-            </Tooltip>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            table={productTable}
-            setCurrentPageOptions={(currentPage) => {
-              return {
-                to: Route.to,
-                search: { ...search, productPage: currentPage },
-              };
-            }}
-            setPageSizeOptions={(size) => {
-              return {
-                to: Route.to,
-                search: { ...search, productPage: 1, productPageSize: size },
-              };
-            }}
-          />
-        </CardContent>
-      </Card>
-      <Card className='mt-4'>
-        <CardHeader>
-          <CardTitle>Organization Secrets</CardTitle>
-          <CardDescription>
-            Inherited secrets from {organization.name}.
-          </CardDescription>
-          <div className='py-2'>
-            <Tooltip>
-              <ActionTooltipTrigger disabled={canManageOrgSecrets === false}>
-                <Button
-                  asChild
-                  size='sm'
-                  className='ml-auto gap-1'
-                  disabled={canManageOrgSecrets === false}
+                  Manage product secrets
+                </Link>
+              </Button>
+            </ActionTooltipTrigger>
+            {canManageProductSecrets === false && (
+              <TooltipContent>Insufficient permissions.</TooltipContent>
+            )}
+          </Tooltip>
+        }
+      >
+        <DataTable
+          table={productTable}
+          setCurrentPageOptions={(currentPage) => {
+            return {
+              to: Route.to,
+              search: { ...search, productPage: currentPage },
+            };
+          }}
+          setPageSizeOptions={(size) => {
+            return {
+              to: Route.to,
+              search: { ...search, productPage: 1, productPageSize: size },
+            };
+          }}
+        />
+      </SheetSection>
+      <SheetSection
+        title='Organization Secrets'
+        meta={`Inherited secrets from ${organization.name}.`}
+        actions={
+          <Tooltip>
+            <ActionTooltipTrigger disabled={canManageOrgSecrets === false}>
+              <Button
+                asChild
+                size='sm'
+                className='ml-auto gap-1'
+                disabled={canManageOrgSecrets === false}
+              >
+                <Link
+                  to='/organizations/$orgId/secrets'
+                  params={{
+                    orgId: params.orgId,
+                  }}
                 >
-                  <Link
-                    to='/organizations/$orgId/secrets'
-                    params={{
-                      orgId: params.orgId,
-                    }}
-                  >
-                    Manage organization secrets
-                  </Link>
-                </Button>
-              </ActionTooltipTrigger>
-              {canManageOrgSecrets === false && (
-                <TooltipContent>Insufficient permissions.</TooltipContent>
-              )}
-            </Tooltip>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            table={orgTable}
-            setCurrentPageOptions={(currentPage) => {
-              return {
-                to: Route.to,
-                search: { ...search, orgPage: currentPage },
-              };
-            }}
-            setPageSizeOptions={(size) => {
-              return {
-                to: Route.to,
-                search: { ...search, orgPage: 1, orgPageSize: size },
-              };
-            }}
-          />
-        </CardContent>
-      </Card>
-    </>
+                  Manage organization secrets
+                </Link>
+              </Button>
+            </ActionTooltipTrigger>
+            {canManageOrgSecrets === false && (
+              <TooltipContent>Insufficient permissions.</TooltipContent>
+            )}
+          </Tooltip>
+        }
+      >
+        <DataTable
+          table={orgTable}
+          setCurrentPageOptions={(currentPage) => {
+            return {
+              to: Route.to,
+              search: { ...search, orgPage: currentPage },
+            };
+          }}
+          setPageSizeOptions={(size) => {
+            return {
+              to: Route.to,
+              search: { ...search, orgPage: 1, orgPageSize: size },
+            };
+          }}
+        />
+      </SheetSection>
+    </div>
   );
 };
 
