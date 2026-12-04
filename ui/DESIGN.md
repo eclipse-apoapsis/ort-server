@@ -284,7 +284,10 @@ or a group. They are not decorative eyebrows above page headings.
 The frame is a rail plus a sheet. The ink rail is 232px wide and full height (sticky on
 desktop; a drawer below the `md` breakpoint, behind a 40% black scrim). The sheet sits 8px
 inside the viewport on desktop with a hairline border and 2px corners, on the ground
-color; on phones it goes edge to edge. The organization is chosen in the rail's switcher.
+color; on phones it goes edge to edge. Inside the sheet a 48px sticky top bar (95% sheet
+with a backdrop blur, hairline below) carries the breadcrumb, which starts at the product,
+the run ID field, the mode toggle and the avatar. The organization is chosen in the rail's
+switcher, not the breadcrumb.
 
 Content is capped at 1680px and padded 32px on desktop, 16px on phones, 24px from the top.
 Blocks on a sheet stack with 24px gaps.
@@ -384,6 +387,8 @@ tab is ink with a 2px crimson underline.
 - **Rail items:** 32px rows, 20px inset, a 16px icon 8px before the 13px rail text, so
   each item can be found by shape too. Hover and current both use rail active; the
   current item turns white, medium weight, with a 2px crimson bar on its left edge.
+- **Breadcrumb:** in the top bar, on one line, from the product down; each level is a
+  switcher among its siblings.
 - **Mobile:** the rail becomes a drawer opened from a ghost menu button in the header and
   closes on navigation.
 
