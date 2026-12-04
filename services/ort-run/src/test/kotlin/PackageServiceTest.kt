@@ -1215,6 +1215,24 @@ class PackageServiceTest : WordSpec() {
                 licenses shouldBe listOf("Apache-2.0", "Apache-2.0 OR LGPL-2.1-or-later", "MIT")
             }
 
+            "return the curated SPDX expressions of runs with resolved packages" {
+                val pkg = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "example", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense("MIT", emptyMap(), emptySet())
+                )
+
+                val ortRunId = createAnalyzerRunWithPackages(
+                    setOf(pkg),
+                    curatedPackages = setOf(
+                        pkg.copy(
+                            processedDeclaredLicense = ProcessedDeclaredLicense("Apache-2.0", emptyMap(), emptySet())
+                        )
+                    )
+                ).id
+
+                getProcessedDeclaredLicenses(ortRunId) should containExactly("Apache-2.0")
+            }
+
             "include curated SPDX expressions from declared license mappings" {
                 val pkgMit = fixtures.generatePackage(
                     Identifier("Maven", "com.example", "mit", "1.0"),
@@ -1271,6 +1289,29 @@ class PackageServiceTest : WordSpec() {
                 licenses shouldBe listOf("custom-license", licenseUrl, "unknown-license")
             }
 
+            "return the curated unmapped declared licenses of runs with resolved packages" {
+                val pkg1 = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "example1", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense(null, emptyMap(), setOf("custom-foo"))
+                )
+                val pkg2 = fixtures.generatePackage(
+                    Identifier("Maven", "com.example", "example2", "1.0"),
+                    processedDeclaredLicense = ProcessedDeclaredLicense(null, emptyMap(), setOf("Other", "another"))
+                )
+
+                val ortRunId = createAnalyzerRunWithPackages(
+                    setOf(pkg1, pkg2),
+                    curatedPackages = setOf(
+                        pkg1.copy(
+                            processedDeclaredLicense = ProcessedDeclaredLicense("Apache-2.0", emptyMap(), emptySet())
+                        ),
+                        pkg2
+                    )
+                ).id
+
+                getUnmappedDeclaredLicenses(ortRunId) should containExactly("another", "Other")
+            }
+
             "exclude unmapped declared licenses that curations resolve" {
                 val pkgMapped = fixtures.generatePackage(
                     Identifier("Maven", "com.example", "mapped", "1.0"),
@@ -1312,13 +1353,17 @@ class PackageServiceTest : WordSpec() {
         return service.listProjectedForOrtRunId(ortRunId, parameters, filters)
     }
 
-    /** Get the processed declared licenses of the ORT run with the given [ortRunId]. */
-    private suspend fun getProcessedDeclaredLicenses(ortRunId: Long): List<String> =
-        service.getProcessedDeclaredLicenses(ortRunId)
+    /** Get the processed declared licenses of the ORT run with the given [ortRunId] after building its projection. */
+    private suspend fun getProcessedDeclaredLicenses(ortRunId: Long): List<String> {
+        buildProjection(ortRunId)
+        return db.transaction { queryProjectedProcessedDeclaredLicenses(ortRunId) }
+    }
 
-    /** Get the unmapped declared licenses of the ORT run with the given [ortRunId]. */
-    private suspend fun getUnmappedDeclaredLicenses(ortRunId: Long): List<String> =
-        service.getUnmappedDeclaredLicenses(ortRunId)
+    /** Get the unmapped declared licenses of the ORT run with the given [ortRunId] after building its projection. */
+    private suspend fun getUnmappedDeclaredLicenses(ortRunId: Long): List<String> {
+        buildProjection(ortRunId)
+        return db.transaction { queryProjectedUnmappedDeclaredLicenses(ortRunId) }
+    }
 
     private suspend fun addLicenseMappingCuration(
         ortRunId: Long,
