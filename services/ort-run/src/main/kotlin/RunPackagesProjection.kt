@@ -29,15 +29,21 @@ import org.eclipse.apoapsis.ortserver.components.projections.ProjectionBuilder
 import org.eclipse.apoapsis.ortserver.dao.queries.analyzer.GetPackagesByIdsQuery
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ProjectsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.ShortestDependencyPathsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
+import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.dao.utils.jsonb
+import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Package
+import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -113,16 +119,18 @@ class RunPackagesProjectionBuilder(private val chunkSize: Int = DEFAULT_CHUNK_SI
         val analyzedPackages = getAnalyzedPackages(ortRunId, analyzerRunId)
 
         analyzedPackages.chunked(chunkSize).forEach { chunk ->
-            buildChunk(ortRunId, chunk)
+            buildChunk(ortRunId, analyzerRunId, chunk)
         }
     }
 
     /** Build the projection for the given [chunk] of packages of the ORT run with the given [ortRunId]. */
-    private fun buildChunk(ortRunId: Long, chunk: List<AnalyzedPackage>) {
+    private fun buildChunk(ortRunId: Long, analyzerRunId: Long, chunk: List<AnalyzedPackage>) {
         val curatedPackages = getCuratedPackages(chunk)
+        val shortestPathsByPackageId = getShortestDependencyPaths(analyzerRunId, chunk.map { it.packageId })
 
         ProjectedRunPackagesTable.batchInsert(chunk, shouldReturnGeneratedValues = false) { analyzedPackage ->
             val pkg = curatedPackages.getValue(analyzedPackage.packageId)
+            val shortestPaths = shortestPathsByPackageId[analyzedPackage.packageId].orEmpty()
 
             this[ProjectedRunPackagesTable.ortRunId] = ortRunId
             this[ProjectedRunPackagesTable.identifierId] = analyzedPackage.identifierId
@@ -151,8 +159,8 @@ class RunPackagesProjectionBuilder(private val chunkSize: Int = DEFAULT_CHUNK_SI
             this[ProjectedRunPackagesTable.labels] = pkg.labels
             this[ProjectedRunPackagesTable.publishedAt] = pkg.publishedAt
             this[ProjectedRunPackagesTable.curations] = emptyList()
-            this[ProjectedRunPackagesTable.shortestDependencyPaths] = emptyList()
-            this[ProjectedRunPackagesTable.isDirectDependency] = false
+            this[ProjectedRunPackagesTable.shortestDependencyPaths] = shortestPaths.map { it.mapToApi() }
+            this[ProjectedRunPackagesTable.isDirectDependency] = shortestPaths.any { it.path.isEmpty() }
             this[ProjectedRunPackagesTable.excluded] = analyzedPackage.excluded
         }
     }
@@ -196,6 +204,47 @@ class RunPackagesProjectionBuilder(private val chunkSize: Int = DEFAULT_CHUNK_SI
 
         return packageIdsToLoad.mapValues { (_, idToLoad) -> packagesById.getValue(idToLoad) }
     }
+
+    /**
+     * Return the shortest dependency paths of the packages with the given [packageIds] in the analyzer run with the
+     * given [analyzerRunId], keyed by the ID of the package.
+     */
+    private fun getShortestDependencyPaths(
+        analyzerRunId: Long,
+        packageIds: List<Long>
+    ): Map<Long, List<ShortestDependencyPath>> =
+        ShortestDependencyPathsTable
+            .innerJoin(ProjectsTable)
+            .join(IdentifiersTable, JoinType.INNER, ProjectsTable.identifierId, IdentifiersTable.id)
+            .select(
+                ShortestDependencyPathsTable.packageId,
+                ShortestDependencyPathsTable.scope,
+                ShortestDependencyPathsTable.path,
+                IdentifiersTable.type,
+                IdentifiersTable.namespace,
+                IdentifiersTable.name,
+                IdentifiersTable.version
+            )
+            .where {
+                (ShortestDependencyPathsTable.analyzerRunId eq analyzerRunId) and
+                    (ShortestDependencyPathsTable.packageId inList packageIds)
+            }
+            .orderBy(ShortestDependencyPathsTable.id)
+            .groupBy(
+                { it[ShortestDependencyPathsTable.packageId].value },
+                {
+                    ShortestDependencyPath(
+                        projectIdentifier = Identifier(
+                            type = it[IdentifiersTable.type],
+                            namespace = it[IdentifiersTable.namespace],
+                            name = it[IdentifiersTable.name],
+                            version = it[IdentifiersTable.version]
+                        ),
+                        scope = it[ShortestDependencyPathsTable.scope],
+                        path = it[ShortestDependencyPathsTable.path]
+                    )
+                }
+            )
 }
 
 /**
