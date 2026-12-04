@@ -102,6 +102,7 @@ import org.eclipse.apoapsis.ortserver.model.ProductId
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.RepositoryType
 import org.eclipse.apoapsis.ortserver.model.Severity
+import org.eclipse.apoapsis.ortserver.model.VulnerabilityRating as ModelVulnerabilityRating
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.Environment
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
@@ -1536,6 +1537,59 @@ class ProductsRouteIntegrationTest : AbstractIntegrationTest({
             val createdProduct = createProduct()
             requestShouldRequireRole(ProductRole.READER, createdProduct.hierarchyId()) {
                 get("/api/v1/products/${createdProduct.id}/vulnerabilities")
+            }
+        }
+
+        "return the ratings stored by the advisor" {
+            integrationTestApplication {
+                val productId = createProduct().id
+                val repositoryId = dbExtension.fixtures.createRepository(productId = productId).id
+                val identifier = Identifier("Maven", "com.example", "lib", "1.0")
+                val lowSeverity = Vulnerability(
+                    externalId = "CVE-2021-1111",
+                    summary = "A vulnerability",
+                    description = "A description",
+                    references = listOf(
+                        VulnerabilityReference("https://example.com", "CVSS:3.1", "LOW", 3.1f, "CVSS:3.1/AV:N")
+                    )
+                )
+                val mediumSeverity = Vulnerability(
+                    externalId = "CVE-2021-2222",
+                    summary = "A vulnerability",
+                    description = "A description",
+                    references = listOf(
+                        VulnerabilityReference("https://example.com", "CVSS:3.1", "MEDIUM", 5.3f, "CVSS:3.1/AV:N")
+                    )
+                )
+
+                val runId = dbExtension.fixtures.createOrtRun(repositoryId).id
+                val advisorJobId = dbExtension.fixtures.createAdvisorJob(runId).id
+                dbExtension.fixtures.advisorJobRepository.update(
+                    advisorJobId,
+                    status = JobStatus.FINISHED.asPresent2()
+                )
+                dbExtension.fixtures.createAdvisorRun(
+                    advisorJobId,
+                    mapOf(
+                        identifier to listOf(
+                            generateAdvisorResult(listOf(lowSeverity, mediumSeverity)).copy(
+                                vulnerabilityRatings = mapOf(
+                                    lowSeverity to ModelVulnerabilityRating.HIGH,
+                                    mediumSeverity to ModelVulnerabilityRating.CRITICAL
+                                )
+                            )
+                        )
+                    )
+                )
+
+                val response = superuserClient.get("/api/v1/products/$productId/vulnerabilities")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                response.body<PagedSearchResponse<VulnerabilityWithStats, VulnerabilityForRunsFilters>>()
+                    .data.map { it.vulnerability.externalId to it.rating } should containExactlyInAnyOrder(
+                        "CVE-2021-1111" to VulnerabilityRating.HIGH,
+                        "CVE-2021-2222" to VulnerabilityRating.CRITICAL
+                    )
             }
         }
     }
