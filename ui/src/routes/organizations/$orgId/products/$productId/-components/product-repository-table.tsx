@@ -103,7 +103,7 @@ export const ProductRepositoryTable = () => {
             <>
               <div className='flex flex-wrap items-center gap-1.5'>
                 <Link
-                  className='link font-semibold'
+                  className='link'
                   to={
                     '/organizations/$orgId/products/$productId/repositories/$repoId'
                   }
@@ -126,7 +126,7 @@ export const ProductRepositoryTable = () => {
               </div>
               {row.original.name && (
                 <Link
-                  className='link block font-semibold'
+                  className='link block'
                   to={
                     '/organizations/$orgId/products/$productId/repositories/$repoId'
                   }
@@ -168,7 +168,7 @@ export const ProductRepositoryTable = () => {
             productId: row.original.productId.toString(),
             repoId: row.original.id.toString(),
           }}
-          className='link font-semibold'
+          className='link'
         >
           <TotalRuns repoId={row.original.id} />
         </Link>

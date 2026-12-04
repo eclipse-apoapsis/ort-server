@@ -190,7 +190,7 @@ export const OrganizationProductTable = () => {
         <>
           <div className='flex items-center gap-1.5'>
             <Link
-              className='link font-semibold'
+              className='link'
               to={`/organizations/$orgId/products/$productId`}
               params={{
                 orgId: row.original.organizationId.toString(),
