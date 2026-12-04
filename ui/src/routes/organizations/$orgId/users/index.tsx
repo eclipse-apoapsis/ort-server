@@ -35,15 +35,9 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { DisabledReasonTooltip } from '@/components/action-tooltip-trigger';
 import { HelpButton } from '@/components/help/help-button';
+import { PageHeader } from '@/components/page-header';
 import { RoleSelect } from '@/components/role-select';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   Form,
   FormControl,
@@ -129,94 +123,92 @@ const ManageUsers = () => {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className='flex items-center gap-1'>
-          <CardTitle>Manage Users</CardTitle>
-          <HelpButton topic='users' />
-        </div>
-        <CardDescription>
-          Assign or remove roles to users in the{' '}
-          <span className='font-semibold'>{organization.name}</span>{' '}
-          organization.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className='space-y-4'>
-        <Form {...form}>
-          <form className='space-y-8'>
-            <div className='grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_auto]'>
-              <FormField
-                control={form.control}
-                name='username'
-                render={({ field }) => (
-                  <FormItem>
-                    <div className='flex items-center gap-1'>
-                      <FormLabel>Username</FormLabel>
-                      <HelpButton topic='users#username' />
-                    </div>
-                    <DisabledReasonTooltip
+    <div className='flex flex-col gap-6'>
+      <PageHeader
+        title='Manage Users'
+        adornment={<HelpButton topic='users' />}
+        description={
+          <>
+            Assign or remove roles to users in the{' '}
+            <span className='font-semibold'>{organization.name}</span>{' '}
+            organization.
+          </>
+        }
+      />
+      <Form {...form}>
+        <form className='space-y-8'>
+          <div className='grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_auto]'>
+            <FormField
+              control={form.control}
+              name='username'
+              render={({ field }) => (
+                <FormItem>
+                  <div className='flex items-center gap-1'>
+                    <FormLabel>Username</FormLabel>
+                    <HelpButton topic='users#username' />
+                  </div>
+                  <DisabledReasonTooltip
+                    disabled={!canManageRoles}
+                    className='w-full'
+                  >
+                    <FormControl autoFocus>
+                      <Input {...field} disabled={!canManageRoles} />
+                    </FormControl>
+                  </DisabledReasonTooltip>
+                  <FormDescription>
+                    Enter the exact username of an existing user account.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='role'
+              render={({ field }) => (
+                <FormItem>
+                  <div className='flex items-center gap-1'>
+                    <FormLabel>Role</FormLabel>
+                    <HelpButton topic='users#role' />
+                  </div>
+                  <DisabledReasonTooltip
+                    disabled={!canManageRoles}
+                    className='w-full'
+                  >
+                    <RoleSelect
+                      value={field.value}
+                      onChange={field.onChange}
                       disabled={!canManageRoles}
-                      className='w-full'
-                    >
-                      <FormControl autoFocus>
-                        <Input {...field} disabled={!canManageRoles} />
-                      </FormControl>
-                    </DisabledReasonTooltip>
-                    <FormDescription>
-                      Enter the exact username of an existing user account.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name='role'
-                render={({ field }) => (
-                  <FormItem>
-                    <div className='flex items-center gap-1'>
-                      <FormLabel>Role</FormLabel>
-                      <HelpButton topic='users#role' />
-                    </div>
-                    <DisabledReasonTooltip
-                      disabled={!canManageRoles}
-                      className='w-full'
-                    >
-                      <RoleSelect
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={!canManageRoles}
-                        level='organization'
-                      />
-                    </DisabledReasonTooltip>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <DisabledReasonTooltip disabled={!canManageRoles}>
-              <Button
-                size='sm'
-                className='ml-auto gap-1'
-                type='submit'
-                disabled={!canManageRoles || isAddUserPending}
-                onClick={form.handleSubmit(onAddUser)}
-              >
-                {isAddUserPending ? (
-                  <>
-                    <span className='sr-only'>Adding user...</span>
-                    <Loader2 size={16} className='mx-3 animate-spin' />
-                  </>
-                ) : (
-                  'Assign role'
-                )}
-              </Button>
-            </DisabledReasonTooltip>
-          </form>
-        </Form>
-        <OrganizationUsersTable canManageRoles={canManageRoles} />
-      </CardContent>
-    </Card>
+                      level='organization'
+                    />
+                  </DisabledReasonTooltip>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <DisabledReasonTooltip disabled={!canManageRoles}>
+            <Button
+              size='sm'
+              className='ml-auto gap-1'
+              type='submit'
+              disabled={!canManageRoles || isAddUserPending}
+              onClick={form.handleSubmit(onAddUser)}
+            >
+              {isAddUserPending ? (
+                <>
+                  <span className='sr-only'>Adding user...</span>
+                  <Loader2 size={16} className='mx-3 animate-spin' />
+                </>
+              ) : (
+                'Assign role'
+              )}
+            </Button>
+          </DisabledReasonTooltip>
+        </form>
+      </Form>
+      <OrganizationUsersTable canManageRoles={canManageRoles} />
+    </div>
   );
 };
 
