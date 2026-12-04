@@ -18,15 +18,11 @@
  */
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ListTree } from 'lucide-react';
 
 import { JobStatus, type OrtRunStatistics } from '@/api';
 import { getRunStatisticsOptions } from '@/api/@tanstack/react-query.gen';
 import { StatisticsCard } from '@/components/statistics-card';
-import {
-  getEcosystemBackgroundColor,
-  getStatusFontColor,
-} from '@/helpers/get-status-class';
+import { getEcosystemBackgroundColor } from '@/helpers/get-status-class';
 import { isJobFinished, jobStatusTexts } from '@/helpers/job-helpers';
 
 type PackagesStatisticsCardProps = {
@@ -56,9 +52,6 @@ const PackagesStatisticsCardContent = ({
   return (
     <StatisticsCard
       title='Packages'
-      icon={() => (
-        <ListTree className={`h-4 w-4 ${getStatusFontColor(status)}`} />
-      )}
       value={value}
       description={description}
       counts={statistics?.ecosystems?.map(({ name, count }) => ({
@@ -66,7 +59,6 @@ const PackagesStatisticsCardContent = ({
         count,
         color: getEcosystemBackgroundColor(name),
       }))}
-      className='hover:bg-muted/50 h-full'
     />
   );
 };

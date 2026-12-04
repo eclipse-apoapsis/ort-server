@@ -18,7 +18,6 @@
  */
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Bug } from 'lucide-react';
 
 import { Severity } from '@/api';
 import { getProductRunStatisticsOptions } from '@/api/@tanstack/react-query.gen';
@@ -47,8 +46,7 @@ export const ProductIssuesStatisticsCard = ({
   return (
     <StatisticsCard
       title='Issues'
-      icon={() => <Bug className='h-4 w-4' />}
-      value={unresolved || '-'}
+      value={unresolved ?? '-'}
       total={total || undefined}
       counts={
         counts
