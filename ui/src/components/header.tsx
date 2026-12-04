@@ -50,6 +50,7 @@ import { Input } from '@/components/ui/input';
 import { extractInitials } from '@/helpers/extract-initials.ts';
 import { setCustomFavicon } from '@/helpers/set-custom-favicon';
 import { useUser } from '@/hooks/use-user';
+import { getMatchBreadcrumbs } from '@/lib/route-context';
 import { toastError } from '@/lib/toast';
 
 const formSchema = z.object({
@@ -120,12 +121,12 @@ export const Header = () => {
 
   // Update the document title based on the deepest breadcrumb level currently active.
   useEffect(() => {
-    const organization = organizationMatch?.context.breadcrumbs.organization;
-    const product = productMatch?.context.breadcrumbs.product;
-    const repository = repoMatch?.context.breadcrumbs.repo;
+    const organization = getMatchBreadcrumbs(organizationMatch).organization;
+    const product = getMatchBreadcrumbs(productMatch).product;
+    const repository = getMatchBreadcrumbs(repoMatch).repo;
     // Extract only the repository name from the full URL to show in the title.
     const repoName = repository?.split('/').pop()?.split('.git')[0];
-    const run = runMatch?.context.breadcrumbs.run;
+    const run = getMatchBreadcrumbs(runMatch).run;
     // Use the product name from the database if available and enabled, otherwise use z
     // the default product name which is 'ORT Server'.
     const name =
@@ -179,8 +180,8 @@ export const Header = () => {
   }
 
   return (
-    <header className='bg-background sticky top-0 z-30 flex h-16 justify-between gap-4 border-b px-4 md:px-6'>
-      <div className='flex min-w-0 flex-row items-center gap-4'>
+    <header className='bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-4 border-b px-4 backdrop-blur md:top-2 md:rounded-t-sm md:border-t md:px-8'>
+      <div className='flex min-w-0 flex-row items-center gap-3'>
         <Button
           variant='ghost'
           size='icon'
@@ -190,29 +191,16 @@ export const Header = () => {
           <Menu className='size-4' />
           <span className='sr-only'>Open navigation</span>
         </Button>
-        <Breadcrumb className='min-w-0'>
-          <BreadcrumbList className='gap-1 sm:gap-1'>
-            {organizationMatch?.context &&
-              organizationMatch.context.breadcrumbs.organization !==
-                undefined && (
-                <Siblings
-                  entity='organization'
-                  pathName={organizationMatch.pathname}
-                />
-              )}
+        <Breadcrumb className='min-w-0 overflow-hidden'>
+          <BreadcrumbList>
+            {/* The organization is shown and switched in the rail, so the trail starts below it. */}
             {productMatch?.context && (
-              <>
-                {organizationMatch?.context.breadcrumbs.organization !==
-                  undefined && <BreadcrumbSeparator>/</BreadcrumbSeparator>}
-                <Siblings entity='product' pathName={productMatch.pathname} />
-              </>
+              <Siblings entity='product' pathName={productMatch.pathname} />
             )}
             {repoMatch?.context && (
               <>
-                {(organizationMatch?.context.breadcrumbs.organization !==
-                  undefined ||
-                  productMatch?.context.breadcrumbs.product !== undefined) && (
-                  <BreadcrumbSeparator>/</BreadcrumbSeparator>
+                {getMatchBreadcrumbs(productMatch).product !== undefined && (
+                  <BreadcrumbSeparator />
                 )}
                 <Siblings
                   entity='repository'
@@ -224,14 +212,14 @@ export const Header = () => {
             )}
             {runMatch?.context && (
               <>
-                <BreadcrumbSeparator>/</BreadcrumbSeparator>
+                <BreadcrumbSeparator />
                 <Siblings entity='run' />
               </>
             )}
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className='flex items-center gap-4 md:ml-auto md:gap-2 lg:gap-4'>
+      <div className='flex shrink-0 items-center gap-2'>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <FormField
@@ -257,13 +245,9 @@ export const Header = () => {
         <ModeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant='secondary'
-              size='icon'
-              className='ml-auto rounded-full'
-            >
-              <Avatar className='h-8 w-8'>
-                <AvatarFallback className='bg-primary text-primary-foreground h-8 w-8'>
+            <Button variant='ghost' size='icon' className='ml-1'>
+              <Avatar className='size-8'>
+                <AvatarFallback className='bg-primary text-primary-foreground size-8 rounded-sm text-xs font-semibold'>
                   {extractInitials(user.fullName) ??
                     user.username?.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
@@ -273,8 +257,8 @@ export const Header = () => {
           </DropdownMenuTrigger>
           <DropdownMenuContent align='end'>
             <DropdownMenuItem className='flex gap-2' disabled>
-              <Avatar className='h-8 w-8'>
-                <AvatarFallback className='bg-primary text-primary-foreground h-8 w-8'>
+              <Avatar className='size-8'>
+                <AvatarFallback className='bg-primary text-primary-foreground size-8 rounded-sm text-xs font-semibold'>
                   {extractInitials(user.fullName) ??
                     user.username?.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
