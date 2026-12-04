@@ -1,0 +1,372 @@
+---
+name: ORT Server
+description: A dense review tool for OSS Review Toolkit runs, set in ink on white with hairlines, near square corners and color reserved for meaning.
+colors:
+  background: "#ffffff"
+  ink: "#16171b"
+  muted-surface: "#f3f3f1"
+  muted-text: "#62646b"
+  hover-tint: "#ededea"
+  hairline: "#e4e4e0"
+  field-stroke: "#cfcfc9"
+  brand-crimson: "#a72145"
+  ok: "#067647"
+  ok-soft: "#dcfae6"
+  warn: "#b54708"
+  warn-soft: "#fef0c7"
+  warn-fill: "#ca8504"
+  err: "#c4321f"
+  err-soft: "#fee4e2"
+  neutral-soft: "#ededea"
+  sev-critical: "#8f1d2c"
+  sev-high: "#d4421e"
+  sev-medium: "#d99a06"
+  sev-low: "#8a8d94"
+  job-analyzer: "rgb(0, 175, 170)"
+  job-advisor: "rgb(153, 123, 183)"
+  job-scanner: "rgb(209, 78, 96)"
+  job-evaluator: "rgb(51, 153, 204)"
+  job-reporter: "rgb(242, 144, 86)"
+  dark-background: "#17181d"
+  dark-ink: "#e9e9e6"
+  dark-muted-surface: "#202127"
+  dark-muted-text: "#9c9ea5"
+  dark-hairline: "#2d2f36"
+  dark-brand-crimson: "#e0577b"
+  dark-ok: "#47cd89"
+  dark-warn: "#f5b041"
+  dark-err: "#f0644f"
+typography:
+  title:
+    fontFamily: "'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 600
+    lineHeight: "1.25rem"
+  body:
+    fontFamily: "'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: "1.25rem"
+    fontFeature: "tnum"
+  label:
+    fontFamily: "'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 500
+    lineHeight: "1rem"
+    letterSpacing: "0.06em"
+  mark:
+    fontFamily: "'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 600
+    lineHeight: "1rem"
+    letterSpacing: "0.06em"
+  identifier:
+    fontFamily: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace"
+rounded:
+  xs: "1px"
+  sm: "2px"
+  xl: "3px"
+  2xl: "4px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.background}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: "0 14px"
+    height: "32px"
+  button-outline:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0 14px"
+    height: "32px"
+  button-outline-hover:
+    backgroundColor: "{colors.hover-tint}"
+  button-ghost-hover:
+    backgroundColor: "{colors.hover-tint}"
+    textColor: "{colors.ink}"
+  button-destructive:
+    backgroundColor: "{colors.err}"
+    textColor: "{colors.background}"
+    rounded: "{rounded.sm}"
+    height: "32px"
+  input:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "4px 10px"
+    height: "32px"
+  status-mark-finished:
+    backgroundColor: "{colors.ok-soft}"
+    textColor: "{colors.ok}"
+    typography: "{typography.mark}"
+    rounded: "{rounded.xs}"
+    padding: "0 6px"
+    height: "20px"
+  status-mark-finished-with-issues:
+    backgroundColor: "{colors.warn-soft}"
+    textColor: "{colors.warn}"
+    rounded: "{rounded.xs}"
+    height: "20px"
+  status-mark-failed:
+    backgroundColor: "{colors.err-soft}"
+    textColor: "{colors.err}"
+    rounded: "{rounded.xs}"
+    height: "20px"
+  status-mark-running:
+    backgroundColor: "{colors.brand-crimson}"
+    textColor: "{colors.background}"
+    rounded: "{rounded.xs}"
+    height: "20px"
+  status-mark-created:
+    backgroundColor: "{colors.neutral-soft}"
+    textColor: "{colors.muted-text}"
+    rounded: "{rounded.xs}"
+    height: "20px"
+  tab:
+    textColor: "{colors.muted-text}"
+    height: "36px"
+  tab-active:
+    textColor: "{colors.ink}"
+  table-head:
+    textColor: "{colors.muted-text}"
+    typography: "{typography.label}"
+    padding: "0 12px"
+    height: "32px"
+---
+
+# Design System: ORT Server
+
+This document describes the design system of the ORT Server UI as it is built. When a
+change to the UI changes the design, it updates the section it changes.
+
+## Overview
+
+ORT Server is a review tool for long desk sessions over large tables of findings, so the
+UI is dense and plain. Text is ink on white, 1px hairlines separate everything, corners
+are near square, nothing on the page casts a shadow at rest, and numbers are set in
+tabular figures so that columns of counts and durations line up. Color is reserved for
+meaning.
+
+Color has strict owners. Crimson belongs to the brand and to "where you are now". The
+five ORT job colors belong to jobs. Green, amber and red belong to run and job status. A
+separate severity ramp belongs to vulnerability ratings. Ecosystems have a palette of their
+own, always shown next to their names. Links are ink, not blue.
+
+**Key Characteristics:**
+
+- Ink on white in light mode, light ink on near black in dark mode.
+- 1px hairlines; 2px corners at most on working surfaces, 1px on marks.
+- Flat at rest; soft shadows only on layers that float (menus, popovers, dialogs, toasts).
+- Hanken Grotesk with tabular figures throughout; JetBrains Mono for identifiers.
+- Color is semantic: crimson for position, job colors for jobs, the status family and the
+  severity ramp for state.
+- Statuses are printed marks: flat uppercase words on a soft tint.
+
+## Colors
+
+A near monochrome ink and paper palette, with one crimson for position and a few tightly
+scoped semantic families. Every color is a CSS variable in `ui/src/globals.css`, with one
+value for light and one for dark mode, mapped to a Tailwind utility in the `@theme inline`
+block.
+
+### Primary
+
+- **Ink** (`foreground`, #16171b; dark #e9e9e6): Text, the primary button fill and the
+  avatar fill. Primary actions are ink, not a hue.
+- **Brand Crimson** (`brand`, #a72145; dark #e0577b): The brand and the current position
+  only: the active tab underline, the inset bar on a selected table row, the running
+  status mark, the focus outline, the text caret and the selection tint. In dark mode
+  text on crimson is dark, because white on #e0577b is below 4.5:1.
+
+### Secondary
+
+- **ORT Job Colors**: Analyzer teal (rgb 0,175,170), Advisor violet (rgb 153,123,183),
+  Scanner rose (rgb 209,78,96), Evaluator blue (rgb 51,153,204), Reporter orange
+  (rgb 242,144,86). They color jobs in charts and legends. They come from the ORT brand
+  and are the same in both modes.
+
+### Tertiary
+
+- **Status family**: OK green (#067647 on #dcfae6), Warning amber (#b54708 on #fef0c7),
+  Error red (#c4321f on #fee4e2). Text on tint pairs for status marks and badges; solid
+  fills for job status dots. Solid warning fills use a lighter amber (`warn-fill`,
+  #ca8504 in light mode) with ink text, because the warning amber and the error red have
+  the same lightness and are hard to tell apart as small fills. Destructive actions use
+  Error red. Rule violation and issue severities use the status family: error red,
+  warning amber and muted grey for hints.
+- **Severity ramp**: Critical oxblood (#8f1d2c), High vermilion (#d4421e), Medium ochre
+  (#d99a06), Low grey (#8a8d94). Vulnerability ratings and health metric criticalities
+  only. Medium and low are light in both modes, so text on them is ink in both.
+
+### Neutral
+
+- **Background** (`background`, #ffffff; dark #17181d): The page, cards, inputs.
+- **Muted Surface** (`muted`, `secondary`, #f3f3f1; dark #202127): Table footers, selected
+  rows, secondary buttons, code blocks.
+- **Muted Text** (`muted-foreground`, #62646b; dark #9c9ea5): Secondary text, captions,
+  table heads.
+- **Hover Tint** (`accent`, `neutral-soft`, #ededea): Hover on buttons and ghost controls;
+  the created status tint.
+- **Hairline** (`border`, #e4e4e0; dark #2d2f36): Every border and divider by default.
+- **Field Stroke** (`input`, #cfcfc9): Input and outline button borders.
+- **Ecosystems** (`eco-*`): one hue per language family: Java, Kotlin and Scala
+  (`eco-jvm`, #4655d4), JavaScript (`eco-js`, #b8378f), Python (`eco-python`, #6b8514),
+  Go (`eco-go`, #0b88a0), Rust (`eco-rust`, #9a5a2b), .NET (`eco-dotnet`, #6c3db6), Ruby
+  (`eco-ruby`, #b23a4e), Swift and Objective-C (`eco-apple`, #5d7290), PHP (`eco-php`,
+  #777bb3), C and C++ (`eco-cpp`, #7d6e62), and Dart, Haskell and Gleam (`eco-other`,
+  #5f8a84); lighter in dark mode. The first ecosystem of a family takes the full color,
+  the others 80, 65 and 50 percent of it. Ecosystems without a family are field stroke.
+
+### Named Rules
+
+**The One Crimson Rule.** Crimson marks the brand, the current position and the live
+state. It never fills a button, never colors a link, never decorates a heading.
+
+**The Owned Color Rule.** Every hue has one owner: job colors mark jobs, the status family
+marks status, the severity ramp marks severity. Ecosystems have their own palette, which
+may come near those hues, so an ecosystem color is only ever shown next to the
+ecosystem's name and never means a state. A test fails when a fixed Tailwind palette
+color appears in the UI source.
+
+**The Ink Link Rule.** Entity links are ink at medium weight with no underline; a 1px
+underline at 45% ink arrives on hover, 3px below the baseline. Use the `link` utility.
+A link inside running text keeps that underline at rest, since ink alone does not set
+it apart from the words around it; use the `inline-link` utility.
+
+## Typography
+
+**Body Font:** Hanken Grotesk Variable (with ui-sans-serif, system-ui)
+**Mono Font:** JetBrains Mono Variable (with ui-monospace, SFMono-Regular, Menlo)
+
+Both fonts are bundled with the UI. The body is a plain, slightly technical grotesk set
+small and dense, with tabular figures switched on so that every count, duration and score
+aligns. Mono is reserved for things a user would copy: rule names, package identifiers,
+revisions, CVE IDs.
+
+The type scale is compressed for density: `sm` is 13px and is the body size; `base` is
+14px (inputs); `2xl` is 28px.
+
+### Hierarchy
+
+- **Title** (600, 0.9375rem/1.25rem): Card titles.
+- **Body** (400, 0.8125rem/1.25rem, tabular): Default text and table cells.
+- **Label** (500, 0.6875rem/1rem, 0.06em, uppercase, muted): Captions that name data or a
+  control, such as table column heads. Use the `label-caps` utility.
+- **Mark** (600, 0.6875rem/1rem, 0.06em, uppercase): Status marks.
+- **Identifier** (JetBrains Mono, `font-mono`): Rule names, package IDs, CVE IDs,
+  revisions. Code, keyboard and sample text are set at 0.92em.
+
+### Named Rules
+
+**The Tabular Figures Rule.** Figures are tabular everywhere, set on the body.
+
+**The Label Earns Its Caps Rule.** Uppercase small labels name a column, a figure, a field
+or a group. They are not decorative eyebrows above page headings.
+
+## Elevation & Depth
+
+Working surfaces are flat. Depth comes from 1px hairlines and the muted surface; the `xs`,
+`sm` and default shadow tokens draw nothing. Shadows exist only for layers that float
+above the page: dropdown menus and popovers use a soft ambient shadow, dialogs, sheets and
+toasts a slightly deeper one. Selection is drawn with an inset 2px crimson bar, not
+elevation.
+
+### Shadow Vocabulary
+
+- **Float** (`shadow-md`, `0 8px 24px -12px rgb(0 0 0 / 0.18)`): Popovers, dropdown
+  menus, select lists.
+- **Float High** (`shadow-lg`, `0 16px 40px -16px rgb(0 0 0 / 0.22)`): Dialogs, side
+  sheets, toasts.
+- **Selected Row** (`inset 2px 0 0 var(--brand)`): The selected row of a table; a position
+  mark, not elevation.
+
+### Named Rules
+
+**The Flat Page Rule.** Nothing on the page casts a shadow at rest or on hover. If it does
+not float over the page, it is flat.
+
+## Shapes
+
+Corners are near square: 2px (`rounded-sm` to `rounded-lg`) on buttons, inputs, cards,
+dialogs and avatars; 1px (`rounded-xs`) on status marks, badges and checkboxes. The `xl`
+(3px) and `2xl` (4px) radius tokens are the ceiling; nothing on a working surface is pill
+shaped. Fully round shapes are left to radio buttons, switches and the job status dots.
+
+Borders are 1px hairlines.
+
+## Components
+
+### Buttons
+
+Quiet and ink led; the primary action is the darkest thing on the page.
+
+- **Shape:** 2px corners; 32px high, 14px side padding (12px with an icon); 13px medium
+  text; 16px icons. Small buttons are 28px, icon buttons 32px square.
+- **Primary:** ink fill, white text; hover drops to 85% ink.
+- **Outline:** background fill with a field stroke border; hover fills with the hover
+  tint.
+- **Ghost:** no fill until the hover tint.
+- **Destructive:** error red fill.
+- **Link:** ink text with a field stroke underline that darkens to ink on hover.
+- **States:** 150ms color transitions, a 0.98 press scale, a 2px crimson focus outline
+  offset 2px, 50% opacity when disabled.
+
+### Status Marks and Badges
+
+- **Status mark:** 20px high, 1px corners, 6px padding, 11px semibold uppercase with
+  0.06em tracking, the status written out ("Finished with issues"). Finished is green on
+  green tint, finished with issues amber on amber tint, failed red on red tint, created
+  and scheduled on the neutral tint, running crimson. Use `StatusMark`.
+- **Badge:** 20px, 1px corners, 11px semibold, 0.02em tracking; the destructive badge is
+  red on red tint.
+
+### Cards
+
+- **Corners:** 2px. **Background:** background. **Shadow:** none. **Border:** 1px hairline.
+- **Padding:** 20px vertical and horizontal, 16px gaps; titles 15px semibold.
+
+### Inputs and Fields
+
+- **Style:** 32px high, background fill, 1px field stroke border, 2px corners, 10px side
+  padding, crimson caret. Hover darkens the border toward muted text.
+- **Focus:** the border turns crimson with a 3px crimson ring at 15%.
+- **Error and disabled:** error red border and a red ring at 15%; disabled at 50%
+  opacity.
+
+### Tabs
+
+An underline tab list (36px, 20px gaps, hairline below); tabs are muted text, the active
+tab is ink with a 2px crimson underline.
+
+### Tables
+
+- **Head:** 32px, column names as labels (`label-caps`), 12px side padding, hairline
+  below. Sort buttons are 24px with 14px chevrons.
+- **Rows:** 13px text, hairline dividers, hover at 70% of the muted surface; a selected
+  row takes the muted surface and the inset crimson bar.
+- **Pagination:** 28px controls and muted 13px captions.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** keep crimson to the brand, the current position (active tab, selected row) and
+  live state.
+- **Do** color jobs only with their ORT job colors, and use the status family and the
+  severity ramp only for status and severity.
+- **Do** separate with 1px hairlines.
+- **Do** keep corners at 2px (1px for marks).
+- **Do** set identifiers in JetBrains Mono.
+- **Do** take every color from a token; never a fixed Tailwind palette color.
+
+### Don't:
+
+- **Don't** color links blue or underline entity links at rest.
+- **Don't** add shadows to anything that sits on the page; shadows belong to menus,
+  popovers, dialogs and toasts.
+- **Don't** spend a job, status or severity color on decoration or on ecosystems, and
+  don't show an ecosystem color without the ecosystem's name.
+- **Don't** use pill shapes or corners above 4px.
+- **Don't** put uppercase eyebrow labels above page headings.
