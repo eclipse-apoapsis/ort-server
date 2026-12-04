@@ -1,0 +1,234 @@
+/*
+ * Copyright (C) 2026 The ORT Server Authors (See <https://github.com/eclipse-apoapsis/ort-server/blob/main/NOTICE>)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ * License-Filename: LICENSE
+ */
+
+package org.eclipse.apoapsis.ortserver.services.ortrun
+
+import io.kotest.core.spec.style.WordSpec
+import io.kotest.matchers.collections.beEmpty
+import io.kotest.matchers.collections.containExactly
+import io.kotest.matchers.collections.shouldBeSingleton
+import io.kotest.matchers.maps.containExactly as containExactlyEntries
+import io.kotest.matchers.nulls.beNull
+import io.kotest.matchers.should
+import io.kotest.matchers.shouldBe
+
+import kotlin.time.Instant
+
+import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.model.SourceCodeOrigin as ApiSourceCodeOrigin
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionRegistry
+import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.transaction
+import org.eclipse.apoapsis.ortserver.model.SourceCodeOrigin
+import org.eclipse.apoapsis.ortserver.model.runs.Identifier
+import org.eclipse.apoapsis.ortserver.model.runs.Package
+import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
+import org.eclipse.apoapsis.ortserver.utils.test.Integration
+
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
+
+class RunPackagesProjectionBuilderTest : WordSpec({
+    tags(Integration)
+
+    val dbExtension = extension(DatabaseTestExtension())
+    val builder = RunPackagesProjectionBuilder()
+
+    val lib1 = Identifier("Maven", "com.example", "lib1", "1.0")
+    val lib2 = Identifier("Maven", "com.example", "lib2", "1.0")
+    val lib3 = Identifier("Maven", "com.example", "lib3", "1.0")
+
+    /** Create an ORT run with an analyzer run with the given properties and return its ID. */
+    suspend fun createRun(
+        packages: Set<Package>,
+        curatedPackages: Set<Package> = emptySet(),
+        excludedPackageIds: Set<Identifier> = emptySet()
+    ): Long {
+        val fixtures = dbExtension.fixtures
+        val ortRun = fixtures.createOrtRun()
+        val analyzerJob = fixtures.createAnalyzerJob(ortRun.id)
+
+        fixtures.createAnalyzerRun(
+            analyzerJobId = analyzerJob.id,
+            packages = packages,
+            curatedPackages = curatedPackages,
+            excludedPackageIds = excludedPackageIds
+        )
+
+        return ortRun.id
+    }
+
+    suspend fun buildProjection(ortRunId: Long, projectionBuilder: RunPackagesProjectionBuilder = builder) {
+        ProjectionRegistry(dbExtension.db).requestBuild(
+            ProjectionKey(ortRunId, RunPackagesProjectionBuilder.TYPE),
+            RunPackagesProjectionBuilder.SCHEMA_VERSION
+        )
+
+        dbExtension.db.transaction { projectionBuilder.build(ortRunId) }
+    }
+
+    /** Return the projected packages of the run with the given [ortRunId], sorted by the name of the package. */
+    suspend fun projectedRows(ortRunId: Long): List<ResultRow> =
+        dbExtension.db.transaction {
+            ProjectedRunPackagesTable.selectAll()
+                .where { ProjectedRunPackagesTable.ortRunId eq ortRunId }
+                .orderBy(ProjectedRunPackagesTable.identifierName)
+                .toList()
+        }
+
+    /** Return the names of the projected packages of the run with the given [ortRunId]. */
+    suspend fun projectedNames(ortRunId: Long): List<String> =
+        projectedRows(ortRunId).map { it[ProjectedRunPackagesTable.identifierName] }
+
+    "build" should {
+        "take the curated values from the resolved packages" {
+            val analyzed = dbExtension.fixtures.generatePackage(lib1, declaredLicenses = setOf("MIT"))
+            val curated = dbExtension.fixtures.generatePackage(
+                lib1,
+                authors = setOf("Curated Author"),
+                declaredLicenses = setOf("MIT", "LicenseRef-unknown"),
+                processedDeclaredLicense = ProcessedDeclaredLicense(
+                    spdxExpression = "Apache-2.0",
+                    mappedLicenses = mapOf("MIT" to "Apache-2.0"),
+                    unmappedLicenses = setOf("LicenseRef-unknown", "LicenseRef-other")
+                ),
+                homepageUrl = "https://curated.example.org"
+            ).copy(
+                purl = "pkg:maven/com.example/curated@1.0",
+                cpe = "cpe:2.3:a:example:curated:1.0",
+                concludedLicense = "BSD-3-Clause",
+                publishedAt = Instant.parse("2024-03-01T00:00:00Z"),
+                isModified = true,
+                sourceCodeOrigins = listOf(SourceCodeOrigin.VCS),
+                labels = mapOf("label" to "value")
+            )
+
+            val ortRunId = createRun(packages = setOf(analyzed), curatedPackages = setOf(curated))
+
+            buildProjection(ortRunId)
+
+            projectedRows(ortRunId).shouldBeSingleton { row ->
+                row[ProjectedRunPackagesTable.identifierType] shouldBe "Maven"
+                row[ProjectedRunPackagesTable.identifierNamespace] shouldBe "com.example"
+                row[ProjectedRunPackagesTable.identifierName] shouldBe "lib1"
+                row[ProjectedRunPackagesTable.identifierVersion] shouldBe "1.0"
+                row[ProjectedRunPackagesTable.purl] shouldBe "pkg:maven/com.example/curated@1.0"
+                row[ProjectedRunPackagesTable.cpe] shouldBe "cpe:2.3:a:example:curated:1.0"
+                row[ProjectedRunPackagesTable.concludedLicense] shouldBe "BSD-3-Clause"
+                row[ProjectedRunPackagesTable.processedDeclaredLicense] shouldBe "Apache-2.0"
+                row[ProjectedRunPackagesTable.unmappedDeclaredLicenses] should
+                    containExactly("LicenseRef-other", "LicenseRef-unknown")
+                row[ProjectedRunPackagesTable.mappedDeclaredLicenses] should
+                    containExactlyEntries("MIT" to "Apache-2.0")
+                row[ProjectedRunPackagesTable.declaredLicenses] shouldBe setOf("MIT", "LicenseRef-unknown")
+                row[ProjectedRunPackagesTable.authors] shouldBe setOf("Curated Author")
+                row[ProjectedRunPackagesTable.homepageUrl] shouldBe "https://curated.example.org"
+                row[ProjectedRunPackagesTable.binaryArtifact] shouldBe curated.binaryArtifact.mapToApi()
+                row[ProjectedRunPackagesTable.vcsProcessed] shouldBe curated.vcsProcessed.mapToApi()
+                row[ProjectedRunPackagesTable.isModified] shouldBe true
+                row[ProjectedRunPackagesTable.sourceCodeOrigins] should containExactly(ApiSourceCodeOrigin.VCS)
+                row[ProjectedRunPackagesTable.labels] should containExactlyEntries("label" to "value")
+                row[ProjectedRunPackagesTable.publishedAt] shouldBe Instant.parse("2024-03-01T00:00:00Z")
+            }
+        }
+
+        "take packages without a resolved package as analyzed" {
+            val pkg1 = dbExtension.fixtures.generatePackage(lib1)
+            val pkg2 = dbExtension.fixtures.generatePackage(lib2)
+            val curatedPkg1 = pkg1.copy(purl = "pkg:maven/com.example/curated1@1.0")
+
+            val ortRunId = createRun(packages = setOf(pkg1, pkg2), curatedPackages = setOf(curatedPkg1))
+
+            buildProjection(ortRunId)
+
+            projectedRows(ortRunId).map { it[ProjectedRunPackagesTable.purl] } should
+                containExactly("pkg:maven/com.example/curated1@1.0", pkg2.purl)
+        }
+
+        "store whether packages are excluded" {
+            val ortRunId = createRun(
+                packages = setOf(lib1, lib2).mapTo(mutableSetOf()) { dbExtension.fixtures.generatePackage(it) },
+                excludedPackageIds = setOf(lib2)
+            )
+
+            buildProjection(ortRunId)
+
+            projectedRows(ortRunId).map { it[ProjectedRunPackagesTable.excluded] } should containExactly(false, true)
+        }
+
+        "store packages without optional values" {
+            val ortRunId = createRun(packages = setOf(dbExtension.fixtures.generatePackage(lib1)))
+
+            buildProjection(ortRunId)
+
+            projectedRows(ortRunId).shouldBeSingleton { row ->
+                row[ProjectedRunPackagesTable.processedDeclaredLicense] should beNull()
+                row[ProjectedRunPackagesTable.publishedAt] should beNull()
+                row[ProjectedRunPackagesTable.sourceCodeOrigins] should beNull()
+            }
+        }
+
+        "replace the existing data of the run" {
+            val ortRunId = createRun(
+                packages = setOf(dbExtension.fixtures.generatePackage(lib1), dbExtension.fixtures.generatePackage(lib2))
+            )
+            val otherOrtRunId = createRun(packages = setOf(dbExtension.fixtures.generatePackage(lib3)))
+
+            buildProjection(ortRunId)
+            buildProjection(otherOrtRunId)
+            buildProjection(ortRunId)
+
+            projectedNames(ortRunId) should containExactly("lib1", "lib2")
+            projectedNames(otherOrtRunId) should containExactly("lib3")
+        }
+
+        "build the projection in chunks of packages" {
+            val packages = listOf(lib1, lib2, lib3).mapTo(mutableSetOf()) { dbExtension.fixtures.generatePackage(it) }
+            val ortRunId = createRun(
+                packages = packages,
+                curatedPackages = packages.mapTo(mutableSetOf()) { it.copy(description = "curated") }
+            )
+
+            buildProjection(ortRunId, RunPackagesProjectionBuilder(chunkSize = 2))
+
+            val rows = projectedRows(ortRunId)
+            rows.map { it[ProjectedRunPackagesTable.identifierName] } should containExactly("lib1", "lib2", "lib3")
+            rows.map { it[ProjectedRunPackagesTable.description] }.toSet() should containExactly("curated")
+        }
+
+        "store nothing for runs without an analyzer run" {
+            val ortRunId = dbExtension.fixtures.createOrtRun().id
+
+            buildProjection(ortRunId)
+
+            projectedRows(ortRunId) should beEmpty()
+        }
+
+        "store data that is deleted together with the registry entry" {
+            val ortRunId = createRun(packages = setOf(dbExtension.fixtures.generatePackage(lib1)))
+            buildProjection(ortRunId)
+
+            dbExtension.fixtures.ortRunRepository.delete(ortRunId)
+
+            projectedRows(ortRunId) should beEmpty()
+        }
+    }
+})
