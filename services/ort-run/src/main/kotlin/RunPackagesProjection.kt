@@ -293,7 +293,7 @@ private data class AnalyzedPackage(
  *
  * TODO: Remove the fallback for ORT runs without resolved packages.
  */
-internal fun Package.applyCurations(
+private fun Package.applyCurations(
     curationsByIdentifier: Map<Identifier, List<Pair<String, PackageCuration>>>
 ): Package {
     // Like ORT, apply the curations with the lowest priority first, so that those with the highest priority win.
