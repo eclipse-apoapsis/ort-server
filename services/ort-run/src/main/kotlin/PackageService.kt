@@ -46,7 +46,6 @@ import org.eclipse.apoapsis.ortserver.dao.utils.applyFilter
 import org.eclipse.apoapsis.ortserver.dao.utils.applyILike
 import org.eclipse.apoapsis.ortserver.model.EcosystemStats
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
-import org.eclipse.apoapsis.ortserver.model.runs.Package as ModelPackage
 import org.eclipse.apoapsis.ortserver.model.runs.PackageFilters
 import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCuration
@@ -71,8 +70,6 @@ import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
-
-import org.ossreviewtoolkit.model.CuratedPackage as OrtCuratedPackage
 
 /** A service to interact with packages. */
 class PackageService(private val db: Database, private val ortRunService: OrtRunService) {
@@ -399,18 +396,6 @@ private fun createEffectivePublishedAtExpression(ortRunId: Long): CustomFunction
         wrapAsExpression<Instant>(curatedPublishedAtSubquery),
         PackagesTable.publishedAt
     )
-}
-
-/** Apply the curations of the ORT run in [curationsByIdentifier] to this package and return the curated package. */
-private fun ModelPackage.applyCurations(
-    curationsByIdentifier: Map<Identifier, List<Pair<String, PackageCuration>>>
-): ModelPackage {
-    // Like ORT, apply the curations with the lowest priority first, so that those with the highest priority win.
-    val curations = curationsByIdentifier[identifier].orEmpty().asReversed()
-
-    return curations.fold(OrtCuratedPackage(mapToOrt())) { curatedPackage, (_, curation) ->
-        curation.mapToOrt().apply(curatedPackage)
-    }.metadata.mapToModel()
 }
 
 private fun PackagesTable.joinAnalyzerTables() =

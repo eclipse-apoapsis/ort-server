@@ -191,12 +191,59 @@ class RunPackagesProjectionBuilderTest : WordSpec({
             }
         }
 
+        "apply the curations for runs without resolved packages" {
+            val pkg = dbExtension.fixtures.generatePackage(
+                lib1,
+                declaredLicenses = setOf("MIT", "invalid-license"),
+                processedDeclaredLicense = ProcessedDeclaredLicense(
+                    spdxExpression = "MIT",
+                    mappedLicenses = emptyMap(),
+                    unmappedLicenses = setOf("invalid-license")
+                )
+            ).copy(publishedAt = Instant.parse("2024-01-01T00:00:00Z"))
+
+            val ortRunId = createRun(packages = setOf(pkg))
+
+            val highPriorityCuration = PackageCuration(
+                lib1,
+                PackageCurationData(
+                    purl = "pkg:maven/com.example/high@1.0",
+                    declaredLicenseMapping = mapOf("invalid-license" to "Apache-2.0")
+                )
+            )
+            val lowPriorityCuration = PackageCuration(
+                lib1,
+                PackageCurationData(
+                    purl = "pkg:maven/com.example/low@1.0",
+                    publishedAt = Instant.parse("2024-04-01T00:00:00Z")
+                )
+            )
+
+            storeCurations(ortRunId, "high" to listOf(highPriorityCuration), "low" to listOf(lowPriorityCuration))
+
+            buildProjection(ortRunId)
+
+            projectedRows(ortRunId).shouldBeSingleton { row ->
+                row[ProjectedRunPackagesTable.purl] shouldBe "pkg:maven/com.example/high@1.0"
+                row[ProjectedRunPackagesTable.processedDeclaredLicense] shouldBe "MIT AND Apache-2.0"
+                row[ProjectedRunPackagesTable.unmappedDeclaredLicenses] should beEmpty()
+                row[ProjectedRunPackagesTable.publishedAt] shouldBe Instant.parse("2024-04-01T00:00:00Z")
+                row[ProjectedRunPackagesTable.curations] should containExactly(
+                    ApiPackageCuration("high", highPriorityCuration.data.mapToApi()),
+                    ApiPackageCuration("low", lowPriorityCuration.data.mapToApi())
+                )
+            }
+        }
+
         "take packages without a resolved package as analyzed" {
             val pkg1 = dbExtension.fixtures.generatePackage(lib1)
             val pkg2 = dbExtension.fixtures.generatePackage(lib2)
             val curatedPkg1 = pkg1.copy(purl = "pkg:maven/com.example/curated1@1.0")
 
             val ortRunId = createRun(packages = setOf(pkg1, pkg2), curatedPackages = setOf(curatedPkg1))
+
+            // As the run has resolved packages, the curations of the resolved configuration are not applied.
+            storeCurations(ortRunId, "provider" to listOf(PackageCuration(lib2, PackageCurationData(purl = "pkg:x"))))
 
             buildProjection(ortRunId)
 
