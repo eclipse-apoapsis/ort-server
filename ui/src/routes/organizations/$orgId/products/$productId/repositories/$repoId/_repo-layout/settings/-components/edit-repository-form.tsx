@@ -25,13 +25,7 @@ import { zRepositoryType } from '@/api/zod.gen';
 import { OptionalInput } from '@/components/form/optional-input.tsx';
 import { HelpButton } from '@/components/help/help-button';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import {
   Form,
   FormControl,
@@ -71,16 +65,13 @@ export const EditRepositoryForm = ({
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <div className='flex items-center gap-1'>
-          <CardTitle>Edit Repository</CardTitle>
-          <HelpButton topic='repositories' />
-        </div>
-      </CardHeader>
+    <Card className='max-w-2xl'>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
-          <CardContent className='space-y-4'>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className='flex flex-col gap-6'
+        >
+          <CardContent className='flex flex-col gap-5'>
             <div className='grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]'>
               <FormField
                 control={form.control}
