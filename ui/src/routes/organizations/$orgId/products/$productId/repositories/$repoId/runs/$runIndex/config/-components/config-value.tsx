@@ -50,7 +50,7 @@ export const SecretReference = ({ name }: { name: string }) => (
 const BooleanValue = ({ value }: { value: boolean }) => (
   <span className='inline-flex items-center gap-1.5'>
     {value ? (
-      <CheckIcon aria-hidden className='size-4 text-green-600' />
+      <CheckIcon aria-hidden className='text-foreground size-4' />
     ) : (
       <MinusIcon aria-hidden className='text-muted-foreground size-4' />
     )}

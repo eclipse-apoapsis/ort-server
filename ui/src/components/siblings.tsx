@@ -342,7 +342,7 @@ export const Siblings = ({ entity, pathName }: SiblingsProps) => {
           asChild
         >
           <Link to={currentRepoUrl} target='_blank' rel='noopener noreferrer'>
-            <ExternalLink className='mx-0.5 h-3 w-3 text-blue-400' />
+            <ExternalLink className='mx-0.5 h-3 w-3' />
           </Link>
         </Button>
       )}

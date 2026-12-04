@@ -123,7 +123,7 @@ const RuleViolationCard = ({
           />
         </div>
         <Badge
-          className='bg-blue-300 whitespace-nowrap text-black'
+          className='bg-neutral-soft text-foreground whitespace-nowrap'
           variant='small'
         >
           {ruleViolation.rule}

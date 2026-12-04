@@ -296,7 +296,6 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
         <div className='flex items-center gap-2'>
           <span className='text-sm'>Global Template</span>
           <Switch
-            className='data-[state=checked]:bg-green-500'
             checked={template.isGlobal}
             onCheckedChange={() => toggleIsGlobal()}
           />
@@ -330,17 +329,16 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
             onFocus: () => setIsSelectorUsed(true),
           }}
           emptyIndicator={
-            <p className='text-center text-lg leading-10 text-gray-600 dark:text-gray-400'>
+            <p className='text-muted-foreground text-center text-lg leading-10'>
               No results found.
             </p>
           }
           loadingIndicator={
-            <p className='text-center text-lg leading-10 text-gray-600 dark:text-gray-400'>
+            <p className='text-muted-foreground text-center text-lg leading-10'>
               Loading...
             </p>
           }
           placeholder='Assign organizations...'
-          badgeClassName='bg-amber-200 text-black'
           onChange={(newSelected) => {
             const oldIds = template.organizationIds ?? [];
             const newIds = newSelected.map((o) => Number(o.value));
@@ -388,19 +386,19 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
               {templateOption ? (
                 <>
                   <span className='text-sm'>{templateOption.value}</span>
-                  <Badge className='bg-blue-200 text-black'>
-                    {pluginOption.type}
-                  </Badge>
+                  <Badge variant='outline'>{pluginOption.type}</Badge>
                   {templateOption.isFinal && (
-                    <Badge className='bg-green-200 text-black'>Final</Badge>
+                    <Badge className='bg-ok-soft text-ok border-transparent'>
+                      Final
+                    </Badge>
                   )}
                 </>
               ) : (
                 <>
-                  <Badge className='bg-gray-200 text-black'>Not set</Badge>
-                  <Badge className='bg-blue-200 text-black'>
-                    {pluginOption.type}
+                  <Badge className='bg-neutral-soft text-muted-foreground border-transparent'>
+                    Not set
                   </Badge>
+                  <Badge variant='outline'>{pluginOption.type}</Badge>
                 </>
               )}
             </div>

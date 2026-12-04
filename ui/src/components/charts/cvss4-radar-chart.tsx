@@ -88,11 +88,7 @@ export const Cvss4RadarChart = ({ cvssScore }: Cvss4RadarChartProps) => {
       <CardHeader className='items-center'>
         <CardTitle>
           {nomenclature} {version} Severity Radar (
-          <a
-            className='font-normal break-all text-blue-400 hover:underline'
-            href={url}
-            target='_blank'
-          >
+          <a className='link font-normal break-all' href={url} target='_blank'>
             details
           </a>
           )

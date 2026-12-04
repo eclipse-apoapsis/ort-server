@@ -116,7 +116,7 @@ export function FilterMultiSelect<TValue>({
           <Filter
             className={cn(
               'size-4',
-              selected.length > 0 ? 'text-blue-500' : undefined
+              selected.length > 0 ? 'text-brand' : undefined
             )}
           />
         </Button>

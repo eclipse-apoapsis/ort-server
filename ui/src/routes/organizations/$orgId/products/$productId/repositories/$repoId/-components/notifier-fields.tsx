@@ -67,7 +67,7 @@ export const NotifierFields = ({
           <FormItem>
             <FormControl>
               <Switch
-                className='my-4 mr-4 data-[state=checked]:bg-green-500'
+                className='my-4 mr-4'
                 checked={field.value}
                 onCheckedChange={field.onChange}
               />
@@ -112,7 +112,7 @@ export const NotifierFields = ({
                     remove(index);
                   }}
                 >
-                  <TrashIcon className='h-4 w-4 text-red-500' />
+                  <TrashIcon className='text-err h-4 w-4' />
                 </Button>
               </div>
             ))}

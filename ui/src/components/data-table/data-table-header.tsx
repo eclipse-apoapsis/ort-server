@@ -79,9 +79,9 @@ export function DataTableHeader<TData extends RowData>({
                         })}
                       >
                         {column.getIsSorted() === 'asc' ? (
-                          <ChevronUp className='h-4 w-4 text-blue-500' />
+                          <ChevronUp className='text-foreground h-4 w-4' />
                         ) : column.getIsSorted() === 'desc' ? (
-                          <ChevronDown className='h-4 w-4 text-blue-500' />
+                          <ChevronDown className='text-foreground h-4 w-4' />
                         ) : (
                           <ChevronsUpDown className='h-4 w-4' />
                         )}

@@ -517,7 +517,7 @@ export const CreateRunForm = ({
               <h3>{jobConfigFields.parameters.label}</h3>
               <HelpButton topic='runs#parameters' />
             </div>
-            <div className='text-sm text-gray-500'>
+            <div className='text-muted-foreground text-sm'>
               {jobConfigFields.parameters.description}
             </div>
             {parametersFields.map((field, index) => (
@@ -567,7 +567,7 @@ export const CreateRunForm = ({
                     parametersRemove(index);
                   }}
                 >
-                  <TrashIcon className='h-4 w-4 text-red-500' />
+                  <TrashIcon className='text-err h-4 w-4' />
                 </Button>
               </div>
             ))}
@@ -588,7 +588,7 @@ export const CreateRunForm = ({
               <h3>{runConfigFields.labels.label}</h3>
               <HelpButton topic='runs#labels' />
             </div>
-            <div className='text-sm text-gray-500'>
+            <div className='text-muted-foreground text-sm'>
               {runConfigFields.labels.description}
             </div>
             {labelsFields.map((field, index) => (
@@ -638,7 +638,7 @@ export const CreateRunForm = ({
                     labelsRemove(index);
                   }}
                 >
-                  <TrashIcon className='h-4 w-4 text-red-500' />
+                  <TrashIcon className='text-err h-4 w-4' />
                 </Button>
               </div>
             ))}
@@ -669,7 +669,7 @@ export const CreateRunForm = ({
               <h3>Enable and configure jobs</h3>
               <HelpButton topic='runs#job-configs' />
             </div>
-            <div className='text-sm text-gray-500'>
+            <div className='text-muted-foreground text-sm'>
               Configure the jobs to be included in the run.
             </div>
             {pluginsUnavailable ? null : (

@@ -65,9 +65,7 @@ export function FilterRegex({
       <PopoverTrigger asChild>
         <Button variant='ghost' size='narrow'>
           {showTitle && <span className='text-sm'>{title}</span>}
-          <Filter
-            className={cn('size-4', value.length > 0 && 'text-blue-500')}
-          />
+          <Filter className={cn('size-4', value.length > 0 && 'text-brand')} />
         </Button>
       </PopoverTrigger>
       <PopoverContent>
@@ -94,7 +92,7 @@ export function FilterRegex({
               }}
             />
             {!evaluateRegex().isValid && (
-              <p className='pt-1 text-xs text-red-600'>
+              <p className='text-err pt-1 text-xs'>
                 {evaluateRegex().message?.issues[0]?.message}
               </p>
             )}
@@ -110,7 +108,7 @@ export function FilterRegex({
           >
             <XCircle
               className={cn(
-                'h-fit text-gray-400',
+                'text-muted-foreground h-fit',
                 value.length === 0 ? 'opacity-40' : 'opacity-100'
               )}
             />

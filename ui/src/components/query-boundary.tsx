@@ -54,7 +54,7 @@ export const QueryErrorFallback = ({ error, reset }: ErrorComponentProps) => {
           aria-label={retryLabel}
           onClick={reset}
         >
-          <TriangleAlert className='text-traffic-light-red size-4' />
+          <TriangleAlert className='text-err size-4' />
           Retry
         </Button>
       </TooltipTrigger>

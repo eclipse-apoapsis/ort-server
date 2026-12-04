@@ -27,7 +27,6 @@ import { z } from 'zod';
 
 import { getServerSettingByKeyOptions } from '@/api/@tanstack/react-query.gen';
 import homeIcon from '@/assets/home-icon.svg';
-import { ColorThemeToggle } from '@/components/color-theme-toggle';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { ModeToggle } from '@/components/mode-toggle';
 import { Siblings } from '@/components/siblings';
@@ -350,7 +349,6 @@ export const Header = () => {
           </form>
         </Form>
         <ModeToggle />
-        <ColorThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -359,7 +357,7 @@ export const Header = () => {
               className='ml-auto rounded-full'
             >
               <Avatar className='h-8 w-8'>
-                <AvatarFallback className='h-8 w-8 bg-red-400'>
+                <AvatarFallback className='bg-primary text-primary-foreground h-8 w-8'>
                   {extractInitials(user.fullName) ??
                     user.username?.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
@@ -370,7 +368,7 @@ export const Header = () => {
           <DropdownMenuContent align='end'>
             <DropdownMenuItem className='flex gap-2' disabled>
               <Avatar className='h-8 w-8'>
-                <AvatarFallback className='h-8 w-8 bg-red-400'>
+                <AvatarFallback className='bg-primary text-primary-foreground h-8 w-8'>
                   {extractInitials(user.fullName) ??
                     user.username?.slice(0, 2).toUpperCase()}
                 </AvatarFallback>

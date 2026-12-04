@@ -59,7 +59,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
-import { getStatusBackgroundColor } from '@/helpers/get-status-class';
+import { getStatusMarkColor } from '@/helpers/get-status-class';
 import {
   createAppColumnHelper,
   selectNoTableState,
@@ -112,7 +112,7 @@ const RunsComponent = () => {
         return (
           <div>
             <Link
-              className='block font-semibold wrap-anywhere text-blue-400 hover:underline'
+              className='link block font-semibold wrap-anywhere'
               to={
                 '/organizations/$orgId/products/$productId/repositories/$repoId'
               }
@@ -124,7 +124,7 @@ const RunsComponent = () => {
             >
               {repo?.url}
             </Link>
-            <div className='text-xs wrap-anywhere text-slate-500 italic'>
+            <div className='text-muted-foreground text-xs wrap-anywhere italic'>
               in{' '}
               <Link
                 className='hover:underline'
@@ -172,9 +172,7 @@ const RunsComponent = () => {
     columnHelper.accessor('status', {
       header: 'Status',
       cell: ({ row }) => (
-        <Badge
-          className={`border ${getStatusBackgroundColor(row.original.status)}`}
-        >
+        <Badge className={`border ${getStatusMarkColor(row.original.status)}`}>
           {row.original.status}
         </Badge>
       ),

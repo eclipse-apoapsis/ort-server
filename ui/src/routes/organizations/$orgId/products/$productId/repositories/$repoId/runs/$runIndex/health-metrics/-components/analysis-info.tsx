@@ -61,9 +61,7 @@ export const AnalysisInfo = ({
       )}
       {toolVersion && <span>with version {toolVersion}</span>}
       {isOld && (
-        <span className='text-amber-600 dark:text-amber-400'>
-          (more than a year before this run)
-        </span>
+        <span className='text-warn'>(more than a year before this run)</span>
       )}
     </div>
   );

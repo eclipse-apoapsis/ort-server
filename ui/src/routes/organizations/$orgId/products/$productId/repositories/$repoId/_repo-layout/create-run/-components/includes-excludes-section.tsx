@@ -85,7 +85,7 @@ export const IncludesExcludesSection = ({
       <h3>{includesExcludesField.label}</h3>
       <HelpButton topic='runs#includes-excludes' />
     </div>
-    <div className='text-sm text-gray-500'>
+    <div className='text-muted-foreground text-sm'>
       {includesExcludesField.description}
     </div>
     <Accordion
@@ -219,13 +219,15 @@ const IncludesExcludesItem = ({
           {leavesNothing && (
             <TriangleAlert
               aria-label={texts[kind].leavesNothingLabel}
-              className='text-traffic-light-yellow ml-2 inline size-4 align-text-bottom'
+              className='text-warn ml-2 inline size-4 align-text-bottom'
             />
           )}
         </span>
       </AccordionTrigger>
       <AccordionContent className='@container flex flex-col gap-3'>
-        <div className='text-sm text-gray-500'>{texts[kind].description}</div>
+        <div className='text-muted-foreground text-sm'>
+          {texts[kind].description}
+        </div>
         {fields.length > 0 && (
           <div
             aria-hidden
@@ -344,20 +346,22 @@ const IncludesExcludesItem = ({
                 className={columns.actions}
                 onClick={() => remove(index)}
               >
-                <TrashIcon className='h-4 w-4 text-red-500' />
+                <TrashIcon className='text-err h-4 w-4' />
               </Button>
             </div>
           );
         })}
         {included > 0 && (
-          <div className='text-sm text-gray-500'>{texts[kind].includeNote}</div>
+          <div className='text-muted-foreground text-sm'>
+            {texts[kind].includeNote}
+          </div>
         )}
         {leavesNothing && projectSuggestions && (
           <div
             role='alert'
-            className='border-traffic-light-yellow flex items-start gap-2 rounded-md border px-3 py-2 text-sm'
+            className='border-warn flex items-start gap-2 rounded-md border px-3 py-2 text-sm'
           >
-            <TriangleAlert className='text-traffic-light-yellow mt-0.5 size-4 shrink-0' />
+            <TriangleAlert className='text-warn mt-0.5 size-4 shrink-0' />
             <span>
               {entries.length === 1
                 ? 'This pattern would '
@@ -401,7 +405,7 @@ const MatchCount = ({ kind, entry, suggestions }: MatchCountProps) => {
   // An entry that excludes everything on its own is marked, so that it can be found in the list.
   return effect.leavesNothing ? (
     <p className='flex items-start gap-1 text-xs font-medium'>
-      <TriangleAlert className='text-traffic-light-yellow size-3.5 shrink-0' />
+      <TriangleAlert className='text-warn size-3.5 shrink-0' />
       {effect.text}
     </p>
   ) : (

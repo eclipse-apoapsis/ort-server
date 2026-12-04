@@ -62,7 +62,7 @@ import {
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
 import { diffResolvedJobConfigs } from '@/helpers/config-diff';
-import { getStatusBackgroundColor } from '@/helpers/get-status-class';
+import { getStatusMarkColor } from '@/helpers/get-status-class';
 import {
   createAppColumnHelper,
   selectNoTableState,
@@ -131,9 +131,7 @@ const SummaryCard = ({
     <div className='grid grid-cols-12 gap-2'>
       {/* Left column - status, job status, duration */}
       <div className='col-span-5 flex flex-col gap-2'>
-        <Badge
-          className={`border ${getStatusBackgroundColor(summary.status)} w-fit`}
-        >
+        <Badge className={`border ${getStatusMarkColor(summary.status)} w-fit`}>
           {summary.status}
         </Badge>
         <div className='col-span-2 flex flex-col items-start justify-center gap-2'>
@@ -202,9 +200,7 @@ const SummaryCard = ({
                     <Toggle
                       aria-label={comparisonTooltip}
                       className={
-                        isSelectedForComparison
-                          ? 'border-yellow-500 dark:border-yellow-400'
-                          : undefined
+                        isSelectedForComparison ? 'border-brand' : undefined
                       }
                       pressed={isSelectedForComparison}
                       variant='outline'
@@ -236,7 +232,8 @@ const SummaryCard = ({
                     {Object.entries(summary.labels!).map(([key, value]) => (
                       <Badge
                         key={key}
-                        className='max-w-full min-w-0 shrink bg-gray-200 break-words whitespace-normal text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                        variant='secondary'
+                        className='max-w-full min-w-0 shrink break-words whitespace-normal'
                       >
                         {key}: {value}
                       </Badge>
@@ -270,7 +267,7 @@ const RunIndexCell = ({
   return (
     <div className='flex items-center gap-1.5'>
       <Link
-        className='font-semibold text-blue-400 hover:underline'
+        className='link font-semibold'
         to={
           '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
         }
