@@ -18,9 +18,8 @@
  */
 
 import { QueryBoundary } from '@/components/query-boundary';
-import { Badge } from '@/components/ui/badge';
+import { StatusMark } from '@/components/status-mark';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getStatusMarkColor } from '@/helpers/get-status-class';
 import { useLatestRepositoryRun } from '@/hooks/use-latest-repository-run';
 
 export const LastRunStatus = ({ repoId }: { repoId: number }) => (
@@ -37,9 +36,5 @@ const LastRunStatusInner = ({ repoId }: { repoId: number }) => {
 
   if (!run) return <div className='min-h-5' />;
 
-  return (
-    <Badge className={`border ${getStatusMarkColor(run.status)}`}>
-      {run.status}
-    </Badge>
-  );
+  return <StatusMark status={run.status} />;
 };

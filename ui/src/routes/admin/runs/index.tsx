@@ -43,8 +43,8 @@ import { DeleteIconButton } from '@/components/delete-icon-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { OrtRunJobStatus } from '@/components/ort-run-job-status';
 import { RunDuration } from '@/components/run-duration';
+import { StatusMark } from '@/components/status-mark';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -59,7 +59,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
-import { getStatusMarkColor } from '@/helpers/get-status-class';
 import {
   createAppColumnHelper,
   selectNoTableState,
@@ -171,11 +170,7 @@ const RunsComponent = () => {
     }),
     columnHelper.accessor('status', {
       header: 'Status',
-      cell: ({ row }) => (
-        <Badge className={`border ${getStatusMarkColor(row.original.status)}`}>
-          {row.original.status}
-        </Badge>
-      ),
+      cell: ({ row }) => <StatusMark status={row.original.status} />,
       meta: {
         filter: {
           filterVariant: 'select',

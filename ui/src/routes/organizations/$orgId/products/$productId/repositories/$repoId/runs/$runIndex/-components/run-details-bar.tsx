@@ -27,8 +27,8 @@ import { RunFavoriteButton } from '@/components/favorite-button';
 import { OrtRunJobStatus } from '@/components/ort-run-job-status';
 import { RunDuration } from '@/components/run-duration';
 import { Sha1Component } from '@/components/sha1-component';
+import { StatusMark } from '@/components/status-mark';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -37,7 +37,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
-import { getStatusMarkColor } from '@/helpers/get-status-class';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { cn } from '@/lib/utils';
 import { runNeighboursOptions } from './run-neighbours';
@@ -143,9 +142,7 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
       </div>
       <div className='flex gap-4'>
         <div className='flex flex-col gap-2'>
-          <Badge className={`border ${getStatusMarkColor(ortRun.status)}`}>
-            {ortRun.status}
-          </Badge>
+          <StatusMark status={ortRun.status} />
           <OrtRunJobStatus
             jobs={ortRun.jobs}
             orgId={params.orgId}
