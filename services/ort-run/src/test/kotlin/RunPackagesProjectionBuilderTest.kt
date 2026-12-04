@@ -31,17 +31,23 @@ import io.kotest.matchers.shouldBe
 import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.model.PackageCuration as ApiPackageCuration
 import org.eclipse.apoapsis.ortserver.api.v1.model.SourceCodeOrigin as ApiSourceCodeOrigin
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionRegistry
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.SourceCodeOrigin
+import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.AppliedPackageCurationRef
+import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.PackageCurationProviderConfig
+import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedPackageCurations
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Package
 import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCuration
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCurationData
 import org.eclipse.apoapsis.ortserver.utils.test.Integration
 
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -81,6 +87,27 @@ class RunPackagesProjectionBuilderTest : WordSpec({
         )
 
         return ortRun.id
+    }
+
+    /**
+     * Store the given [curations] in the resolved configuration of the ORT run with the given [ortRunId], with the
+     * providers in the given order of priority, and associate each curation with the package it is for.
+     */
+    suspend fun storeCurations(ortRunId: Long, vararg curations: Pair<String, List<PackageCuration>>) {
+        val repository = dbExtension.fixtures.resolvedConfigurationRepository
+
+        repository.addPackageCurations(
+            ortRunId,
+            curations.map { (provider, providerCurations) ->
+                ResolvedPackageCurations(PackageCurationProviderConfig(provider), providerCurations)
+            }
+        )
+
+        val associations = curations.flatMap { (provider, providerCurations) ->
+            providerCurations.mapIndexed { rank, curation -> curation.id to AppliedPackageCurationRef(provider, rank) }
+        }.groupBy({ it.first }, { it.second })
+
+        repository.addPackageCurationAssociations(ortRunId, associations)
     }
 
     suspend fun buildProjection(ortRunId: Long, projectionBuilder: RunPackagesProjectionBuilder = builder) {
@@ -130,6 +157,11 @@ class RunPackagesProjectionBuilderTest : WordSpec({
 
             val ortRunId = createRun(packages = setOf(analyzed), curatedPackages = setOf(curated))
 
+            // The curation is not applied again, as the curated values are taken from the resolved package. It is
+            // only stored to show which curations were applied.
+            val curation = PackageCuration(lib1, PackageCurationData(comment = "comment", purl = "pkg:ignored"))
+            storeCurations(ortRunId, "provider" to listOf(curation))
+
             buildProjection(ortRunId)
 
             projectedRows(ortRunId).shouldBeSingleton { row ->
@@ -154,6 +186,8 @@ class RunPackagesProjectionBuilderTest : WordSpec({
                 row[ProjectedRunPackagesTable.sourceCodeOrigins] should containExactly(ApiSourceCodeOrigin.VCS)
                 row[ProjectedRunPackagesTable.labels] should containExactlyEntries("label" to "value")
                 row[ProjectedRunPackagesTable.publishedAt] shouldBe Instant.parse("2024-03-01T00:00:00Z")
+                row[ProjectedRunPackagesTable.curations] should
+                    containExactly(ApiPackageCuration("provider", curation.data.mapToApi()))
             }
         }
 
@@ -220,6 +254,7 @@ class RunPackagesProjectionBuilderTest : WordSpec({
                 row[ProjectedRunPackagesTable.processedDeclaredLicense] should beNull()
                 row[ProjectedRunPackagesTable.publishedAt] should beNull()
                 row[ProjectedRunPackagesTable.sourceCodeOrigins] should beNull()
+                row[ProjectedRunPackagesTable.curations] should beEmpty()
                 row[ProjectedRunPackagesTable.shortestDependencyPaths] should beEmpty()
                 row[ProjectedRunPackagesTable.isDirectDependency] shouldBe false
             }
