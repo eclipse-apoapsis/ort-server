@@ -20,6 +20,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { JobStatus, OrtRunStatus, Severity, VulnerabilityRating } from '@/api';
+import { StatusMark } from '@/components/status-mark';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -34,9 +35,7 @@ import {
   ECOSYSTEM_FAMILIES,
   getEcosystemBackgroundColor,
   getRuleViolationSeverityBackgroundColor,
-  getStatusMarkColor,
   getVulnerabilityRatingBackgroundColor,
-  Status,
 } from '@/helpers/get-status-class';
 
 const ColorsComponent = () => {
@@ -81,16 +80,8 @@ const ColorsComponent = () => {
           <CardTitle>Run and job statuses</CardTitle>
         </CardHeader>
         <CardContent className='flex gap-2'>
-          <Badge className={`border ${getStatusMarkColor(undefined)}`}>
-            undefined
-          </Badge>
           {statuses.map((status) => (
-            <Badge
-              key={status}
-              className={`border ${getStatusMarkColor(status as Status)}`}
-            >
-              {status}
-            </Badge>
+            <StatusMark key={status} status={status} />
           ))}
         </CardContent>
       </Card>
