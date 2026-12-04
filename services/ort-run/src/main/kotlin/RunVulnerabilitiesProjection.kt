@@ -40,7 +40,9 @@ import org.eclipse.apoapsis.ortserver.shared.apimodel.Identifier
 import org.eclipse.apoapsis.ortserver.shared.apimodel.VulnerabilityResolution
 
 import org.jetbrains.exposed.v1.core.Expression
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -117,20 +119,30 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
 
     /** Build the projection for the affected packages with the given [identifierIds] of the run with [ortRunId]. */
     private fun buildChunk(ortRunId: Long, identifierIds: List<Long>) {
-        val vulnerabilityRows = selectFromRun(
-            ortRunId,
-            VulnerabilitiesTable.id,
-            VulnerabilitiesTable.externalId,
-            VulnerabilitiesTable.summary,
-            VulnerabilitiesTable.description,
-            VulnerabilitiesTable.firstFixedVersions,
-            IdentifiersTable.id,
-            IdentifiersTable.type,
-            IdentifiersTable.namespace,
-            IdentifiersTable.name,
-            IdentifiersTable.version,
-            AdvisorResultsTable.advisorName
-        ).andWhere { IdentifiersTable.id inList identifierIds }
+        val runVulnerabilities = selectFromRun(ortRunId, VulnerabilitiesTable.id)
+            .andWhere { IdentifiersTable.id inList identifierIds }
+            .withDistinct()
+            .alias("run_vulnerabilities")
+        val legacyRatings =
+            buildLegacyRatingByVulnerability(runVulnerabilities, runVulnerabilities[VulnerabilitiesTable.id])
+
+        val vulnerabilityRows = joinRun()
+            .join(legacyRatings.alias, JoinType.LEFT) { VulnerabilitiesTable.id eq legacyRatings.vulnerabilityId }
+            .select(
+                VulnerabilitiesTable.id,
+                VulnerabilitiesTable.externalId,
+                VulnerabilitiesTable.summary,
+                VulnerabilitiesTable.description,
+                VulnerabilitiesTable.firstFixedVersions,
+                IdentifiersTable.id,
+                IdentifiersTable.type,
+                IdentifiersTable.namespace,
+                IdentifiersTable.name,
+                IdentifiersTable.version,
+                AdvisorResultsTable.advisorName,
+                legacyRatings.rating
+            )
+            .where { (OrtRunsTable.id eq ortRunId) and (IdentifiersTable.id inList identifierIds) }
             .withDistinct()
             .toList()
 
@@ -159,7 +171,8 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
             this[ProjectedRunVulnerabilitiesTable.externalId] = row[VulnerabilitiesTable.externalId]
             this[ProjectedRunVulnerabilitiesTable.summary] = row[VulnerabilitiesTable.summary]
             this[ProjectedRunVulnerabilitiesTable.description] = row[VulnerabilitiesTable.description]
-            this[ProjectedRunVulnerabilitiesTable.rating] = references.overallRating().ordinal
+            this[ProjectedRunVulnerabilitiesTable.rating] =
+                row[legacyRatings.rating] ?: VulnerabilityRating.NONE.ordinal
             this[ProjectedRunVulnerabilitiesTable.epssScore] = references.highestEpssScore()
             this[ProjectedRunVulnerabilitiesTable.purl] = purlsByIdentifierId[identifierId]
             this[ProjectedRunVulnerabilitiesTable.identifierType] = identifier.type
@@ -176,6 +189,10 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
 
     /** Select the given [columns] for all vulnerabilities found by the advisor in the ORT run with the [ortRunId]. */
     private fun selectFromRun(ortRunId: Long, vararg columns: Expression<*>): Query =
+        joinRun().select(columns.toList()).where { OrtRunsTable.id eq ortRunId }
+
+    /** Return a join of the vulnerabilities with the advisor results, ORT runs, and packages they were found in. */
+    private fun joinRun() =
         VulnerabilitiesTable
             .innerJoin(AdvisorResultsVulnerabilitiesTable)
             .innerJoin(AdvisorResultsTable)
@@ -184,8 +201,6 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
             .innerJoin(AdvisorJobsTable)
             .innerJoin(OrtRunsTable)
             .innerJoin(IdentifiersTable)
-            .select(columns.toList())
-            .where { OrtRunsTable.id eq ortRunId }
 
     private fun fetchReferences(vulnerabilityIds: Set<Long>): Map<Long, List<VulnerabilityReference>> =
         VulnerabilityReferencesTable.selectAll()
@@ -238,18 +253,6 @@ class RunVulnerabilitiesProjectionBuilder(private val chunkSize: Int = DEFAULT_C
                 }
             )
 }
-
-/** Return the overall rating of a vulnerability, which is the highest rating of its references. */
-private fun List<VulnerabilityReference>.overallRating(): VulnerabilityRating =
-    maxOfOrNull { reference ->
-        when (reference.severity?.uppercase()) {
-            "CRITICAL" -> VulnerabilityRating.CRITICAL
-            "HIGH" -> VulnerabilityRating.HIGH
-            "MEDIUM" -> VulnerabilityRating.MEDIUM
-            "LOW" -> VulnerabilityRating.LOW
-            else -> VulnerabilityRating.NONE
-        }
-    } ?: VulnerabilityRating.NONE
 
 /** Return the highest score of the EPSS references, or null if there are none. */
 private fun List<VulnerabilityReference>.highestEpssScore(): Float? =
