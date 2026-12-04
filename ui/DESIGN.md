@@ -348,6 +348,20 @@ tab is ink with a 2px crimson underline.
   row takes the muted surface and the inset crimson bar.
 - **Pagination:** 28px controls and muted 13px captions.
 
+### Summary Figures
+
+A row of figures divided by hairlines (`StatisticsRow` of `StatisticsCard`): an uppercase
+caption (`label-caps`), the number at 32px with a muted "unresolved of N" note, a 4px
+segmented bar of the breakdown (1px gaps, most severe first, hairline color when empty),
+and a 12px muted line that spells out the breakdown, joined by middots ("1 error · 2
+warnings", "Maven 1160 · NPM 202"); a description replaces that line when there is one. A
+value that is a state rather than a figure, such as "Skipped" or a dash, is set muted and
+smaller. No icons, no card.
+
+The figures stand in equal columns divided by vertical hairlines, the first flush with
+the content edge; below the `md` breakpoint they stack, divided by horizontal hairlines.
+When the figures are links, the hovered one takes the muted surface.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -363,6 +377,7 @@ tab is ink with a 2px crimson underline.
 
 ### Don't:
 
+- **Don't** put summary figures in stat card tiles or lay content out as card grids.
 - **Don't** color links blue or underline entity links at rest.
 - **Don't** add shadows to anything that sits on the page; shadows belong to menus,
   popovers, dialogs and toasts.

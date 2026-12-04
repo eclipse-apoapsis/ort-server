@@ -18,15 +18,11 @@
  */
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Bug } from 'lucide-react';
 
 import { JobStatus, Severity, type OrtRunStatistics } from '@/api';
 import { getRunStatisticsOptions } from '@/api/@tanstack/react-query.gen';
 import { StatisticsCard } from '@/components/statistics-card';
-import {
-  getIssueSeverityBackgroundColor,
-  getStatusFontColor,
-} from '@/helpers/get-status-class';
+import { getIssueSeverityBackgroundColor } from '@/helpers/get-status-class';
 import { isJobFinished, jobStatusTexts } from '@/helpers/job-helpers';
 
 type IssuesStatisticsCardProps = {
@@ -56,7 +52,6 @@ const IssuesStatisticsCardContent = ({
   return (
     <StatisticsCard
       title='Issues'
-      icon={() => <Bug className={`h-4 w-4 ${getStatusFontColor(status)}`} />}
       value={value}
       total={statistics?.issuesCountTotal ?? undefined}
       description={description}
@@ -71,7 +66,6 @@ const IssuesStatisticsCardContent = ({
             )
           : []
       }
-      className='hover:bg-muted/50 h-full'
     />
   );
 };
