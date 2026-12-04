@@ -38,6 +38,7 @@ import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.model.Package as ApiPackage
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
 import org.eclipse.apoapsis.ortserver.model.AnalyzerJobConfiguration
@@ -58,6 +59,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCurationData
 import org.eclipse.apoapsis.ortserver.model.util.ComparisonOperator
 import org.eclipse.apoapsis.ortserver.model.util.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.model.util.ListQueryParameters
+import org.eclipse.apoapsis.ortserver.model.util.ListQueryResult
 import org.eclipse.apoapsis.ortserver.model.util.OrderDirection
 import org.eclipse.apoapsis.ortserver.model.util.OrderField
 import org.eclipse.apoapsis.ortserver.shared.apimappings.mapToApi
@@ -133,7 +135,7 @@ class PackageServiceTest : WordSpec() {
 
                 val ortRunId = createAnalyzerRunWithPackages(setOf(pkg1, pkg2)).id
 
-                service.listForOrtRunId(ortRunId).data should containExactlyInAnyOrder(pkg1.mapToApi(), pkg2.mapToApi())
+                listForOrtRunId(ortRunId).data should containExactlyInAnyOrder(pkg1.mapToApi(), pkg2.mapToApi())
             }
 
             "return non-empty maps and sets for authors, declared licenses, and mapped and unmapped licenses" {
@@ -155,7 +157,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(ortRunId).data
+                val results = listForOrtRunId(ortRunId).data
 
                 results shouldHaveSize 1
 
@@ -186,7 +188,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("purl", OrderDirection.DESCENDING)), limit = 2)
                 )
@@ -215,7 +217,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("identifier", OrderDirection.DESCENDING)))
                 )
@@ -262,7 +264,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("processedDeclaredLicense", OrderDirection.ASCENDING)))
                 )
@@ -308,7 +310,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 )
 
-                suspend fun sortedNames(direction: OrderDirection) = service.listForOrtRunId(
+                suspend fun sortedNames(direction: OrderDirection) = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("publishedAt", direction)))
                 ).data.map { it.identifier.name }
@@ -333,7 +335,7 @@ class PackageServiceTest : WordSpec() {
                     "provider" to mapOf(early.identifier to "2024-03-01T00:00:00Z")
                 )
 
-                suspend fun sortedNames(ortRunId: Long) = service.listForOrtRunId(
+                suspend fun sortedNames(ortRunId: Long) = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("publishedAt", OrderDirection.ASCENDING)))
                 ).data.map { it.identifier.name }
@@ -351,7 +353,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(
                         listOf(
@@ -372,7 +374,7 @@ class PackageServiceTest : WordSpec() {
                     }
                 ).id
 
-                suspend fun page(direction: OrderDirection, offset: Long) = service.listForOrtRunId(
+                suspend fun page(direction: OrderDirection, offset: Long) = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("publishedAt", direction)), limit = 2, offset = offset)
                 ).data.map { it.identifier.name }
@@ -386,7 +388,7 @@ class PackageServiceTest : WordSpec() {
             "return an empty list if no packages were found in an ORT run" {
                 val ortRun = createAnalyzerRunWithPackages(emptySet())
 
-                val results = service.listForOrtRunId(ortRun.id).data
+                val results = listForOrtRunId(ortRun.id).data
 
                 results should beEmpty()
             }
@@ -427,7 +429,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("purl", OrderDirection.DESCENDING)))
                 )
@@ -475,7 +477,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("identifier", OrderDirection.DESCENDING))),
                     PackageFilters(
@@ -501,7 +503,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     filters = PackageFilters(
                         identifier = FilterOperatorAndValue(
@@ -526,7 +528,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     filters = PackageFilters(
                         identifier = FilterOperatorAndValue(
@@ -549,7 +551,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results1 = service.listForOrtRunId(
+                val results1 = listForOrtRunId(
                     ortRunId,
                     filters = PackageFilters(
                         identifier = FilterOperatorAndValue(
@@ -559,7 +561,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 )
 
-                val results2 = service.listForOrtRunId(
+                val results2 = listForOrtRunId(
                     ortRunId,
                     filters = PackageFilters(
                         purl = FilterOperatorAndValue(
@@ -586,7 +588,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("identifier", OrderDirection.DESCENDING))),
                     PackageFilters(
@@ -634,7 +636,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("processedDeclaredLicense", OrderDirection.ASCENDING))),
                     PackageFilters(
@@ -690,7 +692,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("identifier", OrderDirection.ASCENDING))),
                     PackageFilters(
@@ -722,7 +724,7 @@ class PackageServiceTest : WordSpec() {
 
                 addLicenseMappingCuration(ortRunId, pkgMapped.identifier, mapOf("custom-foo" to "Apache-2.0"))
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     filters = PackageFilters(
                         declaredLicense = FilterOperatorAndValue(
@@ -751,7 +753,7 @@ class PackageServiceTest : WordSpec() {
 
                 addLicenseMappingCuration(ortRunId, pkgMapped.identifier, mapOf("custom-foo" to "Apache-2.0"))
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("identifier", OrderDirection.ASCENDING))),
                     PackageFilters(
@@ -787,7 +789,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     filters = PackageFilters(isDirectDependency = true)
                 )
@@ -819,7 +821,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     filters = PackageFilters(isDirectDependency = false)
                 )
@@ -851,7 +853,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val results = service.listForOrtRunId(
+                val results = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(listOf(OrderField("identifier", OrderDirection.ASCENDING))),
                     PackageFilters(isDirectDependency = null)
@@ -942,7 +944,7 @@ class PackageServiceTest : WordSpec() {
                 val ortPublishedAt = ortResult.getPackages().single().metadata.publishedAt?.toKotlinInstant()
                 ortPublishedAt shouldBe curation1.data.publishedAt
 
-                val packages = service.listForOrtRunId(ortRunId)
+                val packages = listForOrtRunId(ortRunId)
                 packages.data shouldHaveSize 2
 
                 with(packages.data.single { it.identifier == pkg1.identifier.mapToApi() }) {
@@ -1085,7 +1087,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val licenses = service.getProcessedDeclaredLicenses(ortRunId)
+                val licenses = getProcessedDeclaredLicenses(ortRunId)
 
                 licenses shouldBe listOf("Apache-2.0", "Apache-2.0 OR LGPL-2.1-or-later", "MIT")
             }
@@ -1105,7 +1107,7 @@ class PackageServiceTest : WordSpec() {
 
                 addLicenseMappingCuration(ortRunId, pkgMapped.identifier, mapOf("custom-foo" to "Apache-2.0"))
 
-                service.getProcessedDeclaredLicenses(ortRunId).shouldContainExactly("Apache-2.0", "MIT")
+                getProcessedDeclaredLicenses(ortRunId).shouldContainExactly("Apache-2.0", "MIT")
             }
         }
 
@@ -1141,7 +1143,7 @@ class PackageServiceTest : WordSpec() {
                     )
                 ).id
 
-                val licenses = service.getUnmappedDeclaredLicenses(ortRunId)
+                val licenses = getUnmappedDeclaredLicenses(ortRunId)
 
                 licenses shouldBe listOf("custom-license", licenseUrl, "unknown-license")
             }
@@ -1162,10 +1164,25 @@ class PackageServiceTest : WordSpec() {
 
                 addLicenseMappingCuration(ortRunId, pkgMapped.identifier, mapOf("custom-foo" to "Apache-2.0"))
 
-                service.getUnmappedDeclaredLicenses(ortRunId).shouldContainExactly("other-unmapped")
+                getUnmappedDeclaredLicenses(ortRunId).shouldContainExactly("other-unmapped")
             }
         }
     }
+
+    /** List the packages of the ORT run with the given [ortRunId]. */
+    private suspend fun listForOrtRunId(
+        ortRunId: Long,
+        parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
+        filters: PackageFilters = PackageFilters()
+    ): ListQueryResult<ApiPackage> = service.listForOrtRunId(ortRunId, parameters, filters)
+
+    /** Get the processed declared licenses of the ORT run with the given [ortRunId]. */
+    private suspend fun getProcessedDeclaredLicenses(ortRunId: Long): List<String> =
+        service.getProcessedDeclaredLicenses(ortRunId)
+
+    /** Get the unmapped declared licenses of the ORT run with the given [ortRunId]. */
+    private suspend fun getUnmappedDeclaredLicenses(ortRunId: Long): List<String> =
+        service.getUnmappedDeclaredLicenses(ortRunId)
 
     private suspend fun addLicenseMappingCuration(
         ortRunId: Long,
