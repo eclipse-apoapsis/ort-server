@@ -31,6 +31,7 @@ import {
 import { ItemCounts } from '@/components/item-counts';
 import { OrtRunJobStatus } from '@/components/ort-run-job-status';
 import { RunDuration } from '@/components/run-duration';
+import { StatusMark } from '@/components/status-mark';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { config } from '@/config';
-import { getStatusMarkColor } from '@/helpers/get-status-class';
 import { isJobFinished } from '@/helpers/job-helpers';
 import { RecentRunItem, useHomeRecentRunActions } from '@/providers/home-data';
 import { HomeEmptyState } from './home-empty-state';
@@ -139,11 +139,7 @@ const RecentRunListItem = ({ recentRun }: { recentRun: RecentRunItem }) => {
           {isUnavailable ? (
             <Badge variant='outline'>Unavailable</Badge>
           ) : (
-            status && (
-              <Badge className={`border ${getStatusMarkColor(status)}`}>
-                {status}
-              </Badge>
-            )
+            status && <StatusMark status={status} />
           )}
           {isUnavailable && (
             <Button

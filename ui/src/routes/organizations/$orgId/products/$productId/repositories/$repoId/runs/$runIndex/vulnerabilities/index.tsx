@@ -638,7 +638,7 @@ const VulnerabilitiesComponent = () => {
                         </TableCell>
                         <TableCell>
                           <Link
-                            className='link font-semibold break-all'
+                            className='link break-all'
                             to={reference.url}
                             target='_blank'
                           >

@@ -95,7 +95,7 @@ export const OrganizationsPage = () => {
         <>
           <div className='flex items-center gap-1.5'>
             <Link
-              className='link font-semibold'
+              className='link'
               to={`/organizations/$orgId`}
               params={{ orgId: row.original.id.toString() }}
             >
