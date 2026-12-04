@@ -17,10 +17,10 @@
  * License-Filename: LICENSE
  */
 
-import { Archive, Clock, HardDrive, RefreshCw, Trophy } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 
 import { ProvenanceFile, ProvenanceFileStatistics } from '@/api';
-import { StatisticsCard } from '@/components/statistics-card';
+import { StatisticsCard, StatisticsRow } from '@/components/statistics-card';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
 import { TooltipIfTruncated } from '@/components/tooltip-if-truncated';
 import { Button } from '@/components/ui/button';
@@ -86,6 +86,16 @@ export const ProvenanceFileStatisticsView = ({
             label='Time of the storage listing'
           />
           . The listing is cached for a few minutes.
+          {statistics.newestLastModified && statistics.oldestLastModified && (
+            <>
+              {' '}
+              The files were last modified between{' '}
+              <TimestampWithUTC
+                timestamp={statistics.oldestLastModified}
+              /> and{' '}
+              <TimestampWithUTC timestamp={statistics.newestLastModified} />.
+            </>
+          )}
         </span>
         <Button
           size='sm'
@@ -99,10 +109,9 @@ export const ProvenanceFileStatisticsView = ({
           Refresh
         </Button>
       </div>
-      <div className='grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-5'>
+      <StatisticsRow>
         <StatisticsCard
           title='Files'
-          icon={Archive}
           value={statistics.totalCount}
           counts={statistics.byKind.map(({ kind, count }) => ({
             key: provenanceFileKindLabels[kind],
@@ -113,13 +122,13 @@ export const ProvenanceFileStatisticsView = ({
         />
         <StatisticsCard
           title='Total size'
-          icon={HardDrive}
           value={formatFileSize(statistics.totalSizeInBytes)}
+          muted={false}
           description={`Average size: ${formatFileSize(statistics.averageSizeInBytes)}`}
         />
         <StatisticsCard
           title='Largest file'
-          icon={Trophy}
+          muted={!statistics.largest}
           value={
             statistics.largest
               ? formatFileSize(statistics.largest.sizeInBytes)
@@ -129,31 +138,7 @@ export const ProvenanceFileStatisticsView = ({
             statistics.largest?.url ?? statistics.largest?.key ?? ''
           )}
         />
-        <StatisticsCard
-          title='Newest file'
-          icon={Clock}
-          value={
-            statistics.newestLastModified ? (
-              <TimestampWithUTC timestamp={statistics.newestLastModified} />
-            ) : (
-              '-'
-            )
-          }
-          description='The time of the most recent modification'
-        />
-        <StatisticsCard
-          title='Oldest file'
-          icon={Clock}
-          value={
-            statistics.oldestLastModified ? (
-              <TimestampWithUTC timestamp={statistics.oldestLastModified} />
-            ) : (
-              '-'
-            )
-          }
-          description='The time of the least recent modification'
-        />
-      </div>
+      </StatisticsRow>
       {statistics.topUrls.length > 0 && (
         <Card>
           <CardHeader>

@@ -18,7 +18,6 @@
  */
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ShieldQuestion } from 'lucide-react';
 
 import { VulnerabilityRating } from '@/api';
 import { getProductRunStatisticsOptions } from '@/api/@tanstack/react-query.gen';
@@ -47,7 +46,6 @@ export const ProductVulnerabilitiesStatisticsCard = ({
   return (
     <StatisticsCard
       title='Vulnerabilities'
-      icon={() => <ShieldQuestion className='h-4 w-4' />}
       value={unresolved ?? '-'}
       total={total || undefined}
       counts={

@@ -18,15 +18,11 @@
  */
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Scale } from 'lucide-react';
 
 import { JobStatus, Severity, type OrtRunStatistics } from '@/api';
 import { getRunStatisticsOptions } from '@/api/@tanstack/react-query.gen';
 import { StatisticsCard } from '@/components/statistics-card';
-import {
-  getRuleViolationSeverityBackgroundColor,
-  getStatusFontColor,
-} from '@/helpers/get-status-class';
+import { getRuleViolationSeverityBackgroundColor } from '@/helpers/get-status-class';
 import { isJobFinished, jobStatusTexts } from '@/helpers/job-helpers';
 
 type RuleViolationsStatisticsCardProps = {
@@ -56,7 +52,6 @@ const RuleViolationsStatisticsCardContent = ({
   return (
     <StatisticsCard
       title='Rule Violations'
-      icon={() => <Scale className={`h-4 w-4 ${getStatusFontColor(status)}`} />}
       value={value}
       total={statistics?.ruleViolationsCountTotal ?? undefined}
       description={description}
@@ -73,7 +68,6 @@ const RuleViolationsStatisticsCardContent = ({
             )
           : []
       }
-      className='hover:bg-muted/50 h-full'
     />
   );
 };

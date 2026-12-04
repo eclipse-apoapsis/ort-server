@@ -18,7 +18,6 @@
  */
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Scale } from 'lucide-react';
 
 import { Severity } from '@/api';
 import { getOrganizationRunStatisticsOptions } from '@/api/@tanstack/react-query.gen';
@@ -47,7 +46,6 @@ export const OrganizationViolationsStatisticsCard = ({
   return (
     <StatisticsCard
       title='Rule Violations'
-      icon={() => <Scale className='h-4 w-4' />}
       value={unresolved ?? '-'}
       total={total || undefined}
       counts={
