@@ -327,24 +327,21 @@ fun Route.runs() = route("runs") {
 
                 val filters = call.packageFilters()
 
-                val packagesForOrtRun = packageService
-                    .listForOrtRunId(call.ortRun.id, pagingOptions.mapToModel(), filters.mapToModel())
-
-                val pagedResponse = packagesForOrtRun
-                    .mapToApi { pkg -> pkg }
-                    .toSearchResponse(filters)
-
-                call.respond(HttpStatusCode.OK, pagedResponse)
+                call.respondPrepared("packages") { respondAsync ->
+                    packageService.getForOrtRunId(
+                        call.ortRun.id,
+                        pagingOptions.mapToModel(),
+                        filters.mapToModel(),
+                        respondAsync
+                    ).map { packages -> packages.mapToApi { it }.toSearchResponse(filters) }
+                }
             }
 
             route("licenses") {
                 get(getRunPackageLicenses, requireRunPermission()) {
-                    val licenses = Licenses(
-                        processedDeclaredLicenses = packageService.getProcessedDeclaredLicenses(call.ortRun.id),
-                        unmappedDeclaredLicenses = packageService.getUnmappedDeclaredLicenses(call.ortRun.id)
-                    )
-
-                    call.respond(HttpStatusCode.OK, licenses)
+                    call.respondPrepared("licenses") { respondAsync ->
+                        packageService.getLicensesForOrtRunId(call.ortRun.id, respondAsync)
+                    }
                 }
             }
         }

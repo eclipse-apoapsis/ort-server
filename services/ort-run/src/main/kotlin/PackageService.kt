@@ -22,8 +22,13 @@ package org.eclipse.apoapsis.ortserver.services.ortrun
 import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.model.Licenses
 import org.eclipse.apoapsis.ortserver.api.v1.model.Package as ApiPackage
 import org.eclipse.apoapsis.ortserver.api.v1.model.PackageCuration as ApiPackageCuration
+import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionService
+import org.eclipse.apoapsis.ortserver.components.projections.requestPrepared
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
@@ -72,7 +77,50 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
 
 /** A service to interact with packages. */
-class PackageService(private val db: Database, private val ortRunService: OrtRunService) {
+class PackageService(
+    private val db: Database,
+    private val ortRunService: OrtRunService,
+    private val projectionService: ProjectionService
+) {
+    /**
+     * Get the packages of the ORT run with the given [ortRunId] from its projection, using the given [parameters] and
+     * [filters]. If the projection is not ready yet, its build is requested and the request waits for it, for a
+     * shorter time if the caller can handle an asynchronous response, as indicated by [respondAsync]. If the build is
+     * still running after that time, [PreparedResult.Preparing] is returned. As long as the analyzer has not stored its
+     * run, there are no packages, and an empty result is returned without building the projection.
+     */
+    suspend fun getForOrtRunId(
+        ortRunId: Long,
+        parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
+        filters: PackageFilters = PackageFilters(),
+        respondAsync: Boolean = false
+    ): PreparedResult<ListQueryResult<ApiPackage>> {
+        if (!db.hasAnalyzerRun(ortRunId)) {
+            return PreparedResult.Available(ListQueryResult(emptyList(), parameters, 0))
+        }
+
+        return projectionService.requestPrepared(runPackagesProjectionKey(ortRunId), respondAsync) {
+            listProjectedForOrtRunId(ortRunId, parameters, filters)
+        }
+    }
+
+    /**
+     * Get the distinct processed and unmapped declared licenses of the packages of the ORT run with the given
+     * [ortRunId] from its projection. The projection is requested as in [getForOrtRunId].
+     */
+    suspend fun getLicensesForOrtRunId(ortRunId: Long, respondAsync: Boolean = false): PreparedResult<Licenses> {
+        if (!db.hasAnalyzerRun(ortRunId)) return PreparedResult.Available(Licenses(emptyList(), emptyList()))
+
+        return projectionService.requestPrepared(runPackagesProjectionKey(ortRunId), respondAsync) {
+            db.transaction {
+                Licenses(
+                    processedDeclaredLicenses = queryProjectedProcessedDeclaredLicenses(ortRunId),
+                    unmappedDeclaredLicenses = queryProjectedUnmappedDeclaredLicenses(ortRunId)
+                )
+            }
+        }
+    }
+
     @Suppress("LongMethod")
     suspend fun listForOrtRunId(
         ortRunId: Long,
@@ -411,6 +459,22 @@ private fun createEffectivePublishedAtExpression(ortRunId: Long): CustomFunction
         wrapAsExpression<Instant>(curatedPublishedAtSubquery),
         PackagesTable.publishedAt
     )
+}
+
+/** Return the key of the projection of the packages of the ORT run with the given [ortRunId]. */
+private fun runPackagesProjectionKey(ortRunId: Long) = ProjectionKey(ortRunId, RunPackagesProjectionBuilder.TYPE)
+
+/**
+ * Return whether the analyzer has stored its run for the ORT run with the given [ortRunId]. The analyzer stores its
+ * run together with the resolved packages and the applied curations in a single transaction, so the data needed for
+ * the projection is complete once the run exists.
+ */
+private suspend fun Database.hasAnalyzerRun(ortRunId: Long): Boolean = transaction {
+    AnalyzerRunsTable.innerJoin(AnalyzerJobsTable)
+        .select(AnalyzerRunsTable.id)
+        .where { AnalyzerJobsTable.ortRunId eq ortRunId }
+        .limit(1)
+        .any()
 }
 
 private fun PackagesTable.joinAnalyzerTables() =
