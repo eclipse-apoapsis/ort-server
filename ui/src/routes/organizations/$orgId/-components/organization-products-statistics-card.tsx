@@ -19,14 +19,14 @@
 
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Files, PlusIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 
 import { getOrganizationProductsOptions } from '@/api/@tanstack/react-query.gen';
 import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tooltip, TooltipContent } from '@/components/ui/tooltip';
 import { useOrganizationPermission } from '@/hooks/use-authorization';
+import { cn } from '@/lib/utils';
 
 type OrganizationProductsStatisticsCardProps = {
   orgId: string;
@@ -52,48 +52,36 @@ export const OrganizationProductsStatisticsCard = ({
   const total = data.pagination.totalCount;
 
   return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle>
-          <div className='flex items-center justify-between'>
-            <span className='text-sm font-semibold'>Products</span>
-            <Files className='h-4 w-4' />
-          </div>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className='text-sm'>
-        <div className='flex'>
-          <div className='text-2xl font-bold'>{total}</div>
-          <Tooltip>
-            <ActionTooltipTrigger
-              disabled={canCreateProduct === false}
-              className='ml-auto'
+    <div className={cn('flex items-center gap-4', className)}>
+      <span className='text-muted-foreground text-[0.8125rem]'>
+        <span className='text-foreground font-medium'>{total}</span>{' '}
+        {total === 1 ? 'product' : 'products'}
+      </span>
+      <Tooltip>
+        <ActionTooltipTrigger disabled={canCreateProduct === false}>
+          <Button
+            asChild
+            size='sm'
+            className='gap-1.5'
+            disabled={canCreateProduct === false}
+          >
+            <Link
+              to='/organizations/$orgId/create-product'
+              params={{
+                orgId: orgId,
+              }}
             >
-              <Button
-                asChild
-                size='sm'
-                className='ml-auto gap-1'
-                disabled={canCreateProduct === false}
-              >
-                <Link
-                  to='/organizations/$orgId/create-product'
-                  params={{
-                    orgId: orgId,
-                  }}
-                >
-                  Add product
-                  <PlusIcon className='h-4 w-4' />
-                </Link>
-              </Button>
-            </ActionTooltipTrigger>
-            <TooltipContent>
-              {canCreateProduct !== false
-                ? 'Add a product to this organization'
-                : 'Insufficient permissions.'}
-            </TooltipContent>
-          </Tooltip>
-        </div>
-      </CardContent>
-    </Card>
+              Add product
+              <PlusIcon className='h-4 w-4' />
+            </Link>
+          </Button>
+        </ActionTooltipTrigger>
+        <TooltipContent>
+          {canCreateProduct !== false
+            ? 'Add a product to this organization'
+            : 'Insufficient permissions.'}
+        </TooltipContent>
+      </Tooltip>
+    </div>
   );
 };
