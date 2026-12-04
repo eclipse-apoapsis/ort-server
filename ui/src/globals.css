@@ -52,6 +52,14 @@
   --color-ring: var(--ring);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-ground: var(--ground);
+
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-active: var(--rail-active);
+  --color-rail-border: var(--rail-border);
+  --color-rail-highlight: var(--rail-highlight);
 
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
@@ -126,10 +134,14 @@
   --shadow: 0 0 #0000;
   --shadow-md: 0 8px 24px -12px rgb(0 0 0 / 0.18);
   --shadow-lg: 0 16px 40px -16px rgb(0 0 0 / 0.22);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root,
 .light {
+  /* The page behind the sheet. */
+  --ground: #f3f3f1;
   --background: #ffffff;
   --foreground: #16171b;
   --card: #ffffff;
@@ -151,6 +163,15 @@
   --ring: #a72145;
   --brand: #a72145;
   --brand-foreground: #ffffff;
+
+  /* The navigation rail is ink in both modes. */
+  --rail: #16171b;
+  --rail-foreground: #b6b8bf;
+  --rail-muted: #8b8e97;
+  --rail-active: #24262c;
+  --rail-border: #2a2c32;
+  /* The brand and the current item. */
+  --rail-highlight: #ffffff;
 
   --ok: #067647;
   --ok-soft: #dcfae6;
@@ -205,6 +226,7 @@
 }
 
 .dark {
+  --ground: #0b0c0e;
   --background: #17181d;
   --foreground: #e9e9e6;
   --card: #17181d;
@@ -227,6 +249,12 @@
   --brand: #e0577b;
   /* White on this crimson is below 4.5:1, so text on it is dark. */
   --brand-foreground: #17181d;
+
+  --rail: #0a0a0c;
+  --rail-foreground: #a9abb2;
+  --rail-muted: #80838c;
+  --rail-active: #1a1b20;
+  --rail-border: #1d1e23;
 
   --ok: #47cd89;
   --ok-soft: #0f2a1d;
@@ -274,7 +302,7 @@
     cursor: pointer;
   }
   body {
-    @apply bg-background text-foreground font-sans text-sm;
+    @apply bg-ground text-foreground font-sans text-sm;
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'ss01' off;
   }

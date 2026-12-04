@@ -86,6 +86,12 @@ vi.mock('@/api/sdk.gen', async (importOriginal) => ({
   ...mocks,
 }));
 
+// The layouts put their sections into the rail of the root route, which the test does not
+// render, so the rail's slot is the document body.
+vi.mock('@/components/rail-context', () => ({
+  useRail: () => ({ slot: document.body, open: false, setOpen: () => {} }),
+}));
+
 vi.mock('@/lib/toast', () => ({
   toast: { info: vi.fn() },
   toastError: vi.fn(),
@@ -334,7 +340,7 @@ describe('hierarchy permission access', () => {
 
       expect(await screen.findByText('Other page')).toBeInTheDocument();
       expect(
-        screen.getByRole('link', { name: 'Packages' })
+        screen.getByRole('link', { name: 'By package' })
       ).toBeInTheDocument();
       expect(
         screen.queryByRole('link', { name: level.menuEntry })
