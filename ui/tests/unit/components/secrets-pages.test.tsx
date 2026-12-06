@@ -145,13 +145,21 @@ const renderSecrets = (
 
 type Card = ReturnType<typeof within>;
 
-// The card with the given title, which holds one of the secrets tables of the page.
-const findCard = async (title: string): Promise<Card> =>
-  within(
-    (
-      await screen.findByText(title, { selector: '[data-slot="card-title"]' })
-    ).closest<HTMLElement>('[data-slot="card"]')!
+// The part of the page under the given heading, which holds one of the secrets tables of the
+// page: a section, or the page header together with the table right under it.
+const findCard = async (title: string): Promise<Card> => {
+  // A section heading also holds the description after its title.
+  const heading = await screen.findByText(
+    (_, element) =>
+      element !== null &&
+      element.matches('h1, h2') &&
+      element.firstChild?.textContent === title
   );
+  return within(
+    heading.closest<HTMLElement>('section') ??
+      heading.closest<HTMLElement>('header')!.parentElement!
+  );
+};
 
 const expectQuery = (
   secretsMock: typeof mocks.getOrganizationSecrets,

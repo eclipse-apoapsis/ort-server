@@ -28,13 +28,7 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { LoadingIndicator } from '@/components/loading-indicator';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { PageHeader } from '@/components/page-header';
 import {
   createAppColumnHelper,
   selectNoTableState,
@@ -158,30 +152,28 @@ const ProductsComponent = () => {
   );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          All Products ({allProducts.pagination.totalCount} in total
-          {nameFilter && `, ${data.pagination.totalCount} matching filters`})
-        </CardTitle>
-        <CardDescription className='sr-only'>
-          A list of the products of all organizations.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <DataTableCards
-          table={table}
-          setCurrentPageOptions={(currentPage) => ({
-            to: Route.to,
-            search: { ...search, page: currentPage },
-          })}
-          setPageSizeOptions={(size) => ({
-            to: Route.to,
-            search: { ...search, page: 1, pageSize: size },
-          })}
-        />
-      </CardContent>
-    </Card>
+    <div className='flex flex-col gap-6'>
+      <PageHeader
+        title={
+          <>
+            All Products ({allProducts.pagination.totalCount} in total
+            {nameFilter && `, ${data.pagination.totalCount} matching filters`})
+          </>
+        }
+        description='A list of the products of all organizations.'
+      />
+      <DataTableCards
+        table={table}
+        setCurrentPageOptions={(currentPage) => ({
+          to: Route.to,
+          search: { ...search, page: currentPage },
+        })}
+        setPageSizeOptions={(size) => ({
+          to: Route.to,
+          search: { ...search, page: 1, pageSize: size },
+        })}
+      />
+    </div>
   );
 };
 

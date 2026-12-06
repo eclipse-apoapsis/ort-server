@@ -29,13 +29,7 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { LoadingIndicator } from '@/components/loading-indicator';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { PageHeader } from '@/components/page-header';
 import {
   createAppColumnHelper,
   selectNoTableState,
@@ -201,30 +195,28 @@ const RepositoriesComponent = () => {
   );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          All Repositories ({allRepositories.pagination.totalCount} in total
-          {urlFilter && `, ${data.pagination.totalCount} matching filters`})
-        </CardTitle>
-        <CardDescription className='sr-only'>
-          A list of the repositories of all products.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <DataTableCards
-          table={table}
-          setCurrentPageOptions={(currentPage) => ({
-            to: Route.to,
-            search: { ...search, page: currentPage },
-          })}
-          setPageSizeOptions={(size) => ({
-            to: Route.to,
-            search: { ...search, page: 1, pageSize: size },
-          })}
-        />
-      </CardContent>
-    </Card>
+    <div className='flex flex-col gap-6'>
+      <PageHeader
+        title={
+          <>
+            All Repositories ({allRepositories.pagination.totalCount} in total
+            {urlFilter && `, ${data.pagination.totalCount} matching filters`})
+          </>
+        }
+        description='A list of the repositories of all products.'
+      />
+      <DataTableCards
+        table={table}
+        setCurrentPageOptions={(currentPage) => ({
+          to: Route.to,
+          search: { ...search, page: currentPage },
+        })}
+        setPageSizeOptions={(size) => ({
+          to: Route.to,
+          search: { ...search, page: 1, pageSize: size },
+        })}
+      />
+    </div>
   );
 };
 

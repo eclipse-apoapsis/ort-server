@@ -33,15 +33,9 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Tooltip, TooltipContent } from '@/components/ui/tooltip';
 import { selectNoTableState, useAppTable } from '@/hooks/use-app-table';
 import type { AppCellContext, AppColumnDef } from '@/hooks/use-app-table';
@@ -236,13 +230,11 @@ const InfrastructureServices = () => {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Infrastructure Services</CardTitle>
-        <CardDescription>
-          Manage infrastructure services for {organization.name}
-        </CardDescription>
-        <div className='py-2'>
+    <div className='flex flex-col gap-6'>
+      <PageHeader
+        title='Infrastructure Services'
+        description={`Manage infrastructure services for ${organization.name}`}
+        actions={
           <Tooltip>
             <ActionTooltipTrigger disabled={canWrite !== true}>
               <Button
@@ -266,26 +258,24 @@ const InfrastructureServices = () => {
                 : 'Insufficient permissions.'}
             </TooltipContent>
           </Tooltip>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <DataTable
-          table={table}
-          setCurrentPageOptions={(currentPage) => {
-            return {
-              to: Route.to,
-              search: { ...search, page: currentPage },
-            };
-          }}
-          setPageSizeOptions={(size) => {
-            return {
-              to: Route.to,
-              search: { ...search, page: 1, pageSize: size },
-            };
-          }}
-        />
-      </CardContent>
-    </Card>
+        }
+      />
+      <DataTable
+        table={table}
+        setCurrentPageOptions={(currentPage) => {
+          return {
+            to: Route.to,
+            search: { ...search, page: currentPage },
+          };
+        }}
+        setPageSizeOptions={(size) => {
+          return {
+            to: Route.to,
+            search: { ...search, page: 1, pageSize: size },
+          };
+        }}
+      />
+    </div>
   );
 };
 
