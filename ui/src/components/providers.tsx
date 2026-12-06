@@ -50,25 +50,29 @@ export const Providers = ({ children }: { children: ReactNode }) => {
   return (
     <AuthProvider {...oidcConfig} skipSigninCallback={skipSigninCallback}>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider
-          defaultMode='light'
-          storageKeyMode='vite-ui-theme'
-          defaultColorTheme='default'
-          storageKeyColorTheme='vite-ui-theme-color'
-        >
+        <ThemeProvider defaultMode='light' storageKeyMode='vite-ui-theme'>
           <HomeDataProvider>
             <TooltipProvider>{children}</TooltipProvider>
           </HomeDataProvider>
         </ThemeProvider>
       </QueryClientProvider>
       <Toaster
+        // These options replace those of the wrapper, so the base colors are set here.
+        style={
+          {
+            '--normal-bg': 'var(--popover)',
+            '--normal-text': 'var(--popover-foreground)',
+            '--normal-border': 'var(--border)',
+          } as React.CSSProperties
+        }
         toastOptions={{
           classNames: {
             title: 'font-semibold',
-            error: 'bg-red-500 text-white',
-            success: 'text-green-400',
-            warning: 'text-yellow-400',
-            info: 'bg-white text-black',
+            description: 'text-muted-foreground!',
+            error: 'bg-err-soft! text-err!',
+            success: 'text-ok!',
+            warning: 'text-warn!',
+            info: 'text-foreground!',
           },
         }}
       />

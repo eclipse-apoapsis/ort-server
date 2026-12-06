@@ -31,9 +31,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
+  ECOSYSTEM_FAMILIES,
   getEcosystemBackgroundColor,
   getRuleViolationSeverityBackgroundColor,
-  getStatusBackgroundColor,
+  getStatusMarkColor,
   getVulnerabilityRatingBackgroundColor,
   Status,
 } from '@/helpers/get-status-class';
@@ -80,13 +81,13 @@ const ColorsComponent = () => {
           <CardTitle>Run and job statuses</CardTitle>
         </CardHeader>
         <CardContent className='flex gap-2'>
-          <Badge className={`border ${getStatusBackgroundColor(undefined)}`}>
+          <Badge className={`border ${getStatusMarkColor(undefined)}`}>
             undefined
           </Badge>
           {statuses.map((status) => (
             <Badge
               key={status}
-              className={`border ${getStatusBackgroundColor(status as Status)}`}
+              className={`border ${getStatusMarkColor(status as Status)}`}
             >
               {status}
             </Badge>
@@ -135,203 +136,37 @@ const ColorsComponent = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Language</TableHead>
+                <TableHead>Language family</TableHead>
                 <TableHead>Ecosystems</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow>
-                <TableCell>C/C++</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Bazel', 'Conan', 'SPDX', 'SpdxDocumentFile'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Dart/Flutter</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Pub'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Gleam</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Hex'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Go</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['GoMod'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Haskell</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Stack'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Java/Kotlin</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Gradle', 'GradleInspector', 'Maven', 'Tycho'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>JavaScript/Node.js</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Bower', 'NPM', 'PNPM', 'Yarn', 'Yarn2'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>.NET</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['NuGet'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>ORT</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['OrtProjectFile'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Objective-C</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Carthage', 'CocoaPods'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>PHP</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Composer'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Python</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['PIP', 'Pipenv', 'Poetry'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Ruby</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Bundler'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Rust</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['Cargo'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Scala</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['SBT'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Swift</TableCell>
-                <TableCell className='flex gap-2'>
-                  {['SwiftPM'].map((p) => (
-                    <Badge
-                      className={`border ${getEcosystemBackgroundColor(p)}`}
-                    >
-                      {p}
-                    </Badge>
-                  ))}
-                </TableCell>
-              </TableRow>
+              {[
+                ...ECOSYSTEM_FAMILIES,
+                {
+                  name: 'No family',
+                  ecosystems: Object.fromEntries(
+                    ['OrtProjectFile', 'SPDX', 'SpdxDocumentFile'].map(
+                      (name) => [name, getEcosystemBackgroundColor(name)]
+                    )
+                  ),
+                },
+              ].map((family) => (
+                <TableRow key={family.name}>
+                  <TableCell>{family.name}</TableCell>
+                  <TableCell className='flex flex-wrap gap-x-4 gap-y-1'>
+                    {Object.entries(family.ecosystems).map(([name, color]) => (
+                      <span
+                        key={name}
+                        className='inline-flex items-center gap-1.5'
+                      >
+                        <span className={`size-3 ${color}`} />
+                        {name}
+                      </span>
+                    ))}
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </CardContent>

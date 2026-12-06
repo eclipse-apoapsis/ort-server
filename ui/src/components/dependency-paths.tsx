@@ -43,7 +43,7 @@ type DependencyPathsProps = {
   className?: string;
 };
 
-const linkClassName = 'text-left text-blue-400 hover:underline';
+const linkClassName = 'text-left link';
 
 // Shows the shortest paths from the projects of a run to a package. The
 // project and the packages on the way link to their rows in the projects and

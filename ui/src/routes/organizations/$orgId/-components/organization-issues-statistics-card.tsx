@@ -47,7 +47,7 @@ export const OrganizationIssuesStatisticsCard = ({
   return (
     <StatisticsCard
       title='Issues'
-      icon={() => <Bug className='h-4 w-4 text-green-500' />}
+      icon={() => <Bug className='h-4 w-4' />}
       value={unresolved || '-'}
       total={total || undefined}
       counts={

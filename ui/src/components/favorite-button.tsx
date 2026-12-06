@@ -92,9 +92,8 @@ export const FavoriteButton = ({
         >
           <Star
             className={cn(
-              'text-muted-foreground h-4 w-4 dark:text-white/50',
-              isFavorite &&
-                'fill-foreground text-foreground dark:fill-white dark:text-white'
+              'text-muted-foreground h-4 w-4',
+              isFavorite && 'fill-foreground text-foreground'
             )}
           />
         </Button>

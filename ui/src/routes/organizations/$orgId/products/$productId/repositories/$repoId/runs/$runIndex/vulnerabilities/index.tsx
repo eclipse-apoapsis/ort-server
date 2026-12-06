@@ -219,7 +219,7 @@ const VulnerabilityCard = ({
           />
         </div>
         <Badge
-          className='bg-blue-300 whitespace-nowrap text-black'
+          className='bg-neutral-soft text-foreground whitespace-nowrap'
           variant='small'
         >
           {vulnerability.vulnerability.externalId}
@@ -268,7 +268,7 @@ const VulnerabilityCard = ({
           )}
         </div>
         {(vulnerability.firstFixedVersions?.length ?? 0) > 0 && (
-          <Badge className='bg-green-300 whitespace-nowrap text-black'>
+          <Badge className='bg-ok-soft text-ok whitespace-nowrap'>
             Fix available
           </Badge>
         )}
@@ -638,7 +638,7 @@ const VulnerabilitiesComponent = () => {
                         </TableCell>
                         <TableCell>
                           <Link
-                            className='font-semibold break-all text-blue-400 hover:underline'
+                            className='link font-semibold break-all'
                             to={reference.url}
                             target='_blank'
                           >

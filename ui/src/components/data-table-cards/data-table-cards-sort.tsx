@@ -106,7 +106,7 @@ export function DataTableCardsSort<TData extends RowData>({
                 >
                   <div className='text-sm font-medium'>Sort</div>
                   <ChevronDown
-                    className={cn('size-4', isSortingActive && 'text-blue-500')}
+                    className={cn('size-4', isSortingActive && 'text-brand')}
                   />
                 </Button>
               </div>
@@ -130,9 +130,9 @@ export function DataTableCardsSort<TData extends RowData>({
                         >
                           <DropdownMenuItem>
                             {isSorted === 'asc' ? (
-                              <ChevronUp className='mr-2 h-4 w-4 text-blue-500' />
+                              <ChevronUp className='text-brand mr-2 h-4 w-4' />
                             ) : isSorted === 'desc' ? (
-                              <ChevronDown className='mr-2 h-4 w-4 text-blue-500' />
+                              <ChevronDown className='text-brand mr-2 h-4 w-4' />
                             ) : (
                               <ChevronsUpDown className='mr-2 h-4 w-4' />
                             )}
@@ -183,7 +183,7 @@ export function DataTableCardsSort<TData extends RowData>({
                               aria-current={isMatching ? 'true' : undefined}
                             >
                               {isMatching ? (
-                                <Check className='mr-2 h-4 w-4 text-blue-500' />
+                                <Check className='link mr-2 h-4 w-4' />
                               ) : (
                                 <span className='mr-2 h-4 w-4' />
                               )}

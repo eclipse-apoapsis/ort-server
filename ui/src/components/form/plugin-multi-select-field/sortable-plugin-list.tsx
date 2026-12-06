@@ -89,7 +89,7 @@ const SortableEntry = ({ id, index, children }: SortableEntryProps) => {
           ref={handleRef}
           type='button'
           aria-label={`Reorder ${id}`}
-          className='text-muted-foreground flex h-4 w-4 cursor-grab items-center justify-center rounded-sm hover:text-black focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing'
+          className='text-muted-foreground hover:text-foreground flex h-4 w-4 cursor-grab items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing'
         >
           <GripVerticalIcon className='h-4 w-4' />
         </button>

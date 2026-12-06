@@ -46,23 +46,36 @@ export const vulnerabilityRatings = {
 const STATUS_BACKGROUND_COLOR: {
   [K in Exclude<Status, undefined>]: string;
 } = {
-  CREATED: 'bg-gray-500',
-  SCHEDULED: 'bg-blue-300 text-black',
-  RUNNING: 'bg-blue-500 text-black',
-  ACTIVE: 'bg-blue-500 text-black',
-  FAILED: 'bg-traffic-light-red text-black',
-  FINISHED: 'bg-traffic-light-green text-black',
-  FINISHED_WITH_ISSUES: 'bg-traffic-light-yellow text-black',
+  CREATED: 'bg-neutral-soft text-muted-foreground',
+  SCHEDULED: 'bg-input text-foreground',
+  RUNNING: 'bg-brand text-brand-foreground',
+  ACTIVE: 'bg-brand text-brand-foreground',
+  FAILED: 'bg-err text-background',
+  FINISHED: 'bg-ok text-background',
+  FINISHED_WITH_ISSUES: 'bg-warn-fill text-warn-fill-foreground',
+} as const;
+
+// Text badges that name a status are drawn in a soft tint of the status color.
+const STATUS_MARK_COLOR: {
+  [K in Exclude<Status, undefined>]: string;
+} = {
+  CREATED: 'bg-neutral-soft text-muted-foreground',
+  SCHEDULED: 'bg-neutral-soft text-foreground',
+  RUNNING: 'bg-brand text-brand-foreground',
+  ACTIVE: 'bg-brand text-brand-foreground',
+  FAILED: 'bg-err-soft text-err',
+  FINISHED: 'bg-ok-soft text-ok',
+  FINISHED_WITH_ISSUES: 'bg-warn-soft text-warn',
 } as const;
 
 const STATUS_FONT_COLOR: { [K in Exclude<Status, undefined>]: string } = {
-  CREATED: 'text-gray-500',
-  SCHEDULED: 'text-blue-300',
-  RUNNING: 'text-blue-500',
-  ACTIVE: 'text-blue-500',
-  FAILED: 'text-traffic-light-red',
-  FINISHED: 'text-traffic-light-green',
-  FINISHED_WITH_ISSUES: 'text-traffic-light-yellow',
+  CREATED: 'text-muted-foreground',
+  SCHEDULED: 'text-muted-foreground',
+  RUNNING: 'text-brand',
+  ACTIVE: 'text-brand',
+  FAILED: 'text-err',
+  FINISHED: 'text-ok',
+  FINISHED_WITH_ISSUES: 'text-warn',
 } as const;
 
 const STATUS_CLASS: {
@@ -80,17 +93,17 @@ const STATUS_CLASS: {
 const RULE_VIOLATION_SEVERITY_BG_COLOR: {
   [K in Severity]: string;
 } = {
-  ERROR: 'bg-traffic-light-red text-black',
-  WARNING: 'bg-traffic-light-yellow text-black',
-  HINT: 'bg-blue-300 text-black',
+  ERROR: 'bg-err text-background',
+  WARNING: 'bg-warn-fill text-warn-fill-foreground',
+  HINT: 'bg-muted-foreground text-background',
 } as const;
 
 const ISSUE_SEVERITY_BG_COLOR: {
   [K in Severity]: string;
 } = {
-  ERROR: 'bg-traffic-light-red text-black',
-  WARNING: 'bg-traffic-light-yellow text-black',
-  HINT: 'bg-blue-300 text-black',
+  ERROR: 'bg-err text-background',
+  WARNING: 'bg-warn-fill text-warn-fill-foreground',
+  HINT: 'bg-muted-foreground text-background',
 } as const;
 
 // TailwindCSS class accessor functions
@@ -103,15 +116,23 @@ const ISSUE_SEVERITY_BG_COLOR: {
 // Get the color class for coloring the background of elements
 export function getStatusBackgroundColor(status: Status): string {
   if (status === undefined) {
-    return 'bg-gray-300 text-black';
+    return 'bg-border text-muted-foreground';
   }
   return STATUS_BACKGROUND_COLOR[status];
+}
+
+// Get the color class for a badge that names a status
+export function getStatusMarkColor(status: Status): string {
+  if (status === undefined) {
+    return 'bg-neutral-soft text-muted-foreground';
+  }
+  return STATUS_MARK_COLOR[status];
 }
 
 // Get the color class for font coloring
 export function getStatusFontColor(status: Status): string {
   if (status === undefined) {
-    return 'text-gray-300';
+    return 'text-muted-foreground/60';
   }
   return STATUS_FONT_COLOR[status];
 }
@@ -130,16 +151,16 @@ export function getVulnerabilityRatingBackgroundColor(
 ): string {
   switch (rating) {
     case 'CRITICAL':
-      return 'bg-traffic-light-red text-black';
+      return 'bg-sev-critical text-background';
     case 'HIGH':
-      return 'bg-orange-400 text-black';
+      return 'bg-sev-high text-background';
     case 'MEDIUM':
-      return 'bg-traffic-light-yellow text-black';
+      return 'bg-sev-medium text-sev-ink';
     case 'LOW':
-      return 'bg-yellow-300 text-black';
+      return 'bg-sev-low text-sev-ink';
     case 'NONE':
     default:
-      return 'bg-neutral-300 text-black';
+      return 'bg-neutral-soft text-muted-foreground';
   }
 }
 
@@ -167,15 +188,15 @@ export function getHealthMetricCriticalityBackgroundColor(
 ): string {
   switch (criticality) {
     case 'CRITICAL':
-      return 'bg-traffic-light-red text-black';
+      return 'bg-sev-critical text-background';
     case 'HIGH':
-      return 'bg-orange-400 text-black';
+      return 'bg-sev-high text-background';
     case 'MEDIUM':
-      return 'bg-traffic-light-yellow text-black';
+      return 'bg-sev-medium text-sev-ink';
     case 'LOW':
-      return 'bg-green-300 text-black';
+      return 'bg-sev-low text-sev-ink';
     default:
-      return 'bg-neutral-300 text-black';
+      return 'bg-neutral-soft text-muted-foreground';
   }
 }
 
@@ -199,77 +220,102 @@ export function getResolvedBackgroundColor(status: ItemResolved): string {
     : getIssueSeverityBackgroundColor('WARNING');
 }
 
-// Get the color class for coloring the background of ecosystems.
-// These color classes are defined as follows:
-// 1. To avoid clashing with "status indicator colors" (e.g., red for "FAILED")
-//    elsewhere in the UI, those TailwindCSS color palettes which are already
-//    used for status indicators are excluded, which leaves 15 different color
-//    palettes to choose from.
-// 2. The package managers are grouped according to the programming languages,
-//    with a total of 14 different groups.
-// 3. Package managers which belong to the same group are chosen from inside
-//    these 14 color palettes in a way that the colors are visually distinct.
+// Ecosystems by language family. Each family has its own hue, and the ecosystems within a
+// family are shades of it. The class names are written out so that Tailwind finds them.
+// Ecosystem colors are always shown next to the ecosystem's name, so they are not mistaken
+// for a status, severity or job color.
+export const ECOSYSTEM_FAMILIES: {
+  name: string;
+  ecosystems: Record<string, string>;
+}[] = [
+  {
+    name: 'Java, Kotlin and Scala',
+    ecosystems: {
+      Maven: 'bg-eco-jvm',
+      Gradle: 'bg-eco-jvm/80',
+      GradleInspector: 'bg-eco-jvm/65',
+      SBT: 'bg-eco-jvm/50',
+      Tycho: 'bg-eco-jvm/50',
+    },
+  },
+  {
+    name: 'JavaScript',
+    ecosystems: {
+      NPM: 'bg-eco-js',
+      Yarn: 'bg-eco-js/80',
+      Yarn2: 'bg-eco-js/65',
+      PNPM: 'bg-eco-js/50',
+      Bower: 'bg-eco-js/50',
+    },
+  },
+  {
+    name: 'Python',
+    ecosystems: {
+      PIP: 'bg-eco-python',
+      Poetry: 'bg-eco-python/80',
+      Pipenv: 'bg-eco-python/65',
+    },
+  },
+  {
+    name: 'Go',
+    ecosystems: {
+      GoMod: 'bg-eco-go',
+    },
+  },
+  {
+    name: 'Rust',
+    ecosystems: {
+      Cargo: 'bg-eco-rust',
+    },
+  },
+  {
+    name: '.NET',
+    ecosystems: {
+      NuGet: 'bg-eco-dotnet',
+    },
+  },
+  {
+    name: 'Ruby',
+    ecosystems: {
+      Bundler: 'bg-eco-ruby',
+    },
+  },
+  {
+    name: 'Swift and Objective-C',
+    ecosystems: {
+      SwiftPM: 'bg-eco-apple',
+      CocoaPods: 'bg-eco-apple/80',
+      Carthage: 'bg-eco-apple/65',
+    },
+  },
+  {
+    name: 'PHP',
+    ecosystems: {
+      Composer: 'bg-eco-php',
+    },
+  },
+  {
+    name: 'C and C++',
+    ecosystems: {
+      Conan: 'bg-eco-cpp',
+      Bazel: 'bg-eco-cpp/80',
+    },
+  },
+  {
+    name: 'Dart, Haskell and Gleam',
+    ecosystems: {
+      Pub: 'bg-eco-other',
+      Stack: 'bg-eco-other/80',
+      Hex: 'bg-eco-other/65',
+    },
+  },
+];
+
+// Get the color class for coloring the background of ecosystems. Ecosystems without a family,
+// such as ORT project files and SPDX documents, are grey.
 export function getEcosystemBackgroundColor(ecosystem: string): string {
-  switch (ecosystem) {
-    case 'Bazel':
-      return 'bg-stone-500';
-    case 'Bower':
-      return 'bg-teal-300';
-    case 'Bundler':
-      return 'bg-pink-400';
-    case 'Cargo':
-      return 'bg-purple-400';
-    case 'Carthage':
-      return 'bg-emerald-500';
-    case 'CocoaPods':
-      return 'bg-rose-400';
-    case 'Composer':
-      return 'bg-neutral-400';
-    case 'Conan':
-      return 'bg-emerald-400';
-    case 'Hex':
-      return 'bg-fuchsia-500';
-    case 'GoMod':
-      return 'bg-cyan-500';
-    case 'Gradle':
-      return 'bg-indigo-400';
-    case 'GradleInspector':
-      return 'bg-indigo-500';
-    case 'Maven':
-      return 'bg-indigo-600';
-    case 'NPM':
-      return 'bg-teal-400';
-    case 'NuGet':
-      return 'bg-violet-500';
-    case 'OrtProjectFile':
-      return 'bg-orange-500';
-    case 'PIP':
-      return 'bg-lime-400';
-    case 'Pipenv':
-      return 'bg-lime-500';
-    case 'PNPM':
-      return 'bg-teal-500';
-    case 'Poetry':
-      return 'bg-lime-600';
-    case 'Pub':
-      return 'bg-fuchsia-400';
-    case 'SBT':
-      return 'bg-sky-400';
-    case 'SPDX':
-      return 'bg-zinc-400';
-    case 'SpdxDocumentFile':
-      return 'bg-zinc-400';
-    case 'Stack':
-      return 'bg-slate-400';
-    case 'SwiftPM':
-      return 'bg-rose-500';
-    case 'Tycho':
-      return 'bg-indigo-700';
-    case 'Yarn':
-      return 'bg-teal-600';
-    case 'Yarn2':
-      return 'bg-teal-700';
-    default:
-      return 'bg-neutral-300'; // Fallback for undefined ecosystems
-  }
+  return (
+    ECOSYSTEM_FAMILIES.find((family) => ecosystem in family.ecosystems)
+      ?.ecosystems[ecosystem] ?? 'bg-input'
+  );
 }

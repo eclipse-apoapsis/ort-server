@@ -306,8 +306,8 @@ const UserSearch = ({ search }: { search: AdminUsersSearchParameters }) => {
           <XCircle
             className={
               searchInput.length === 0
-                ? 'h-fit text-gray-400 opacity-40'
-                : 'h-fit text-gray-400 opacity-100'
+                ? 'text-muted-foreground h-fit opacity-40'
+                : 'text-muted-foreground h-fit opacity-100'
             }
           />
           <span className='sr-only'>Clear search</span>

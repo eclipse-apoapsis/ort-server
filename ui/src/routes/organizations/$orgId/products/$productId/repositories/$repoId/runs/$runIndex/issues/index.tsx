@@ -119,7 +119,7 @@ const IssueCard = ({ issue }: { issue: Issue }) => {
           />
         </div>
         <Badge
-          className='bg-blue-300 whitespace-nowrap text-black'
+          className='bg-neutral-soft text-muted-foreground whitespace-nowrap'
           variant='small'
         >
           {getIssueCategory(issue.message)}
