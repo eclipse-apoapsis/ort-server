@@ -299,7 +299,7 @@ importers:
         version: 3.10.2(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.33))(csso@5.0.5)(html-minifier-terser@7.2.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(svgo@3.3.5)
       '@ianvs/prettier-plugin-sort-imports':
         specifier: 4.7.1
-        version: 4.7.1(prettier@3.10.1)(supports-color@8.1.1)
+        version: 4.7.1(prettier@3.10.2)(supports-color@8.1.1)
       '@types/react':
         specifier: 19.3.3
         version: 19.3.3
@@ -307,8 +307,8 @@ importers:
         specifier: runtime:26.13.1
         version: runtime:26.13.1
       prettier:
-        specifier: 3.10.1
-        version: 3.10.1
+        specifier: 3.10.2
+        version: 3.10.2
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -5601,8 +5601,8 @@ packages:
     resolution: {integrity: sha512-EOgUMBazo7JNP4TDrd64TsooCiWzzo4143Ws8E8WYGEpn2PKpq+S4XRTDhuRTYHm3VKOpUZs7ZYZq7zSDuesqA==}
     engines: {node: '>=10'}
 
-  prettier@3.10.1:
-    resolution: {integrity: sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==}
+  prettier@3.10.2:
+    resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -9229,13 +9229,13 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       react-hook-form: 7.92.0(@types/react@19.3.3)(react@19.3.1)
 
-  '@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1)(supports-color@8.1.1)':
+  '@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.2)(supports-color@8.1.1)':
     dependencies:
       '@babel/generator': 7.29.15
       '@babel/parser': 7.29.15
       '@babel/traverse': 7.29.15(supports-color@8.1.1)
       '@babel/types': 7.29.15
-      prettier: 3.10.1
+      prettier: 3.10.2
       semver: 7.8.6
     transitivePeerDependencies:
       - supports-color
@@ -13779,7 +13779,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  prettier@3.10.1: {}
+  prettier@3.10.2: {}
 
   pretty-error@4.0.0:
     dependencies:
