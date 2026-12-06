@@ -24,8 +24,9 @@ import { describe, expect, it } from 'vitest';
 const PALETTE_COLOR =
   /(?<![\w-])(?:[\w-]+:|\[[^\]]*\]:)*(?:bg|text|border|fill|stroke|ring|outline|decoration|divide|from|via|to|accent|caret|shadow)-(?:(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{2,3}|black|white)(?:\/\d+)?(?![\w-])/g;
 
-// The overlay behind dialogs and sheets darkens whatever is behind it in both modes.
-const ALLOWED = new Set(['bg-black/50']);
+// The overlays behind dialogs, sheets and the rail drawer darken whatever is behind them in
+// both modes.
+const ALLOWED = new Set(['bg-black/50', 'bg-black/40']);
 
 const sources = import.meta.glob<string>(
   ['/src/**/*.{ts,tsx}', '!/src/api/**', '!/src/routeTree.gen.ts'],
