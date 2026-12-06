@@ -18,7 +18,6 @@
  */
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Boxes } from 'lucide-react';
 
 import { getProductRunStatisticsOptions } from '@/api/@tanstack/react-query.gen';
 import { StatisticsCard } from '@/components/statistics-card';
@@ -45,8 +44,7 @@ export const ProductPackagesStatisticsCard = ({
   return (
     <StatisticsCard
       title='Packages'
-      icon={() => <Boxes className='h-4 w-4' />}
-      value={total || '-'}
+      value={total ?? '-'}
       counts={counts?.map(({ name, count }) => ({
         key: name,
         count: count,

@@ -19,7 +19,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Boxes, Bug, Files, Scale, ShieldQuestion } from 'lucide-react';
+import { Files } from 'lucide-react';
 import type { ReactNode } from 'react';
 import z from 'zod';
 
@@ -27,7 +27,7 @@ import { getProductOptions } from '@/api/@tanstack/react-query.gen';
 import { ProductFavoriteButton } from '@/components/favorite-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { QueryBoundary, QueryErrorFallback } from '@/components/query-boundary';
-import { StatisticsCard } from '@/components/statistics-card';
+import { StatisticsCard, StatisticsRow } from '@/components/statistics-card';
 import {
   Card,
   CardContent,
@@ -71,32 +71,12 @@ const ProductRepositoriesStatisticsFallback = ({
 );
 
 const ProductStatisticsFallback = ({ value }: StatisticsFallbackProps) => (
-  <div className='grid grid-cols-4 gap-2'>
-    <StatisticsCard
-      title='Vulnerabilities'
-      icon={() => <ShieldQuestion className='h-4 w-4' />}
-      value={value}
-      className='hover:bg-muted/50 h-full'
-    />
-    <StatisticsCard
-      title='Issues'
-      icon={() => <Bug className='h-4 w-4' />}
-      value={value}
-      className='hover:bg-muted/50 h-full'
-    />
-    <StatisticsCard
-      title='Rule Violations'
-      icon={() => <Scale className='h-4 w-4' />}
-      value={value}
-      className='hover:bg-muted/50 h-full'
-    />
-    <StatisticsCard
-      title='Packages'
-      icon={() => <Boxes className='h-4 w-4' />}
-      value={value}
-      className='hover:bg-muted/50 h-full'
-    />
-  </div>
+  <StatisticsRow>
+    <StatisticsCard title='Rule Violations' value={value} />
+    <StatisticsCard title='Vulnerabilities' value={value} />
+    <StatisticsCard title='Packages' value={value} />
+    <StatisticsCard title='Issues' value={value} />
+  </StatisticsRow>
 );
 
 const ProductComponent = () => {
@@ -175,7 +155,8 @@ const ProductComponent = () => {
         )}
         resetKey={`${product.id}-statistics`}
       >
-        <div className='grid grid-cols-4 gap-2'>
+        <StatisticsRow className='[&>a:hover]:bg-muted/60'>
+          <ProductViolationsStatisticsCard productId={product.id} />
           <Link
             to='/organizations/$orgId/products/$productId/vulnerabilities'
             params={{
@@ -189,15 +170,11 @@ const ProductComponent = () => {
               ],
             }}
           >
-            <ProductVulnerabilitiesStatisticsCard
-              productId={product.id}
-              className='hover:bg-muted/50 h-full'
-            />
+            <ProductVulnerabilitiesStatisticsCard productId={product.id} />
           </Link>
-          <ProductIssuesStatisticsCard productId={product.id} />
-          <ProductViolationsStatisticsCard productId={product.id} />
           <ProductPackagesStatisticsCard productId={product.id} />
-        </div>
+          <ProductIssuesStatisticsCard productId={product.id} />
+        </StatisticsRow>
       </QueryBoundary>
       <Card>
         <CardContent className='my-4'>

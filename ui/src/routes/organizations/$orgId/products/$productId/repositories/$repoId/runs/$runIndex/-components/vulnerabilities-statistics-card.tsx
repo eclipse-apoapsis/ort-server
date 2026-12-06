@@ -18,15 +18,11 @@
  */
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ShieldQuestion } from 'lucide-react';
 
 import { JobStatus, VulnerabilityRating, type OrtRunStatistics } from '@/api';
 import { getRunStatisticsOptions } from '@/api/@tanstack/react-query.gen';
 import { StatisticsCard } from '@/components/statistics-card';
-import {
-  getStatusFontColor,
-  getVulnerabilityRatingBackgroundColor,
-} from '@/helpers/get-status-class';
+import { getVulnerabilityRatingBackgroundColor } from '@/helpers/get-status-class';
 import { isJobFinished, jobStatusTexts } from '@/helpers/job-helpers';
 
 type VulnerabilitiesStatisticsCardProps = {
@@ -56,9 +52,6 @@ const VulnerabilitiesStatisticsCardContent = ({
   return (
     <StatisticsCard
       title='Vulnerabilities'
-      icon={() => (
-        <ShieldQuestion className={`h-4 w-4 ${getStatusFontColor(status)}`} />
-      )}
       value={value}
       total={statistics?.vulnerabilitiesCountTotal ?? undefined}
       description={description}
@@ -75,7 +68,6 @@ const VulnerabilitiesStatisticsCardContent = ({
             )
           : []
       }
-      className='hover:bg-muted/50 h-full'
     />
   );
 };

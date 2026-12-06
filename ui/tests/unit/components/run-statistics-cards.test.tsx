@@ -82,6 +82,9 @@ vi.mock('@/components/statistics-card', () => ({
       </section>
     );
   },
+  StatisticsRow: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
 }));
 
 const statistics: OrtRunStatistics = {
@@ -267,12 +270,7 @@ describe('run statistics boundary', () => {
     const markup = renderToStaticMarkup(
       <QueryBoundary
         fallback={
-          <RunStatisticsFallback
-            analyzerStatus='FINISHED'
-            advisorStatus='FINISHED'
-            evaluatorStatus='FINISHED'
-            value={<Skeleton className='h-8 w-12' />}
-          />
+          <RunStatisticsFallback value={<Skeleton className='h-8 w-12' />} />
         }
         resetKey={42}
       >
@@ -287,8 +285,8 @@ describe('run statistics boundary', () => {
             runId={42}
             status='FINISHED'
           />
-          <IssuesStatisticsCard jobIncluded runId={42} status='FINISHED' />
           <PackagesStatisticsCard jobIncluded runId={42} status='FINISHED' />
+          <IssuesStatisticsCard jobIncluded runId={42} status='FINISHED' />
         </div>
       </QueryBoundary>
     );
@@ -297,8 +295,8 @@ describe('run statistics boundary', () => {
     expect(mocks.statisticsCardProps.map(({ title }) => title)).toEqual([
       'Rule Violations',
       'Vulnerabilities',
-      'Issues',
       'Packages',
+      'Issues',
     ]);
   });
 });
