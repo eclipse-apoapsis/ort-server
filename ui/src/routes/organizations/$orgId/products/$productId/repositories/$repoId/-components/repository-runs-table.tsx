@@ -45,6 +45,7 @@ import { LoadingIndicator } from '@/components/loading-indicator';
 import { OrtRunJobStatus } from '@/components/ort-run-job-status';
 import { RunDuration } from '@/components/run-duration';
 import { Sha1Component } from '@/components/sha1-component';
+import { StatusMark } from '@/components/status-mark';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
 import {
   Accordion,
@@ -62,7 +63,6 @@ import {
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
 import { diffResolvedJobConfigs } from '@/helpers/config-diff';
-import { getStatusMarkColor } from '@/helpers/get-status-class';
 import {
   createAppColumnHelper,
   selectNoTableState,
@@ -131,9 +131,7 @@ const SummaryCard = ({
     <div className='grid grid-cols-12 gap-2'>
       {/* Left column - status, job status, duration */}
       <div className='col-span-5 flex flex-col gap-2'>
-        <Badge className={`border ${getStatusMarkColor(summary.status)} w-fit`}>
-          {summary.status}
-        </Badge>
+        <StatusMark status={summary.status} className='w-fit' />
         <div className='col-span-2 flex flex-col items-start justify-center gap-2'>
           <RunItemCounts summary={summary} />
         </div>
@@ -267,7 +265,7 @@ const RunIndexCell = ({
   return (
     <div className='flex items-center gap-1.5'>
       <Link
-        className='link font-semibold'
+        className='link'
         to={
           '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
         }

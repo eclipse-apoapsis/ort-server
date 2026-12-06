@@ -124,7 +124,7 @@ function SearchPackageComponent() {
         const id = getPackageIdString(row.original, packageIdType);
         return (
           <Link
-            className='link font-semibold'
+            className='link'
             to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/packages'
             params={{
               orgId: row.original.organizationId.toString(),

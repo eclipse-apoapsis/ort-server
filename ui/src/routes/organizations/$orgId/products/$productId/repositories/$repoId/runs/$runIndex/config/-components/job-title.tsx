@@ -28,8 +28,7 @@ import {
   ScannerJob,
 } from '@/api';
 import { RunDuration } from '@/components/run-duration';
-import { Badge } from '@/components/ui/badge';
-import { getStatusMarkColor } from '@/helpers/get-status-class';
+import { StatusMark } from '@/components/status-mark';
 import { JobState } from '@/helpers/job-helpers';
 import { ServerChangeLabel } from './config-fields';
 
@@ -81,9 +80,7 @@ export const JobTitle = ({
       ) : (
         <span className='flex flex-wrap items-center gap-2'>
           <Pause />
-          <Badge className={`border ${getStatusMarkColor(job.status)}`}>
-            {job.status}
-          </Badge>
+          <StatusMark status={job.status} />
           {job.startedAt && (
             <span className='text-muted-foreground flex items-center gap-1 font-normal'>
               <Pause />

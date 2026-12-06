@@ -51,8 +51,7 @@ describe('LastRunStatus', () => {
 
     const markup = renderLastRunStatus();
 
-    expect(markup).toContain('data-slot="badge"');
-    expect(markup).toContain('FINISHED');
+    expect(markup).toContain('Finished');
   });
 
   it('renders a skeleton while the latest run is loading', () => {
