@@ -26,12 +26,12 @@ import io.kotest.matchers.should
 
 import kotlin.time.Clock
 
-import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionRegistry
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.AdvisorJobConfiguration
+import org.eclipse.apoapsis.ortserver.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorResult
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.Vulnerability
@@ -47,41 +47,55 @@ class RunVulnerabilitiesProjectionBuilderTest : WordSpec({
     val dbExtension = extension(DatabaseTestExtension())
     val builder = RunVulnerabilitiesProjectionBuilder()
 
-    /**
-     * Create an ORT run with an advisor result for a single package that has vulnerabilities with the given external
-     * IDs and references.
-     */
-    suspend fun createRunWithReferences(vararg vulnerabilities: Pair<String, List<VulnerabilityReference>>): Long {
+    /** Create an ORT run with the given advisor [results] for a single package. */
+    suspend fun createRunWithResults(vararg results: AdvisorResult): Long {
         val fixtures = dbExtension.fixtures
         val ortRun = fixtures.createOrtRun()
         val advisorJob = fixtures.createAdvisorJob(ortRun.id, AdvisorJobConfiguration())
 
         fixtures.createAdvisorRun(
             advisorJob.id,
-            mapOf(
-                Identifier("Maven", "com.example", "lib", "1.0") to listOf(
-                    AdvisorResult(
-                        advisorName = "advisor",
-                        startTime = Clock.System.now(),
-                        endTime = Clock.System.now(),
-                        issues = emptyList(),
-                        vulnerabilities = vulnerabilities.map { (externalId, references) ->
-                            Vulnerability(
-                                externalId = externalId,
-                                summary = null,
-                                description = null,
-                                references = references
-                            )
-                        },
-                        healthMetrics = emptyList(),
-                        healthSummary = null
-                    )
-                )
-            )
+            mapOf(Identifier("Maven", "com.example", "lib", "1.0") to results.toList())
         )
 
         return ortRun.id
     }
+
+    /**
+     * Create an advisor result of the advisor with the given [advisorName] with the given [vulnerabilities] and their
+     * stored [ratings]. Without ratings, the result is stored like by an advisor that did not store ratings yet.
+     */
+    fun createAdvisorResult(
+        vulnerabilities: List<Vulnerability>,
+        ratings: Map<Vulnerability, VulnerabilityRating> = emptyMap(),
+        advisorName: String = "advisor"
+    ) = AdvisorResult(
+        advisorName = advisorName,
+        startTime = Clock.System.now(),
+        endTime = Clock.System.now(),
+        issues = emptyList(),
+        vulnerabilities = vulnerabilities,
+        healthMetrics = emptyList(),
+        healthSummary = null,
+        vulnerabilityRatings = ratings
+    )
+
+    /** Create a vulnerability with the given [externalId] and [references]. */
+    fun createVulnerability(externalId: String, vararg references: VulnerabilityReference) =
+        Vulnerability(externalId = externalId, summary = null, description = null, references = references.toList())
+
+    /**
+     * Create an ORT run with an advisor result for a single package that has vulnerabilities with the given external
+     * IDs and references.
+     */
+    suspend fun createRunWithReferences(vararg vulnerabilities: Pair<String, List<VulnerabilityReference>>): Long =
+        createRunWithResults(
+            createAdvisorResult(
+                vulnerabilities.map { (externalId, references) ->
+                    createVulnerability(externalId, *references.toTypedArray())
+                }
+            )
+        )
 
     /**
      * Create an ORT run with an advisor result for a single package that has vulnerabilities with the given external
@@ -164,6 +178,25 @@ class RunVulnerabilitiesProjectionBuilderTest : WordSpec({
                 .map { it[ProjectedRunVulnerabilitiesTable.externalId] to it[ProjectedRunVulnerabilitiesTable.rating] }
         }
 
+    /**
+     * Return the external IDs, advisor names, and ratings of the projected vulnerabilities of the run with the given
+     * [ortRunId].
+     */
+    suspend fun projectedRatingsByAdvisor(ortRunId: Long): List<Triple<String, String, VulnerabilityRating>> =
+        dbExtension.db.transaction {
+            ProjectedRunVulnerabilitiesTable.selectAll()
+                .where { ProjectedRunVulnerabilitiesTable.ortRunId eq ortRunId }
+                .orderBy(ProjectedRunVulnerabilitiesTable.externalId)
+                .orderBy(ProjectedRunVulnerabilitiesTable.advisorName)
+                .map {
+                    Triple(
+                        it[ProjectedRunVulnerabilitiesTable.externalId],
+                        it[ProjectedRunVulnerabilitiesTable.advisorName],
+                        VulnerabilityRating.entries[it[ProjectedRunVulnerabilitiesTable.rating]]
+                    )
+                }
+        }
+
     "build" should {
         "replace the existing data of the run" {
             val ortRunId = createRunWithVulnerabilities("CVE-2021-1111" to "HIGH", "CVE-2021-2222" to "LOW")
@@ -191,6 +224,67 @@ class RunVulnerabilitiesProjectionBuilderTest : WordSpec({
             buildProjection(ortRunId)
 
             projectedRows(ortRunId) should containExactly("CVE-2021-1111" to VulnerabilityRating.NONE.ordinal)
+        }
+
+        "store the ratings stored by the advisor" {
+            val lowSeverity = createVulnerability(
+                "CVE-2021-1111",
+                VulnerabilityReference("https://example.com", "CVSS:3.1", "LOW", null, null)
+            )
+            val scoreOnly = createVulnerability(
+                "CVE-2021-2222",
+                VulnerabilityReference("https://example.com", "CVSS:3.1", null, 9.8f, null)
+            )
+            val ortRunId = createRunWithResults(
+                createAdvisorResult(
+                    listOf(lowSeverity, scoreOnly),
+                    mapOf(lowSeverity to VulnerabilityRating.HIGH, scoreOnly to VulnerabilityRating.CRITICAL)
+                )
+            )
+
+            buildProjection(ortRunId)
+
+            projectedRows(ortRunId) should containExactly(
+                "CVE-2021-1111" to VulnerabilityRating.HIGH.ordinal,
+                "CVE-2021-2222" to VulnerabilityRating.CRITICAL.ordinal
+            )
+        }
+
+        "store the ratings of the references for runs without stored ratings" {
+            val ortRunId = createRunWithReferences(
+                "CVE-2021-1111" to listOf(
+                    VulnerabilityReference("https://example.com", "CVSS:3.1", "low", null, null),
+                    VulnerabilityReference("https://example.com", "CVSS:3.1", "HIGH", null, null)
+                ),
+                "CVE-2021-2222" to listOf(
+                    VulnerabilityReference("https://example.com", "CVSS:3.1", null, 9.8f, null)
+                )
+            )
+
+            buildProjection(ortRunId)
+
+            projectedRows(ortRunId) should containExactly(
+                "CVE-2021-1111" to VulnerabilityRating.HIGH.ordinal,
+                "CVE-2021-2222" to VulnerabilityRating.NONE.ordinal
+            )
+        }
+
+        "store the rating stored by each advisor" {
+            val vulnerability = createVulnerability(
+                "CVE-2021-1111",
+                VulnerabilityReference("https://example.com", "CVSS:3.1", "LOW", null, null)
+            )
+            val ortRunId = createRunWithResults(
+                createAdvisorResult(listOf(vulnerability), mapOf(vulnerability to VulnerabilityRating.MEDIUM), "A"),
+                createAdvisorResult(listOf(vulnerability), mapOf(vulnerability to VulnerabilityRating.HIGH), "B")
+            )
+
+            buildProjection(ortRunId)
+
+            projectedRatingsByAdvisor(ortRunId) should containExactly(
+                Triple("CVE-2021-1111", "A", VulnerabilityRating.MEDIUM),
+                Triple("CVE-2021-1111", "B", VulnerabilityRating.HIGH)
+            )
         }
 
         "store the highest score of the EPSS references" {
