@@ -24,12 +24,14 @@ import org.eclipse.apoapsis.ortserver.dao.queries.environment.GetEnvironmentQuer
 import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.GetIssuesForOrtRunQuery
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.DependencyGraph
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /** A query to get an [AnalyzerRun] by its ID. Returns `null` if the run is not found. */
@@ -66,7 +68,11 @@ private fun loadAnalyzerRun(resultRow: ResultRow): AnalyzerRun {
     val environment = checkNotNull(GetEnvironmentQuery(resultRow[AnalyzerRunsTable.environmentId].value).execute())
     val config = checkNotNull(GetAnalyzerConfigurationForAnalyzerRunQuery(analyzerRunId).execute())
     val projects = GetProjectsForAnalyzerRunQuery(analyzerRunId).execute()
-    val packages = GetPackagesForAnalyzerRunQuery(analyzerRunId).execute()
+    val packageIds = PackagesAnalyzerRunsTable
+        .select(PackagesAnalyzerRunsTable.packageId)
+        .where { PackagesAnalyzerRunsTable.analyzerRunId eq analyzerRunId }
+        .map { it[PackagesAnalyzerRunsTable.packageId].value }
+    val packages = GetPackagesByIdsQuery(packageIds).execute().values.toSet()
 
     val dependencyGraphs = resultRow[AnalyzerRunsTable.dependencyGraphs].dependencyGraphs
     val issues = loadAnalyzerRunIssues(analyzerJobId, dependencyGraphs)

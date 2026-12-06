@@ -148,6 +148,46 @@ describe('packages view', () => {
     }
   );
 
+  it('requests the packages and their licenses asynchronously', async () => {
+    servePackages(target);
+
+    renderPackages();
+
+    expect(
+      await screen.findByRole('link', { name: target.homepageUrl })
+    ).toBeVisible();
+    expect(mocks.packages).toHaveBeenCalled();
+    expect(mocks.licenses).toHaveBeenCalled();
+
+    for (const [options] of [
+      ...mocks.packages.mock.calls,
+      ...mocks.licenses.mock.calls,
+    ]) {
+      expect(options.headers).toEqual({ Prefer: 'respond-async' });
+    }
+  });
+
+  it('shows the packages once they are prepared', async () => {
+    servePackages(target);
+    // The first request is answered while the packages are being prepared.
+    mocks.packages.mockResolvedValueOnce({
+      status: 202,
+      headers: { 'retry-after': '1' },
+    });
+
+    renderPackages();
+
+    expect(
+      await screen.findByRole(
+        'link',
+        { name: target.homepageUrl },
+        { timeout: 3000 }
+      )
+    ).toBeVisible();
+    // The request that was answered with 202 Accepted was repeated.
+    expect(mocks.packages.mock.calls.length).toBeGreaterThanOrEqual(3);
+  });
+
   it('labels the publication date in its tooltip', async () => {
     servePackages(createPackage('dated', '2024-05-06T07:08:09Z'));
 
