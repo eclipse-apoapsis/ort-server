@@ -398,10 +398,22 @@ class ReporterRunner(
 }
 
 data class ReporterRunnerResult(
+    /** The names of the reports that were generated successfully, mapped to their sizes in bytes. */
     val reports: Map<String, Long>,
+
+    /**
+     * The package configurations that the reporter resolved for the packages of the ORT run, or null if they were
+     * already resolved by the evaluator.
+     */
     val resolvedPackageConfigurations: List<PackageConfiguration>?,
+
+    /** The resolutions that match the items of the ORT run, or null if the reporter did not resolve any items. */
     val resolvedItems: ResolvedItemsResult?,
+
+    /** The issues that occurred while generating the reports or calculating how-to-fix texts. */
     val issues: List<Issue> = emptyList(),
+
+    /** The issues of the ORT run for which a how-to-fix text was calculated, with the how-to-fix text set. */
     val issuesWithHowToFix: List<Issue> = emptyList()
 )
 
