@@ -48,4 +48,38 @@ describe('package curation', () => {
 
     expect(screen.queryByText('Published:')).not.toBeInTheDocument();
   });
+
+  it('shows no details for a curation with only a comment', () => {
+    const { container } = render(
+      <PackageCuration
+        curation={{
+          providerName: 'ClearlyDefined',
+          data: {
+            comment: 'Only a comment.',
+            declaredLicenseMapping: {},
+            labels: {},
+          },
+        }}
+      />
+    );
+
+    expect(
+      container.querySelector('[data-slot="card-content"]')
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the details for a curation that only sets a label', () => {
+    const { container } = render(
+      <PackageCuration
+        curation={{
+          providerName: 'ClearlyDefined',
+          data: { declaredLicenseMapping: {}, labels: { key: 'value' } },
+        }}
+      />
+    );
+
+    expect(
+      container.querySelector('[data-slot="card-content"]')
+    ).toBeInTheDocument();
+  });
 });
