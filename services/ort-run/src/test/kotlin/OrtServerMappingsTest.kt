@@ -508,7 +508,8 @@ class OrtServerMappingsTest : WordSpec({
 
             val spdxLicenseChoice = SpdxLicenseChoice(
                 given = "LicenseRef-a OR LicenseRef-b",
-                choice = "LicenseRef-b"
+                choice = "LicenseRef-b",
+                comment = "Test license choice."
             )
 
             val repositoryConfig = RepositoryConfiguration(

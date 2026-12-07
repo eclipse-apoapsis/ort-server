@@ -297,7 +297,8 @@ private val packageConfiguration = PackageConfiguration(
 
 private val spdxLicenseChoice = SpdxLicenseChoice(
     given = "LicenseRef-a OR LicenseRef-b",
-    choice = "LicenseRef-b"
+    choice = "LicenseRef-b",
+    comment = "Test license choice."
 )
 
 private val packageLicenseChoice = PackageLicenseChoice(
