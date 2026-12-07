@@ -45,8 +45,10 @@ import org.eclipse.apoapsis.ortserver.model.ReporterJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
+import org.eclipse.apoapsis.ortserver.services.ortrun.resolvePackageLicenses
 import org.eclipse.apoapsis.ortserver.shared.coroutines.Virtual
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
 import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
@@ -61,6 +63,7 @@ import org.ossreviewtoolkit.model.config.CopyrightGarbage
 import org.ossreviewtoolkit.model.config.PackageConfiguration
 import org.ossreviewtoolkit.model.config.Resolutions
 import org.ossreviewtoolkit.model.licenses.LicenseClassifications
+import org.ossreviewtoolkit.model.licenses.LicenseInfoResolver
 import org.ossreviewtoolkit.model.utils.DefaultResolutionProvider
 import org.ossreviewtoolkit.model.utils.FileArchiver
 import org.ossreviewtoolkit.plugins.api.orEmpty
@@ -177,31 +180,41 @@ class ReporterRunner(
             }
         }
 
+        val licenseInfoResolver = createLicenseInfoResolver(resolvedOrtResult, copyrightGarbage, fileArchiver)
+
         val (reportNames, reportIssues) = generateReports(
             context,
             config,
             adminConfig.reporterConfig,
             resolvedOrtResult,
+            licenseInfoResolver,
             copyrightGarbage,
             licenseClassifications,
             cachingHowToFixTextProvider
         )
 
+        // Only resolve the licenses if not already resolved by the evaluator. They are resolved after generating the
+        // reports, so that the license information already resolved for the reports is reused.
+        val resolvedLicenses = resolvedOrtResult.takeIf { evaluatorConfig == null }
+            ?.resolvePackageLicenses(licenseInfoResolver, issueSource = "Reporter")
+
         val issues = buildList {
             howToFixTexts.failureIssue?.let(::add)
             addAll(reportIssues)
+            resolvedLicenses?.issues?.let(::addAll)
         }
 
         val issuesWithHowToFix = howToFixTexts.texts.mapNotNull { (issue, howToFix) ->
             howToFix?.let { issue.mapToModel().copy(howToFix = it) }
         }
 
-        // Only return the package configurations if not already resolved by the evaluator.
-        // Resolved items are always null here; each worker resolves its own items.
+        // Only return the package configurations and the licenses resolved with them if not already resolved by the
+        // evaluator. Resolved items are always null here; each worker resolves its own items.
         return ReporterRunnerResult(
             reportNames,
             resolvedOrtResult.resolvedConfiguration.packageConfigurations.takeIf { evaluatorConfig == null },
             null,
+            resolvedPackageLicenses = resolvedLicenses?.packageLicenses,
             issues = issues,
             issuesWithHowToFix = issuesWithHowToFix
         )
@@ -251,7 +264,8 @@ class ReporterRunner(
 
     /**
      * Generate all reports for the current [context] as defined by the given [config] and [reporterConfig] using as
-     * input the given [resolvedOrtResult], [copyrightGarbage], [licenseClassifications], and [howToFixTextProvider].
+     * input the given [resolvedOrtResult], [licenseInfoResolver], [copyrightGarbage], [licenseClassifications], and
+     * [howToFixTextProvider].
      * Return a pair with a map from report names to their file sizes in bytes for reports that were created
      * successfully and a list of issues that occurred during the report generation.
      */
@@ -260,6 +274,7 @@ class ReporterRunner(
         config: ReporterJobConfiguration,
         reporterConfig: ReporterConfig,
         resolvedOrtResult: OrtResult,
+        licenseInfoResolver: LicenseInfoResolver,
         copyrightGarbage: CopyrightGarbage,
         licenseClassifications: LicenseClassifications,
         howToFixTextProvider: HowToFixTextProvider
@@ -275,7 +290,7 @@ class ReporterRunner(
                 //       corresponding configuration options exist and are used here.
                 ReporterInput(
                     ortResult = resolvedOrtResult,
-                    licenseInfoResolver = createLicenseInfoResolver(resolvedOrtResult, copyrightGarbage, fileArchiver),
+                    licenseInfoResolver = licenseInfoResolver,
                     copyrightGarbage = copyrightGarbage,
                     licenseClassifications = licenseClassifications,
                     licenseFactProvider = createLicenseFactProvider(context, reporterConfig),
@@ -410,7 +425,16 @@ data class ReporterRunnerResult(
     /** The resolutions that match the items of the ORT run, or null if the reporter did not resolve any items. */
     val resolvedItems: ResolvedItemsResult?,
 
-    /** The issues that occurred while generating the reports or calculating how-to-fix texts. */
+    /**
+     * The license information of the packages as resolved by ORT with the package configurations applied, or null if
+     * it was already resolved by the evaluator.
+     */
+    val resolvedPackageLicenses: List<ResolvedPackageLicenses>?,
+
+    /**
+     * The issues that occurred while generating the reports, calculating how-to-fix texts, or resolving the licenses of
+     * the packages.
+     */
     val issues: List<Issue> = emptyList(),
 
     /** The issues of the ORT run for which a how-to-fix text was calculated, with the how-to-fix text set. */

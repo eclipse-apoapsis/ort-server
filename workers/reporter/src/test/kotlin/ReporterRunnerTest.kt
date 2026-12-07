@@ -561,6 +561,7 @@ class ReporterRunnerTest : WordSpec({
             )
 
             result.resolvedPackageConfigurations should beNull()
+            result.resolvedPackageLicenses should beNull()
 
             reporterInputSlot.isCaptured shouldBe true
             val resolvedLicense =
@@ -596,6 +597,30 @@ class ReporterRunnerTest : WordSpec({
 
             result.resolvedPackageConfigurations should
                     containExactlyInAnyOrder(OrtTestData.result.repository.config.packageConfigurations)
+        }
+
+        "resolve the licenses of the packages if no evaluator job is configured" {
+            val runner = createRunner(config = testReportConfig)
+
+            val reporter = reporterFactoryMock(TEST_REPORT_FORMAT)
+            mockReporterFactoryAll(TEST_REPORT_FORMAT to reporter)
+
+            val result = runner.run(
+                ortResult = OrtTestData.result,
+                config = ReporterJobConfiguration(formats = listOf(TEST_REPORT_FORMAT)),
+                evaluatorConfig = null,
+                mockContext()
+            )
+
+            // The package configuration of the test data excludes the path of LicenseRef-detected-excluded and curates
+            // LicenseRef-detected1 to LicenseRef-detected1-concluded. The package curation sets a concluded license.
+            with(result.resolvedPackageLicenses.shouldNotBeNull().single()) {
+                identifier shouldBe OrtTestData.pkgIdentifier.mapToModel()
+                concludedLicense shouldBe "LicenseRef-concluded"
+                detectedLicense shouldBe
+                    "LicenseRef-detected1-concluded AND LicenseRef-detected2 AND LicenseRef-detected3"
+                effectiveLicense shouldBe "LicenseRef-concluded"
+            }
         }
 
         "resolve secrets in the package configuration provider configurations" {

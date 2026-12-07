@@ -143,6 +143,9 @@ internal class ReporterWorker(
                 reporterRunnerResult.resolvedPackageConfigurations?.let {
                     ortRunService.storeResolvedPackageConfigurations(ortRun.id, it)
                 }
+                reporterRunnerResult.resolvedPackageLicenses?.let {
+                    ortRunService.storeResolvedPackageLicenses(ortRun.id, it)
+                }
                 reporterRunnerResult.resolvedItems?.let {
                     ortRunService.storeResolvedItems(ortRun.id, it)
                 }
