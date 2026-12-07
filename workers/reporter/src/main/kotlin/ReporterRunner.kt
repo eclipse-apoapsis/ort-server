@@ -49,6 +49,7 @@ import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.shared.coroutines.Virtual
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
+import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
 import org.eclipse.apoapsis.ortserver.workers.common.mapOptions
 import org.eclipse.apoapsis.ortserver.workers.common.readConfigFileValueWithDefault
 import org.eclipse.apoapsis.ortserver.workers.common.readConfigFileWithDefault
@@ -57,12 +58,9 @@ import org.eclipse.apoapsis.ortserver.workers.common.resolvedConfigurationContex
 import org.ossreviewtoolkit.model.Issue as OrtIssue
 import org.ossreviewtoolkit.model.OrtResult
 import org.ossreviewtoolkit.model.config.CopyrightGarbage
-import org.ossreviewtoolkit.model.config.LicenseFilePatterns
 import org.ossreviewtoolkit.model.config.PackageConfiguration
 import org.ossreviewtoolkit.model.config.Resolutions
-import org.ossreviewtoolkit.model.licenses.DefaultLicenseInfoProvider
 import org.ossreviewtoolkit.model.licenses.LicenseClassifications
-import org.ossreviewtoolkit.model.licenses.LicenseInfoResolver
 import org.ossreviewtoolkit.model.utils.DefaultResolutionProvider
 import org.ossreviewtoolkit.model.utils.FileArchiver
 import org.ossreviewtoolkit.plugins.api.orEmpty
@@ -277,13 +275,7 @@ class ReporterRunner(
                 //       corresponding configuration options exist and are used here.
                 ReporterInput(
                     ortResult = resolvedOrtResult,
-                    licenseInfoResolver = LicenseInfoResolver(
-                        provider = DefaultLicenseInfoProvider(resolvedOrtResult),
-                        copyrightGarbage = copyrightGarbage,
-                        addAuthorsToCopyrights = true,
-                        archiver = fileArchiver,
-                        licenseFilePatterns = LicenseFilePatterns.DEFAULT
-                    ),
+                    licenseInfoResolver = createLicenseInfoResolver(resolvedOrtResult, copyrightGarbage, fileArchiver),
                     copyrightGarbage = copyrightGarbage,
                     licenseClassifications = licenseClassifications,
                     licenseFactProvider = createLicenseFactProvider(context, reporterConfig),
