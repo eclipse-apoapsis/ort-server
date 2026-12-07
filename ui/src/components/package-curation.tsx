@@ -34,17 +34,17 @@ type PackageCurationProps = {
 };
 
 export const PackageCuration = ({ curation }: PackageCurationProps) => {
-  // This is used when deciding if the curation has any data to display.
-  // The logic is needed, as the curation object is not totally nullable,
-  // but the declaredLicenseMapping is an empty map when not set.
-  const curationToDisplay = {
-    ...curation,
-    comment: undefined,
-    declaredLicenseMapping:
-      Object.keys(curation.data.declaredLicenseMapping).length > 0
-        ? curation.data.declaredLicenseMapping
-        : undefined,
-  };
+  // The comment is shown in the header, so the content is only shown if the
+  // curation sets anything else. The maps are empty rather than missing when
+  // they are not set.
+  const hasDataBesidesComment =
+    Object.keys(curation.data.declaredLicenseMapping).length > 0 ||
+    Object.keys(curation.data.labels).length > 0 ||
+    Object.entries(curation.data).some(
+      ([key, value]) =>
+        !['comment', 'declaredLicenseMapping', 'labels'].includes(key) &&
+        value !== null
+    );
 
   return (
     <Card className='my-2 w-full'>
@@ -67,10 +67,7 @@ export const PackageCuration = ({ curation }: PackageCurationProps) => {
           <TooltipContent>The provider of the curation.</TooltipContent>
         </Tooltip>
       </CardHeader>
-      {Object.keys(curationToDisplay).some(
-        (key) =>
-          curationToDisplay[key as keyof typeof curationToDisplay] !== undefined
-      ) && (
+      {hasDataBesidesComment && (
         <CardContent>
           <div className='flex flex-col gap-4'>
             <RenderProperty
