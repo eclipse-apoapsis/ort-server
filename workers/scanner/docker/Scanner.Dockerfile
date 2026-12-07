@@ -61,7 +61,7 @@ ARG FOSSOLOGY_NOMOSSA_VERSION=4.7.3
 # renovate: datasource=rubygems depName=licensee
 ARG LICENSEE_VERSION=10.1.0
 # renovate: datasource=github-releases depName=getprovenant/provenant extractVersion=^v(?<version>.*)$
-ARG PROVENANT_VERSION=1.0.18
+ARG PROVENANT_VERSION=1.0.19
 # renovate: datasource=ruby-version depName=ruby
 ARG RUBY_VERSION=4.0.10
 # renovate: datasource=pypi depName=scancode-toolkit
