@@ -29,8 +29,19 @@ import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
  * package with the curations applied by ORT. If no curation changed the package, both reference the same package.
  */
 object ResolvedPackagesTable : LongIdTable("resolved_packages") {
+    /** The ORT run the package belongs to. */
     val ortRunId = reference("ort_run_id", OrtRunsTable)
+
+    /**
+     * The identifier of the package. As curations cannot change the identifier, it is the same for the package as
+     * analyzed and the curated package. It ensures that there is only a single resolved package per identifier and ORT
+     * run, and allows to look up resolved packages by identifier.
+     */
     val identifierId = reference("identifier_id", IdentifiersTable)
+
+    /** The package as found by the analyzer. */
     val packageId = reference("package_id", PackagesTable)
+
+    /** The package with the curations applied by ORT. It is the same as [packageId] if no curation changed it. */
     val curatedPackageId = reference("curated_package_id", PackagesTable)
 }
