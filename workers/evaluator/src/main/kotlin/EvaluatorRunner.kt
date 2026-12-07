@@ -27,6 +27,7 @@ import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
+import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
 import org.eclipse.apoapsis.ortserver.workers.common.readConfigFileValueWithDefault
 import org.eclipse.apoapsis.ortserver.workers.common.resolutions.OrtServerResolutionProvider
 import org.eclipse.apoapsis.ortserver.workers.common.resolvedConfigurationContext
@@ -35,11 +36,8 @@ import org.ossreviewtoolkit.evaluator.Evaluator
 import org.ossreviewtoolkit.model.EvaluatorRun
 import org.ossreviewtoolkit.model.OrtResult
 import org.ossreviewtoolkit.model.config.CopyrightGarbage
-import org.ossreviewtoolkit.model.config.LicenseFilePatterns
 import org.ossreviewtoolkit.model.config.PackageConfiguration
-import org.ossreviewtoolkit.model.licenses.DefaultLicenseInfoProvider
 import org.ossreviewtoolkit.model.licenses.LicenseClassifications
-import org.ossreviewtoolkit.model.licenses.LicenseInfoResolver
 import org.ossreviewtoolkit.model.utils.FileArchiver
 import org.ossreviewtoolkit.plugins.packageconfigurationproviders.api.CompositePackageConfigurationProvider
 import org.ossreviewtoolkit.plugins.packageconfigurationproviders.api.PackageConfigurationProviderFactory
@@ -124,14 +122,7 @@ class EvaluatorRunner(
             ruleViolationResolutionService = ruleViolationResolutionService
         )
 
-        // TODO: Make the hardcoded values below configurable.
-        val licenseInfoResolver = LicenseInfoResolver(
-            provider = DefaultLicenseInfoProvider(resolvedOrtResult),
-            copyrightGarbage = copyrightGarbage,
-            addAuthorsToCopyrights = true,
-            archiver = fileArchiver,
-            licenseFilePatterns = LicenseFilePatterns.DEFAULT
-        )
+        val licenseInfoResolver = createLicenseInfoResolver(resolvedOrtResult, copyrightGarbage, fileArchiver)
 
         val evaluator = Evaluator(
             ortResult = resolvedOrtResult,
