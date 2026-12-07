@@ -148,7 +148,15 @@ class EvaluatorRunner(
 }
 
 data class EvaluatorRunnerResult(
+    /** The evaluator run with the rule violations found by the rules. */
     val evaluatorRun: EvaluatorRun,
+
+    /**
+     * The package configurations from the repository configuration and the configured providers that apply to the
+     * packages of the ORT run, and which were used for the evaluation.
+     */
     val packageConfigurations: List<PackageConfiguration>,
+
+    /** The resolutions that match the rule violations. */
     val resolvedItems: ResolvedItemsResult
 )
