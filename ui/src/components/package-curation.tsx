@@ -48,7 +48,7 @@ export const PackageCuration = ({ curation }: PackageCurationProps) => {
 
   return (
     <Card className='my-2 w-full'>
-      <CardHeader className='flex flex-row justify-between gap-2 align-top'>
+      <CardHeader className='flex flex-row items-start justify-between gap-2'>
         <RenderProperty
           label='Comment'
           value={curation.data.comment}
@@ -56,7 +56,7 @@ export const PackageCuration = ({ curation }: PackageCurationProps) => {
           type='textblock'
         />
         <Tooltip>
-          <TooltipTrigger>
+          <TooltipTrigger className='ml-auto shrink-0'>
             <Badge
               variant='small'
               className={`${getIssueSeverityBackgroundColor('HINT')}`}
