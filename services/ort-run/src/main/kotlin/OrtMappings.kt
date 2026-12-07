@@ -695,7 +695,8 @@ fun OrtSnippetFinding.mapToModel() = SnippetFinding(
     snippets = snippets.mapTo(mutableSetOf(), OrtSnippet::mapToModel)
 )
 
-fun OrtSpdxLicenseChoice.mapToModel() = SpdxLicenseChoice(given = given?.toString(), choice = choice.toString())
+fun OrtSpdxLicenseChoice.mapToModel() =
+    SpdxLicenseChoice(given = given?.toString(), choice = choice.toString(), comment = comment)
 
 fun OrtTextLocation.mapToModel() = TextLocation(path = path, startLine = startLine, endLine = endLine)
 

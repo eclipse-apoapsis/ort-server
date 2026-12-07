@@ -772,7 +772,8 @@ fun SnippetFinding.mapToOrt() = OrtSnippetFinding(
     snippets = snippets.mapTo(mutableSetOf()) { it.mapToOrt() }
 )
 
-fun SpdxLicenseChoice.mapToOrt() = OrtSpdxLicenseChoice(given = given?.toSpdx(), choice = choice.toSpdx())
+fun SpdxLicenseChoice.mapToOrt() =
+    OrtSpdxLicenseChoice(given = given?.toSpdx(), choice = choice.toSpdx(), comment = comment)
 
 fun SourceCodeOrigin.mapToOrt() =
     when (this) {

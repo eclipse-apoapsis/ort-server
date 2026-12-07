@@ -34,6 +34,7 @@ import org.jetbrains.exposed.v1.dao.LongEntityClass
 object SpdxLicenseChoicesTable : LongIdTable("spdx_license_choices") {
     val given = text("given").nullable()
     val choice = text("choice")
+    val comment = text("comment")
 }
 
 class SpdxLicenseChoiceDao(id: EntityID<Long>) : LongEntity(id) {
@@ -41,18 +42,21 @@ class SpdxLicenseChoiceDao(id: EntityID<Long>) : LongEntity(id) {
         fun findBySpdxLicenseChoice(spdxLicenseChoice: SpdxLicenseChoice): SpdxLicenseChoiceDao? =
             find {
                 SpdxLicenseChoicesTable.given eq spdxLicenseChoice.given and
-                        (SpdxLicenseChoicesTable.choice eq spdxLicenseChoice.choice)
+                        (SpdxLicenseChoicesTable.choice eq spdxLicenseChoice.choice) and
+                        (SpdxLicenseChoicesTable.comment eq spdxLicenseChoice.comment)
             }.firstOrNull()
 
         fun getOrPut(spdxLicenseChoice: SpdxLicenseChoice): SpdxLicenseChoiceDao =
             findBySpdxLicenseChoice(spdxLicenseChoice) ?: new {
                 given = spdxLicenseChoice.given
                 choice = spdxLicenseChoice.choice
+                comment = spdxLicenseChoice.comment
             }
     }
 
     var given by SpdxLicenseChoicesTable.given
     var choice by SpdxLicenseChoicesTable.choice
+    var comment by SpdxLicenseChoicesTable.comment
 
-    fun mapToModel() = SpdxLicenseChoice(given, choice)
+    fun mapToModel() = SpdxLicenseChoice(given, choice, comment)
 }

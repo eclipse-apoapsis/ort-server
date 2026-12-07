@@ -21,5 +21,6 @@ package org.eclipse.apoapsis.ortserver.model.runs.repository
 
 data class SpdxLicenseChoice(
     val given: String?,
-    val choice: String
+    val choice: String,
+    val comment: String = ""
 )

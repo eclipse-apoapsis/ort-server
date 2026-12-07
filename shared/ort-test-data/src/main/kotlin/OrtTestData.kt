@@ -123,7 +123,8 @@ object OrtTestData {
 
     val spdxLicenseChoice = SpdxLicenseChoice(
         given = "LicenseRef-a OR LicenseRef-b".toSpdx(),
-        choice = "LicenseRef-b".toSpdx()
+        choice = "LicenseRef-b".toSpdx(),
+        comment = "Test license choice."
     )
 
     val snippetChoices = SnippetChoices(
