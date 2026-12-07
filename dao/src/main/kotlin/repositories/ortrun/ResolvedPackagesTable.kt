@@ -27,6 +27,9 @@ import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 /**
  * A table to store the packages of an ORT run as resolved by ORT. Each row links the package as analyzed to the
  * package with the curations applied by ORT. If no curation changed the package, both reference the same package.
+ *
+ * Later workers store the data they resolve for a package in further columns, or in tables that reference this table
+ * for data with multiple values.
  */
 object ResolvedPackagesTable : LongIdTable("resolved_packages") {
     /** The ORT run the package belongs to. */
@@ -44,4 +47,25 @@ object ResolvedPackagesTable : LongIdTable("resolved_packages") {
 
     /** The package with the curations applied by ORT. It is the same as [packageId] if no curation changed it. */
     val curatedPackageId = reference("curated_package_id", PackagesTable)
+
+    /**
+     * Whether the license information of the package was resolved by ORT. Only if this is true, the license columns
+     * and the [applied license choices][ResolvedPackageLicenseChoicesTable] are meaningful.
+     */
+    val licensesResolved = bool("licenses_resolved").default(false)
+
+    /** The concluded license of the package, or null if it has none or the licenses were not resolved. */
+    val concludedLicense = text("concluded_license").nullable()
+
+    /** The declared license of the package, or null if it has none or the licenses were not resolved. */
+    val declaredLicense = text("declared_license").nullable()
+
+    /** The detected license of the package, or null if it has none or the licenses were not resolved. */
+    val detectedLicense = text("detected_license").nullable()
+
+    /**
+     * The effective license of the package as resolved by ORT, or null if it has none, was not resolved, or could not
+     * be determined as it offers too many choices to apply the license choices.
+     */
+    val effectiveLicense = text("effective_license").nullable()
 }
