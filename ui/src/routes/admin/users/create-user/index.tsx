@@ -125,7 +125,7 @@ export const CreateUserForm = ({
                     </FormItem>
                   )}
                 />
-                <div className='grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto]'>
+                <div className='grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_auto]'>
                   <FormField
                     control={form.control}
                     name='password'
@@ -147,18 +147,18 @@ export const CreateUserForm = ({
                     control={form.control}
                     name='temporary'
                     render={({ field }) => (
-                      <FormItem className='mb-2 flex h-9 flex-row items-center space-y-0 space-x-3 rounded-md border px-3'>
+                      // Beside the password, skip the height of its label and the gap below it
+                      // to line up with the input.
+                      <FormItem className='flex h-8 flex-row items-center gap-3 md:mt-[calc(var(--text-sm)+--spacing(2))]'>
                         <FormControl>
                           <Checkbox
                             checked={field.value}
                             onCheckedChange={field.onChange}
                           />
                         </FormControl>
-                        <div className='space-y-1 leading-none'>
-                          <FormLabel>
-                            Password change required on first login
-                          </FormLabel>
-                        </div>
+                        <FormLabel>
+                          Password change required on first login
+                        </FormLabel>
                       </FormItem>
                     )}
                   />
