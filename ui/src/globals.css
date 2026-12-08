@@ -365,6 +365,16 @@
   }
 }
 
+/* Run timeline segments draw in from the left. */
+@theme {
+  --animate-draw-x: draw-x 700ms var(--ease-out-expo) both;
+  @keyframes draw-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
 /* Entity links in tables and lists: ink, not blue; the underline arrives on hover. */
 @utility link {
   color: var(--foreground);
