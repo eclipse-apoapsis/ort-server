@@ -454,3 +454,5 @@ When the figures are links, the hovered one takes the muted surface.
   don't show an ecosystem color without the ecosystem's name.
 - **Don't** use pill shapes or corners above 4px.
 - **Don't** put uppercase eyebrow labels above page headings.
+- **Don't** write a text size, line height, letter spacing or corner by hand; use or add
+  a token. ESLint reports the ones written by hand.
