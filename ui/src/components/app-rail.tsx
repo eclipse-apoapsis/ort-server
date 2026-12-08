@@ -40,7 +40,7 @@ import { cn } from '@/lib/utils';
 export const PRODUCT_NAME = 'ORT Server';
 
 export const railItemClass =
-  'relative flex h-8 w-full items-center gap-2 px-5 text-[0.8125rem] text-rail-foreground transition-colors duration-100 hover:bg-rail-active hover:text-rail-highlight focus-visible:outline-offset-[-2px]';
+  'relative flex h-8 w-full items-center gap-2 px-5 text-sm text-rail-foreground transition-colors duration-100 hover:bg-rail-active hover:text-rail-highlight focus-visible:outline-offset-[-2px]';
 
 export const railActiveClass =
   'bg-rail-active font-medium text-rail-highlight before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-brand';

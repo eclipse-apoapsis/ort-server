@@ -168,7 +168,7 @@ export const JobDurations = ({
       actions={
         <div className='flex flex-wrap items-center justify-end gap-x-6 gap-y-2'>
           <div className='flex items-center gap-2'>
-            <span className='text-muted-foreground text-[0.8125rem]'>
+            <span className='text-muted-foreground text-sm'>
               Show durations for
             </span>
             <RunsFilterForm
@@ -232,7 +232,7 @@ export const JobDurations = ({
                       <div className='flex w-full items-baseline justify-between'>
                         <div className='flex items-baseline gap-2'>
                           <div
-                            className='size-2.5 shrink-0 rounded-[2px]'
+                            className='size-2.5 shrink-0 rounded-sm'
                             style={{
                               backgroundColor: `var(--color-${name})`,
                             }}

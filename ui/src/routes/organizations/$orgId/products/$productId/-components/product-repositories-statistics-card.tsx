@@ -55,7 +55,7 @@ export const ProductRepositoriesStatisticsCard = ({
 
   return (
     <div className={cn('flex items-center gap-4', className)}>
-      <span className='text-muted-foreground text-[0.8125rem]'>
+      <span className='text-muted-foreground text-sm'>
         <span className='text-foreground font-medium'>{repositoriesTotal}</span>{' '}
         {repositoriesTotal === 1 ? 'repository' : 'repositories'}
       </span>

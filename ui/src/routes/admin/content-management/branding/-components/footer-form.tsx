@@ -110,7 +110,7 @@ export function FooterForm() {
 
   return (
     <SheetSection title='Footer'>
-      <p className='text-muted-foreground max-w-[75ch] text-[0.8125rem] text-pretty'>
+      <p className='text-muted-foreground max-w-[75ch] text-sm text-pretty'>
         Use Markdown to customize the footer content, and toggle the footer
         section on or off.
       </p>

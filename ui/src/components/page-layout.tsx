@@ -70,7 +70,7 @@ const RailScope = () => {
           {scope.caption}
         </div>
         {name && (
-          <div className='text-rail-highlight mt-1 truncate text-[0.8125rem] leading-5 font-medium'>
+          <div className='text-rail-highlight mt-1 truncate text-sm font-medium'>
             {name}
           </div>
         )}

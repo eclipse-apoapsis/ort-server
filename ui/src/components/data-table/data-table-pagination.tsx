@@ -91,12 +91,12 @@ export function DataTablePagination({
             ))}
           </SelectContent>
         </Select>
-        <p className='text-muted-foreground text-[0.8125rem] whitespace-nowrap'>
+        <p className='text-muted-foreground text-sm whitespace-nowrap'>
           per page
         </p>
       </div>
       <div className='flex items-center space-x-2'>
-        <div className='text-muted-foreground flex items-center text-[0.8125rem] whitespace-nowrap'>
+        <div className='text-muted-foreground flex items-center text-sm whitespace-nowrap'>
           Page{' '}
           <form
             className='flex items-center'

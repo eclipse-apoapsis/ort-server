@@ -118,7 +118,7 @@ export function FaviconForm() {
 
   return (
     <SheetSection title='Favicon'>
-      <p className='text-muted-foreground max-w-[75ch] text-[0.8125rem] text-pretty'>
+      <p className='text-muted-foreground max-w-[75ch] text-sm text-pretty'>
         Customise the favicon by providing URL to icon image. The toggle
         specifies whether the default ORT Server favicon should be used or the
         icon from the provided URL.
