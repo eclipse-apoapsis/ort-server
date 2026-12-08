@@ -25,6 +25,18 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 
+// A Tailwind class that writes a text size, line height, letter spacing or
+// corner by hand, such as `text-[13px]`, `hover:leading-[1.1rem]`,
+// `leading-[1.4]`, `rounded-tl-[2px]` or a line height after a font size, as
+// in `text-sm/[17px]` or `text-sm/6`. `text-sm/[inherit]` keeps the line
+// height of the parent and stays allowed. Classes that read a variable, such
+// as `text-(--color-brand)`, and box sizes, such as `w-[13px]`, do not match.
+// `\x2f` is a slash, which the selector syntax does not accept inside a
+// pattern.
+const handWrittenTypeOrShape =
+  /(^|[\s:!])-?((text|leading|tracking|rounded(-[a-z]{1,2})?)-\[-?[0-9.]+(px|rem|em)\]|leading-\[[0-9.]+\]|text-(3xs|2xs|xs|sm|md|base|lg|[0-9]?xl)\x2f(?!\[inherit\]))/
+    .source;
+
 export default defineConfig([
   {
     ignores: [
@@ -83,6 +95,13 @@ export default defineConfig([
             'CallExpression[callee.object.name="form"][callee.property.name="watch"], VariableDeclarator[init.callee.name=/^use(Form|FormContext)$/] > ObjectPattern > Property[key.name="watch"]',
           message:
             'Do not use watch() from React Hook Form. Its value is not seen by React Compiler; use useWatch() instead.',
+        },
+        // Check string literals and the fixed parts of template literals, which
+        // covers JSX attributes, `cn()` arguments and `cva()` variants.
+        {
+          selector: `Literal[value=/${handWrittenTypeOrShape}/], TemplateElement[value.raw=/${handWrittenTypeOrShape}/]`,
+          message:
+            'Use a named design token for this length; add one to the theme if the scale has no suitable value.',
         },
       ],
       // Report conditions that can never change the outcome, such as `?.` on a
