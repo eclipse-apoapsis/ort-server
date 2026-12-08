@@ -37,6 +37,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
+import { isRunFinished } from '@/helpers/job-helpers';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { cn } from '@/lib/utils';
 import { runNeighboursOptions } from './run-neighbours';
@@ -70,15 +71,8 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
         ortRunIndex: Number.parseInt(params.runIndex),
       },
     }),
-    refetchInterval: (run) => {
-      if (
-        run.state.data?.status === 'FINISHED' ||
-        run.state.data?.status === 'FINISHED_WITH_ISSUES' ||
-        run.state.data?.status === 'FAILED'
-      )
-        return false;
-      return pollInterval;
-    },
+    refetchInterval: (run) =>
+      isRunFinished(run.state.data?.status) ? false : pollInterval,
   });
 
   const { isAllowed: canTriggerRun } = useRepositoryPermission(

@@ -27,6 +27,7 @@ import { QueryBoundary, QueryErrorFallback } from '@/components/query-boundary';
 import { StatisticsCard, StatisticsRow } from '@/components/statistics-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { config } from '@/config';
+import { isRunFinished } from '@/helpers/job-helpers';
 import { IssuesStatisticsCard } from './-components/issues-statistics-card';
 import { PackagesStatisticsCard } from './-components/packages-statistics-card';
 import { RuleViolationsStatisticsCard } from './-components/rule-violations-statistics-card';
@@ -58,15 +59,8 @@ const RunComponent = () => {
         ortRunIndex: Number.parseInt(params.runIndex),
       },
     }),
-    refetchInterval: (run) => {
-      if (
-        run.state.data?.status === 'FINISHED' ||
-        run.state.data?.status === 'FINISHED_WITH_ISSUES' ||
-        run.state.data?.status === 'FAILED'
-      )
-        return false;
-      return pollInterval;
-    },
+    refetchInterval: (run) =>
+      isRunFinished(run.state.data?.status) ? false : pollInterval,
   });
 
   return (

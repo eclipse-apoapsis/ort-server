@@ -23,7 +23,6 @@ import { AxiosError } from 'axios';
 import { PlayCircle, X } from 'lucide-react';
 import { useEffect } from 'react';
 
-import { OrtRunStatus } from '@/api';
 import {
   getRepositoryRunOptions,
   getRunStatisticsOptions,
@@ -43,20 +42,13 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { config } from '@/config';
-import { isJobFinished } from '@/helpers/job-helpers';
+import { isJobFinished, isRunFinished } from '@/helpers/job-helpers';
 import { RecentRunItem, useHomeRecentRunActions } from '@/providers/home-data';
 import { HomeEmptyState } from './home-empty-state';
 
 const isNotFoundError = (error: unknown) =>
   error instanceof AxiosError &&
   (error.status ?? error.response?.status) === 404;
-
-// Stop polling once a run has reached a terminal state, matching the behavior
-// of the run details page.
-const isRunFinished = (status: OrtRunStatus | undefined) =>
-  status === 'FINISHED' ||
-  status === 'FINISHED_WITH_ISSUES' ||
-  status === 'FAILED';
 
 /** Render a recent run and mark it if the run can no longer be loaded. */
 const RecentRunListItem = ({ recentRun }: { recentRun: RecentRunItem }) => {
