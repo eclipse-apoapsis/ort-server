@@ -19,18 +19,18 @@
 
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useLocation } from '@tanstack/react-router';
-import { ArrowBigLeft, ArrowBigRight, ArrowBigUp, Repeat } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Repeat } from 'lucide-react';
 
 import { getRepositoryRunOptions } from '@/api/@tanstack/react-query.gen';
 import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { RunFavoriteButton } from '@/components/favorite-button';
 import { OrtRunJobStatus } from '@/components/ort-run-job-status';
+import { PageHeader } from '@/components/page-header';
 import { RunDuration } from '@/components/run-duration';
 import { Sha1Component } from '@/components/sha1-component';
 import { StatusMark } from '@/components/status-mark';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import {
   Tooltip,
   TooltipContent,
@@ -50,6 +50,23 @@ const routeApi = getRouteApi(
   '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
 );
 
+/** One term and its value in the details line of the run header. */
+const Detail = ({
+  term,
+  hideTerm = false,
+  children,
+}: {
+  term: string;
+  hideTerm?: boolean;
+  children: React.ReactNode;
+}) => (
+  <div className='flex items-center gap-1.5'>
+    <dt className={cn(hideTerm && 'sr-only')}>{term}</dt>
+    <dd className='text-foreground flex items-center gap-1.5'>{children}</dd>
+  </div>
+);
+
+/** The header of every run page: the run, its details and its actions. */
 export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
   const params = routeApi.useParams();
   const location = useLocation();
@@ -97,75 +114,157 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
     return location.searchStr ? `${pathname}${location.searchStr}` : pathname;
   };
 
+  const repoParams = {
+    orgId: params.orgId,
+    productId: params.productId,
+    repoId: params.repoId,
+  };
+
   return (
-    <div
-      className={cn('flex flex-col justify-between p-4 md:flex-row', className)}
-    >
-      <div className='flex items-start'>
-        <Button asChild variant='ghost'>
-          <Link
-            to={hasPrevious ? buildRunPath(previousIndex!) : '#'}
-            disabled={!hasPrevious}
-          >
-            <ArrowBigLeft className='h-5 w-5' />
-            <div className='text-muted-foreground text-xs'>Previous</div>
-          </Link>
-        </Button>
-        <Button
-          asChild
-          variant='ghost'
-          className='flex flex-col items-center gap-0.5'
-        >
-          <Link
-            to='/organizations/$orgId/products/$productId/repositories/$repoId/runs'
-            params={params}
-          >
-            <ArrowBigUp className='h-5 w-5' />
-            <div className='text-muted-foreground text-xs'>All</div>
-          </Link>
-        </Button>
-        <Button asChild variant='ghost'>
-          <Link
-            to={hasNext ? buildRunPath(nextIndex!) : '#'}
-            disabled={!hasNext}
-          >
-            <div className='text-muted-foreground text-xs'>Next</div>
-            <ArrowBigRight className='h-5 w-5' />
-          </Link>
-        </Button>
-      </div>
-      <div className='flex gap-4'>
-        <div className='flex flex-col gap-2'>
+    <PageHeader
+      className={className}
+      actionsBelow
+      title={`Run ${ortRun.index}`}
+      adornment={
+        <>
           <StatusMark status={ortRun.status} />
-          <OrtRunJobStatus
-            jobs={ortRun.jobs}
-            orgId={params.orgId}
+          <RunFavoriteButton
+            organizationId={params.orgId}
             productId={params.productId}
-            repoId={params.repoId}
-            runIndex={params.runIndex}
+            repositoryId={params.repoId}
+            run={ortRun}
+            size='xs'
+            variant='ghost'
+            className='size-7 p-0'
           />
-        </div>
-        <div className='flex items-start gap-2'>
+        </>
+      }
+      meta={
+        <dl className='text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-1 text-sm'>
+          <Detail term='Revision'>
+            <span className='font-medium'>{ortRun.revision}</span>
+            {ortRun.resolvedRevision &&
+              ortRun.revision !== ortRun.resolvedRevision && (
+                <>
+                  <span className='text-muted-foreground'>@</span>
+                  <Sha1Component sha1={ortRun.resolvedRevision} />
+                </>
+              )}
+          </Detail>
+          {ortRun.userDisplayName && (
+            <Detail term='Created by'>
+              {ortRun.userDisplayName.username ? (
+                <Tooltip>
+                  <TooltipTrigger className='cursor-default font-medium'>
+                    {ortRun.userDisplayName.fullName ||
+                      ortRun.userDisplayName.username}
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {ortRun.userDisplayName.username}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <span className='font-medium'>
+                  {ortRun.userDisplayName.fullName}
+                </span>
+              )}
+            </Detail>
+          )}
+          <Detail term='Created at' hideTerm>
+            <TimestampWithUTC timestamp={ortRun.createdAt} />
+          </Detail>
+          <Detail term='Duration'>
+            <span className='font-medium'>
+              <RunDuration
+                createdAt={ortRun.createdAt}
+                finishedAt={ortRun.finishedAt ?? undefined}
+              />
+            </span>
+          </Detail>
+          <Detail term='Run ID'>
+            <span className='font-medium'>{ortRun.id}</span>
+          </Detail>
+          <Detail term='Jobs' hideTerm>
+            <OrtRunJobStatus
+              jobs={ortRun.jobs}
+              orgId={params.orgId}
+              productId={params.productId}
+              repoId={params.repoId}
+              runIndex={params.runIndex}
+            />
+          </Detail>
+        </dl>
+      }
+      actions={
+        <>
+          <nav aria-label='Runs' className='flex items-center'>
+            <Button
+              asChild
+              variant='outline'
+              size='icon'
+              className='rounded-r-none'
+            >
+              <Link
+                to={hasPrevious ? buildRunPath(previousIndex!) : '#'}
+                disabled={!hasPrevious}
+                aria-label='Previous run'
+                className='aria-disabled:opacity-40'
+              >
+                <ChevronLeft />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant='outline'
+              className='-ml-px rounded-none px-3'
+            >
+              <Link
+                to='/organizations/$orgId/products/$productId/repositories/$repoId/runs'
+                params={repoParams}
+              >
+                All runs
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant='outline'
+              size='icon'
+              className='-ml-px rounded-l-none'
+            >
+              <Link
+                to={hasNext ? buildRunPath(nextIndex!) : '#'}
+                disabled={!hasNext}
+                aria-label='Next run'
+                className='aria-disabled:opacity-40'
+              >
+                <ChevronRight />
+              </Link>
+            </Button>
+          </nav>
+          <Button asChild variant='outline'>
+            <Link
+              to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/sbom'
+              params={params}
+            >
+              <Download />
+              Download reports
+            </Link>
+          </Button>
           <Tooltip>
             <ActionTooltipTrigger disabled={canTriggerRun === false}>
               <Button
                 variant='outline'
                 asChild
-                size='sm'
                 disabled={canTriggerRun === false}
               >
                 <Link
                   to='/organizations/$orgId/products/$productId/repositories/$repoId/create-run'
-                  params={{
-                    orgId: params.orgId,
-                    productId: params.productId,
-                    repoId: params.repoId,
-                  }}
+                  params={repoParams}
                   search={{
                     rerunIndex: ortRun.index,
                   }}
                 >
-                  <Repeat className='mr-1 h-4 w-4' />
+                  <Repeat />
                   Rerun
                 </Link>
               </Button>
@@ -174,61 +273,8 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
               <TooltipContent>Insufficient permissions.</TooltipContent>
             )}
           </Tooltip>
-        </div>
-      </div>
-      <div className='flex flex-col'>
-        <div className='flex items-center gap-2 text-sm'>
-          <Label className='font-semibold'>Run ID:</Label>
-          <div>{ortRun.id}</div>
-          <RunFavoriteButton
-            organizationId={params.orgId}
-            productId={params.productId}
-            repositoryId={params.repoId}
-            run={ortRun}
-            size='xs'
-            variant='ghost'
-            className='size-6 p-0'
-          />
-        </div>
-        <div className='flex gap-2 text-sm'>
-          <Label className='font-semibold'>Revision:</Label> {ortRun.revision}
-          {ortRun.resolvedRevision &&
-            ortRun.revision !== ortRun.resolvedRevision && (
-              <Sha1Component sha1={ortRun.resolvedRevision} />
-            )}
-        </div>
-      </div>
-      <div className='flex flex-col'>
-        {ortRun.userDisplayName && (
-          <div className='flex items-center gap-2 text-sm'>
-            <Label className='font-semibold'>Created by:</Label>
-            {ortRun.userDisplayName.username ? (
-              <Tooltip>
-                <TooltipTrigger className='cursor-pointer'>
-                  {ortRun.userDisplayName.fullName ||
-                    ortRun.userDisplayName.username}
-                </TooltipTrigger>
-                <TooltipContent>
-                  {ortRun.userDisplayName.username}
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              <span>{ortRun.userDisplayName.fullName}</span>
-            )}
-          </div>
-        )}
-        <div className='flex items-center gap-2 text-sm'>
-          <Label className='font-semibold'>Created at:</Label>
-          <TimestampWithUTC timestamp={ortRun.createdAt} />
-        </div>
-        <div className='flex items-center gap-2 text-sm'>
-          <Label className='font-semibold'>Duration:</Label>
-          <RunDuration
-            createdAt={ortRun.createdAt}
-            finishedAt={ortRun.finishedAt ?? undefined}
-          />
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 };

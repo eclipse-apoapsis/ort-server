@@ -24,7 +24,15 @@ type PageHeaderProps = {
   /** Sits right after the title, e.g. a favorite button or a status mark. */
   adornment?: React.ReactNode;
   description?: React.ReactNode;
+  /** Details under the title, such as a description list of the facts of a run. */
+  meta?: React.ReactNode;
   actions?: React.ReactNode;
+  /**
+   * Puts the actions on their own line under the title on every screen size, so that they stay in
+   * the same place however long the title and details are. By default they sit to the right of
+   * the title and wrap below it only when there is no room.
+   */
+  actionsBelow?: boolean;
   className?: string;
 };
 
@@ -33,12 +41,17 @@ export const PageHeader = ({
   title,
   adornment,
   description,
+  meta,
   actions,
+  actionsBelow = false,
   className,
 }: PageHeaderProps) => (
   <header
     className={cn(
-      'flex flex-wrap items-start justify-between gap-x-8 gap-y-4',
+      'flex gap-x-8 gap-y-4',
+      actionsBelow
+        ? 'flex-col items-start'
+        : 'flex-wrap items-start justify-between',
       className
     )}
   >
@@ -54,6 +67,7 @@ export const PageHeader = ({
           {description}
         </p>
       )}
+      {meta}
     </div>
     {actions && (
       <div className='flex flex-wrap items-center gap-2'>{actions}</div>
