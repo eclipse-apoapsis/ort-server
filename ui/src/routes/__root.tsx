@@ -17,9 +17,8 @@
  * License-Filename: LICENSE
  */
 
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
-import React, { Suspense, useState } from 'react';
+import { useState } from 'react';
 
 import { getServerSettingByKeyOptions } from '@/api/@tanstack/react-query.gen';
 import { RouterContext } from '@/app';
@@ -30,22 +29,12 @@ import { HelpPanel } from '@/components/help/help-panel';
 import { RailContext } from '@/components/rail-context';
 import { setCustomFavicon } from '@/helpers/set-custom-favicon';
 
-// Don't use Router devtools in production.
-const TanStackRouterDevtools = import.meta.env.PROD
-  ? () => null
-  : React.lazy(() =>
-      import('@tanstack/react-router-devtools').then((res) => ({
-        default: res.TanStackRouterDevtools,
-      }))
-    );
-
 const RootComponent = () => {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
 
   return (
     <RailContext.Provider value={{ slot, open, setOpen }}>
-      <ReactQueryDevtools initialIsOpen={false} />
       <div className='flex min-h-screen w-full'>
         <AppRail slotRef={setSlot} />
         {/* While the drawer is open, the page behind it cannot be reached. */}
@@ -62,9 +51,6 @@ const RootComponent = () => {
         </div>
       </div>
       <HelpPanel />
-      <Suspense>
-        <TanStackRouterDevtools />
-      </Suspense>
     </RailContext.Provider>
   );
 };
