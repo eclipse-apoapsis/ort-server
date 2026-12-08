@@ -30,6 +30,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { config } from '@/config';
 import { isRunFinished } from '@/helpers/job-helpers';
 import { RUN_JOBS } from '@/helpers/run-jobs';
+import {
+  RuleViolationsPreview,
+  VulnerabilitiesPreview,
+} from './-components/findings-previews';
 import { IssuesStatisticsCard } from './-components/issues-statistics-card';
 import { PackagesStatisticsCard } from './-components/packages-statistics-card';
 import { RuleViolationsStatisticsCard } from './-components/rule-violations-statistics-card';
@@ -163,6 +167,10 @@ const RunComponent = () => {
           </Link>
         </StatisticsRow>
       </QueryBoundary>
+      <div className='grid gap-8 lg:grid-cols-2'>
+        <RuleViolationsPreview ortRun={ortRun} params={params} />
+        <VulnerabilitiesPreview ortRun={ortRun} params={params} />
+      </div>
     </div>
   );
 };
