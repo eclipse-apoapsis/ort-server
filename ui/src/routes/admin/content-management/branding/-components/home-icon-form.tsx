@@ -154,7 +154,7 @@ export function HomeIconForm() {
 
   return (
     <SheetSection title='Home Icons'>
-      <p className='text-muted-foreground max-w-[75ch] text-[0.8125rem] text-pretty'>
+      <p className='text-muted-foreground max-w-[75ch] text-sm text-pretty'>
         Customise the home icons for light/dark mode by providing URLs to icon
         images. The toggle specifies whether the default ORT Server icon should
         be used or the icons from the provided URLs. In case only one URL is

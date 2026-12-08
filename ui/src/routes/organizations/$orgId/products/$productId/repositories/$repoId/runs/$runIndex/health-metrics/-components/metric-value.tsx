@@ -50,7 +50,7 @@ const MetricScale = ({ metric }: { metric: HealthMetric }) => {
         {Array.from({ length: steps }, (_, index) => (
           <span
             key={index}
-            className={`h-3 w-1.5 rounded-[1px] ${index < filled ? color : 'bg-muted'}`}
+            className={`h-3 w-1.5 rounded-xs ${index < filled ? color : 'bg-muted'}`}
           />
         ))}
       </span>

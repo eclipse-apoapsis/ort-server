@@ -106,7 +106,7 @@ export const OrgSwitcher = () => {
               <span className='text-rail-muted text-[0.625rem] leading-3 font-medium tracking-[0.06em] uppercase'>
                 Organization
               </span>
-              <span className='text-rail-highlight truncate text-[0.8125rem] leading-5 font-medium'>
+              <span className='text-rail-highlight truncate text-sm font-medium'>
                 {orgId === undefined ? 'All organizations' : (name ?? '…')}
               </span>
             </span>

@@ -85,7 +85,7 @@ const ProfilePage = () => {
         }
       />
       <SheetSection title='Account'>
-        <dl className='grid max-w-2xl grid-cols-1 border-t text-[0.8125rem] sm:grid-cols-[12rem_1fr]'>
+        <dl className='grid max-w-2xl grid-cols-1 border-t text-sm sm:grid-cols-[12rem_1fr]'>
           {profileFields.map(({ label, key }) => {
             const value = profile?.[key];
 

@@ -115,7 +115,7 @@ export function ProductNameForm() {
 
   return (
     <SheetSection title='Product Name'>
-      <p className='text-muted-foreground max-w-[75ch] text-[0.8125rem] text-pretty'>
+      <p className='text-muted-foreground max-w-[75ch] text-sm text-pretty'>
         Customize the product name. The toggle specifies whether the default
         product name "ORT Server" should be used or the specified product name.
       </p>

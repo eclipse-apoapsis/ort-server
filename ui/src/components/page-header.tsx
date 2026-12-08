@@ -50,7 +50,7 @@ export const PageHeader = ({
         {adornment}
       </div>
       {description && (
-        <p className='text-muted-foreground max-w-[75ch] text-[0.8125rem] text-pretty'>
+        <p className='text-muted-foreground max-w-[75ch] text-sm text-pretty'>
           {description}
         </p>
       )}
@@ -80,7 +80,7 @@ export const SheetSection = ({
       <h2 className='flex items-baseline gap-2 text-[0.9375rem] font-semibold'>
         {title}
         {meta && (
-          <span className='text-muted-foreground text-[0.8125rem] font-normal'>
+          <span className='text-muted-foreground text-sm font-normal'>
             {meta}
           </span>
         )}

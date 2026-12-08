@@ -113,7 +113,7 @@ export const EpssChart = ({ epssData }: EpssChartProps) => {
                       <div className='flex w-full items-baseline justify-between gap-4'>
                         <div className='flex items-baseline gap-2'>
                           <div
-                            className='size-2.5 shrink-0 rounded-[2px]'
+                            className='size-2.5 shrink-0 rounded-sm'
                             style={{
                               backgroundColor: `var(--color-${name})`,
                             }}
@@ -200,7 +200,7 @@ export const EpssChart = ({ epssData }: EpssChartProps) => {
                       <div className='flex w-full items-baseline justify-between gap-4'>
                         <div className='flex items-baseline gap-2'>
                           <div
-                            className='size-2.5 shrink-0 rounded-[2px]'
+                            className='size-2.5 shrink-0 rounded-sm'
                             style={{
                               backgroundColor: `var(--color-${name})`,
                             }}

@@ -134,7 +134,7 @@ export const StatisticsCard = ({
           </span>
         )}
         {total !== undefined && isNumber && (
-          <span className='text-muted-foreground text-[0.8125rem]'>
+          <span className='text-muted-foreground text-sm'>
             unresolved
             {total !== value && <> of {total}</>}
           </span>
