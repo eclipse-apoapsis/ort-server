@@ -43,7 +43,7 @@ export const StatusMark = ({
 }) => (
   <span
     className={cn(
-      'inline-flex h-5 w-fit shrink-0 items-center rounded-xs px-1.5 text-[0.6875rem] leading-4 font-semibold tracking-[0.06em] whitespace-nowrap uppercase',
+      'text-2xs tracking-caps inline-flex h-5 w-fit shrink-0 items-center rounded-xs px-1.5 font-semibold whitespace-nowrap uppercase',
       getStatusMarkColor(status),
       className
     )}

@@ -113,7 +113,7 @@ export const StatisticsCard = ({
         {total !== undefined && isNumber ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className='cursor-default text-3xl font-medium tracking-[-0.015em]'>
+              <span className='tracking-figure cursor-default text-3xl font-medium'>
                 {value}
               </span>
             </TooltipTrigger>
@@ -126,7 +126,7 @@ export const StatisticsCard = ({
         ) : (
           <span
             className={cn(
-              'text-3xl font-medium tracking-[-0.015em]',
+              'tracking-figure text-3xl font-medium',
               (muted ?? !isNumber) && 'text-muted-foreground text-xl leading-10'
             )}
           >

@@ -42,10 +42,7 @@ export function LicenseBadge({
   return (
     <Badge
       variant='small'
-      className={cn(
-        'max-w-full align-middle text-[0.7rem] leading-4 font-medium',
-        className
-      )}
+      className={cn('text-2xs max-w-full align-middle font-medium', className)}
       title={title ?? license}
       style={{
         backgroundColor: colors.backgroundColor,

@@ -205,7 +205,7 @@ const RunEntry = ({
             sha1={sha1}
             copyable={false}
             withTooltip={false}
-            className='text-muted-foreground shrink-0 text-[0.6875rem]'
+            className='text-muted-foreground text-2xs shrink-0'
           />
         )}
       </div>

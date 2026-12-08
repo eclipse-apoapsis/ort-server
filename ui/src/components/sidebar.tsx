@@ -59,7 +59,7 @@ export const Sidebar = ({ sections, className, ...props }: SidebarNavProps) => {
         return (
           <div key={index} className='flex flex-col'>
             {section.label && (
-              <h2 className='text-rail-muted px-5 pt-5 pb-1.5 text-[0.6875rem] leading-4 font-medium tracking-[0.06em] uppercase'>
+              <h2 className='text-rail-muted text-2xs tracking-caps px-5 pt-5 pb-1.5 font-medium uppercase'>
                 {section.label}
               </h2>
             )}

@@ -745,7 +745,7 @@ export const CreateRunForm = ({
           </CardContent>
           <CardFooter className='flex flex-col items-start gap-4'>
             {Object.keys(form.formState.errors).length > 0 && (
-              <div className='text-destructive text-[0.8rem] font-medium'>
+              <div className='text-destructive text-sm font-medium'>
                 {flattenErrors(form.formState.errors).map(
                   ({ path, message }) => (
                     <div key={path}>

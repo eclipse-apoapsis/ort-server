@@ -103,7 +103,7 @@ export const OrgSwitcher = () => {
               className='bg-rail-active text-rail-highlight ring-rail-highlight/10 ring-1'
             />
             <span className='flex min-w-0 flex-1 flex-col'>
-              <span className='text-rail-muted text-[0.625rem] leading-3 font-medium tracking-[0.06em] uppercase'>
+              <span className='text-rail-muted text-3xs tracking-caps font-medium uppercase'>
                 Organization
               </span>
               <span className='text-rail-highlight truncate text-sm font-medium'>

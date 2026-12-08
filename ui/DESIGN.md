@@ -262,18 +262,24 @@ aligns. Mono is reserved for things a user would copy: rule names, package ident
 revisions, CVE IDs.
 
 The type scale is compressed for density: `sm` is 13px and is the body size; `base` is
-14px (inputs); `2xl` is 28px.
+14px (inputs); `2xl` is 28px. Below the body sit `2xs` (11px, labels, marks and badges)
+and `3xs` (10px, the smallest labels); between `sm` and `base` sits `md` (15px, titles),
+each with its own line height.
+
+Letter spacing has tokens too: `tracking-caps` (0.06em) for uppercase labels and marks,
+`tracking-mark` (0.02em) for badges, `tracking-heading` (-0.01em) for the brand and card
+titles, and `tracking-figure` (-0.015em) for the page title and large figures.
 
 ### Hierarchy
 
-- **Headline** (600, 1.75rem/2rem, -0.015em): The one page title on a sheet, in the page
+- **Headline** (600, `text-2xl`, `tracking-figure`): The one page title on a sheet, in the page
   header.
-- **Title** (600, 0.9375rem/1.25rem): Section headings on a sheet and card titles, with a
+- **Title** (600, `text-md`): Section headings on a sheet and card titles, with a
   muted 13px count beside them.
-- **Body** (400, 0.8125rem/1.25rem, tabular): Default text and table cells.
-- **Label** (500, 0.6875rem/1rem, 0.06em, uppercase, muted): Captions that name data or a
+- **Body** (400, `text-sm`, tabular): Default text and table cells.
+- **Label** (500, `text-2xs`, `tracking-caps`, uppercase, muted): Captions that name data or a
   control, such as table column heads. Use the `label-caps` utility.
-- **Mark** (600, 0.6875rem/1rem, 0.06em, uppercase): Status marks.
+- **Mark** (600, `text-2xs`, `tracking-caps`, uppercase): Status marks.
 - **Identifier** (JetBrains Mono, `font-mono`): Rule names, package IDs, CVE IDs,
   revisions. Code, keyboard and sample text are set at 0.92em.
 
