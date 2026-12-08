@@ -24,10 +24,12 @@ import type { ReactNode } from 'react';
 import { getRepositoryRunOptions } from '@/api/@tanstack/react-query.gen';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { QueryBoundary, QueryErrorFallback } from '@/components/query-boundary';
+import { RunTimeline } from '@/components/run-timeline';
 import { StatisticsCard, StatisticsRow } from '@/components/statistics-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { config } from '@/config';
 import { isRunFinished } from '@/helpers/job-helpers';
+import { RUN_JOBS } from '@/helpers/run-jobs';
 import { IssuesStatisticsCard } from './-components/issues-statistics-card';
 import { PackagesStatisticsCard } from './-components/packages-statistics-card';
 import { RuleViolationsStatisticsCard } from './-components/rule-violations-statistics-card';
@@ -64,93 +66,104 @@ const RunComponent = () => {
   });
 
   return (
-    <QueryBoundary
-      fallback={
-        <RunStatisticsFallback value={<Skeleton className='h-8 w-12' />} />
-      }
-      errorFallback={(props) => (
-        <RunStatisticsFallback value={<QueryErrorFallback {...props} />} />
-      )}
-      resetKey={ortRun.id}
-    >
-      <StatisticsRow className='[&>a:hover]:bg-muted/60'>
-        <Link
-          to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/rule-violations'
-          params={{
-            orgId: params.orgId,
-            productId: params.productId,
-            repoId: params.repoId,
-            runIndex: params.runIndex,
-          }}
-          search={{
-            sortBy: [{ id: 'severity', desc: true }],
-            itemResolved: ['Unresolved'],
-          }}
-        >
-          <RuleViolationsStatisticsCard
-            jobIncluded={ortRun.jobConfigs.evaluator !== undefined}
-            runId={ortRun.id}
-            status={ortRun.jobs.evaluator?.status}
-          />
-        </Link>
-        <Link
-          to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/vulnerabilities'
-          params={{
-            orgId: params.orgId,
-            productId: params.productId,
-            repoId: params.repoId,
-            runIndex: params.runIndex,
-          }}
-          search={{
-            sortBy: [
-              { id: 'rating', desc: true },
-              { id: 'epssScore', desc: true },
-            ],
-            itemResolved: ['Unresolved'],
-          }}
-        >
-          <VulnerabilitiesStatisticsCard
-            jobIncluded={ortRun.jobConfigs.advisor !== undefined}
-            runId={ortRun.id}
-            status={ortRun.jobs.advisor?.status}
-          />
-        </Link>
-        <Link
-          to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/packages'
-          params={{
-            orgId: params.orgId,
-            productId: params.productId,
-            repoId: params.repoId,
-            runIndex: params.runIndex,
-          }}
-        >
-          <PackagesStatisticsCard
-            jobIncluded={ortRun.jobConfigs.analyzer !== undefined}
-            runId={ortRun.id}
-            status={ortRun.jobs.analyzer?.status}
-          />
-        </Link>
-        <Link
-          to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/issues'
-          params={{
-            orgId: params.orgId,
-            productId: params.productId,
-            repoId: params.repoId,
-            runIndex: params.runIndex,
-          }}
-          search={{
-            sortBy: [{ id: 'severity', desc: true }],
-            itemResolved: ['Unresolved'],
-          }}
-        >
-          <IssuesStatisticsCard
-            jobIncluded={ortRun.jobConfigs.analyzer !== undefined}
-            runId={ortRun.id}
-            status={ortRun.jobs.analyzer?.status}
-          />
-        </Link>
-      </StatisticsRow>
-    </QueryBoundary>
+    <div className='flex flex-col gap-8'>
+      <RunTimeline
+        createdAt={ortRun.createdAt}
+        finishedAt={ortRun.finishedAt}
+        status={ortRun.status}
+        jobs={ortRun.jobs}
+        included={RUN_JOBS.filter(
+          ({ key }) => (ortRun.resolvedJobConfigs ?? ortRun.jobConfigs)[key]
+        ).map(({ key }) => key)}
+      />
+      <QueryBoundary
+        fallback={
+          <RunStatisticsFallback value={<Skeleton className='h-8 w-12' />} />
+        }
+        errorFallback={(props) => (
+          <RunStatisticsFallback value={<QueryErrorFallback {...props} />} />
+        )}
+        resetKey={ortRun.id}
+      >
+        <StatisticsRow className='[&>a:hover]:bg-muted/60'>
+          <Link
+            to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/rule-violations'
+            params={{
+              orgId: params.orgId,
+              productId: params.productId,
+              repoId: params.repoId,
+              runIndex: params.runIndex,
+            }}
+            search={{
+              sortBy: [{ id: 'severity', desc: true }],
+              itemResolved: ['Unresolved'],
+            }}
+          >
+            <RuleViolationsStatisticsCard
+              jobIncluded={ortRun.jobConfigs.evaluator !== undefined}
+              runId={ortRun.id}
+              status={ortRun.jobs.evaluator?.status}
+            />
+          </Link>
+          <Link
+            to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/vulnerabilities'
+            params={{
+              orgId: params.orgId,
+              productId: params.productId,
+              repoId: params.repoId,
+              runIndex: params.runIndex,
+            }}
+            search={{
+              sortBy: [
+                { id: 'rating', desc: true },
+                { id: 'epssScore', desc: true },
+              ],
+              itemResolved: ['Unresolved'],
+            }}
+          >
+            <VulnerabilitiesStatisticsCard
+              jobIncluded={ortRun.jobConfigs.advisor !== undefined}
+              runId={ortRun.id}
+              status={ortRun.jobs.advisor?.status}
+            />
+          </Link>
+          <Link
+            to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/packages'
+            params={{
+              orgId: params.orgId,
+              productId: params.productId,
+              repoId: params.repoId,
+              runIndex: params.runIndex,
+            }}
+          >
+            <PackagesStatisticsCard
+              jobIncluded={ortRun.jobConfigs.analyzer !== undefined}
+              runId={ortRun.id}
+              status={ortRun.jobs.analyzer?.status}
+            />
+          </Link>
+          <Link
+            to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/issues'
+            params={{
+              orgId: params.orgId,
+              productId: params.productId,
+              repoId: params.repoId,
+              runIndex: params.runIndex,
+            }}
+            search={{
+              sortBy: [{ id: 'severity', desc: true }],
+              itemResolved: ['Unresolved'],
+            }}
+          >
+            <IssuesStatisticsCard
+              jobIncluded={ortRun.jobConfigs.analyzer !== undefined}
+              runId={ortRun.id}
+              status={ortRun.jobs.analyzer?.status}
+            />
+          </Link>
+        </StatisticsRow>
+      </QueryBoundary>
+    </div>
   );
 };
 

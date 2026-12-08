@@ -114,6 +114,11 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
     return location.searchStr ? `${pathname}${location.searchStr}` : pathname;
   };
 
+  // The overview shows the jobs on the run timeline, so the header leaves them out there.
+  const isOverview = location.pathname
+    .replace(/\/$/, '')
+    .endsWith(`/runs/${params.runIndex}`);
+
   const repoParams = {
     orgId: params.orgId,
     productId: params.productId,
@@ -184,15 +189,17 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
           <Detail term='Run ID'>
             <span className='font-medium'>{ortRun.id}</span>
           </Detail>
-          <Detail term='Jobs' hideTerm>
-            <OrtRunJobStatus
-              jobs={ortRun.jobs}
-              orgId={params.orgId}
-              productId={params.productId}
-              repoId={params.repoId}
-              runIndex={params.runIndex}
-            />
-          </Detail>
+          {!isOverview && (
+            <Detail term='Jobs' hideTerm>
+              <OrtRunJobStatus
+                jobs={ortRun.jobs}
+                orgId={params.orgId}
+                productId={params.productId}
+                repoId={params.repoId}
+                runIndex={params.runIndex}
+              />
+            </Detail>
+          )}
         </dl>
       }
       actions={
