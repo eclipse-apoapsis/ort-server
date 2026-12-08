@@ -30,6 +30,8 @@ export interface SidebarNavProps {
       params?: LinkProps['params'];
       search?: LinkProps['search'];
       title: string;
+      /** A count shown at the end of the item, such as the unresolved findings of a run. */
+      count?: number;
       icon?: React.ComponentType<{
         className?: string;
       }>;
@@ -104,6 +106,11 @@ export const Sidebar = ({ sections, className, ...props }: SidebarNavProps) => {
                     </span>
                   )}
                   <span className='min-w-0 flex-1 truncate'>{item.title}</span>
+                  {item.count !== undefined && (
+                    <span className='text-rail-muted text-2xs'>
+                      {item.count}
+                    </span>
+                  )}
                 </Link>
               ) : null;
             })}
