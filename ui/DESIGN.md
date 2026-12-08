@@ -164,8 +164,7 @@ own, always shown next to their names. Links are ink, not blue.
 
 **Key Characteristics:**
 
-- Every page is a white sheet on a pale ground, beside a navigation rail that is ink
-  in both modes.
+- Every page is a white sheet beside a navigation rail that is ink in both modes.
 - Ink on white in light mode, light ink on near black in dark mode.
 - 1px hairlines; 2px corners at most on working surfaces, 1px on marks.
 - Flat at rest; soft shadows only on layers that float (menus, popovers, dialogs, toasts).
@@ -212,7 +211,8 @@ block.
 
 ### Neutral
 
-- **Ground** (`ground`, #f3f3f1; dark #0b0c0e): Behind the sheet.
+- **Ground** (`ground`, #f3f3f1; dark #0b0c0e): The page body, seen only where the
+  browser scrolls past the sheet.
 - **Background** (`background`, #ffffff; dark #17181d): The sheet, cards, inputs.
 - **Muted Surface** (`muted`, `secondary`, #f3f3f1; dark #202127): Table footers, selected
   rows, secondary buttons, code blocks.
@@ -293,12 +293,11 @@ or a group. They are not decorative eyebrows above page headings.
 ## Layout
 
 The frame is a rail plus a sheet. The ink rail is 232px wide and full height (sticky on
-desktop; a drawer below the `md` breakpoint, behind a 40% black scrim). The sheet sits 8px
-inside the viewport on desktop with a hairline border and 2px corners, on the ground
-color; on phones it goes edge to edge. Inside the sheet a 48px sticky top bar (95% sheet
-with a backdrop blur, hairline below) carries the breadcrumb, which starts at the product,
-the run ID field, the mode toggle and the avatar. The organization is chosen in the rail's
-switcher, not the breadcrumb.
+desktop; a drawer below the `md` breakpoint, behind a 40% black scrim). The sheet fills the
+rest of the viewport edge to edge, with no border, corners or gap around it. Inside the
+sheet a 48px sticky top bar (95% sheet with a backdrop blur, hairline below) carries the
+breadcrumb, which starts at the product, the run ID field, the mode toggle and the
+avatar. The organization is chosen in the rail's switcher, not the breadcrumb.
 
 Content is capped at 1680px and padded 32px on desktop, 16px on phones, 24px from the top.
 Blocks on a sheet stack with 24px gaps.
@@ -431,8 +430,8 @@ When the figures are links, the hovered one takes the muted surface.
 
 ### Do:
 
-- **Do** set every page on a white sheet over the ground with the ink rail beside it, in
-  both light and dark mode.
+- **Do** set every page on a white sheet with the ink rail beside it, in both light and
+  dark mode.
 - **Do** keep crimson to the brand, the current position (active rail item, active tab,
   selected row) and live state.
 - **Do** color jobs only with their ORT job colors, and use the status family and the
