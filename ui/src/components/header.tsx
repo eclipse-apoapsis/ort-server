@@ -180,7 +180,7 @@ export const Header = () => {
   }
 
   return (
-    <header className='bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-4 border-b px-4 backdrop-blur md:top-2 md:rounded-t-sm md:border-t md:px-8'>
+    <header className='bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-4 border-b px-4 backdrop-blur md:px-8'>
       <div className='flex min-w-0 flex-row items-center gap-3'>
         <Button
           variant='ghost'
