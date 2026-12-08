@@ -93,7 +93,7 @@ const renderBar = (runIndex: number, suffix = '/config?tab=jobs') => {
       { path: runsRoute },
       {
         path: runRoute,
-        children: [{ path: 'config' }],
+        children: [{ path: 'config' }, { path: 'sbom' }],
       },
       {
         path: '/organizations/$orgId/products/$productId/repositories/$repoId/create-run',
@@ -112,13 +112,13 @@ describe('RunDetailsBar', () => {
     const { container } = renderBar(3);
 
     expect(
-      await screen.findByRole('link', { name: 'Previous' })
+      await screen.findByRole('link', { name: 'Previous run' })
     ).toHaveAttribute('href', `${runPath}/1/config?tab=jobs`);
-    expect(screen.getByRole('link', { name: 'All' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'All runs' })).toHaveAttribute(
       'href',
       runPath
     );
-    expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Next run' })).toHaveAttribute(
       'href',
       `${runPath}/5/config?tab=jobs`
     );
@@ -130,10 +130,10 @@ describe('RunDetailsBar', () => {
   });
 
   it.each([
-    { neighbours: { previous: null, next: 3 }, name: 'Previous' },
-    { neighbours: { previous: 3, next: null }, name: 'Next' },
-    { neighbours: undefined, name: 'Previous' },
-    { neighbours: undefined, name: 'Next' },
+    { neighbours: { previous: null, next: 3 }, name: 'Previous run' },
+    { neighbours: { previous: 3, next: null }, name: 'Next run' },
+    { neighbours: undefined, name: 'Previous run' },
+    { neighbours: undefined, name: 'Next run' },
   ])(
     'disables the $name link without a run to go to',
     async ({ neighbours, name }) => {
@@ -141,12 +141,23 @@ describe('RunDetailsBar', () => {
 
       renderBar(3, '');
 
-      expect((await screen.findByText(name)).closest('a')).toHaveAttribute(
+      expect(await screen.findByLabelText(name)).toHaveAttribute(
         'aria-disabled',
         'true'
       );
     }
   );
+
+  it('names the run and links to its reports', async () => {
+    renderBar(3, '');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Run 3' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Download reports' })
+    ).toHaveAttribute('href', `${runPath}/3/sbom`);
+  });
 
   it('disables rerun without permission', async () => {
     mocks.canTriggerRun = false;
