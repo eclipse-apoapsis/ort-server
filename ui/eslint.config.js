@@ -37,6 +37,18 @@ const handWrittenTypeOrShape =
   /(^|[\s:!])-?((text|leading|tracking|rounded(-[a-z]{1,2})?)-\[-?[0-9.]+(px|rem|em)\]|leading-\[[0-9.]+\]|text-(3xs|2xs|xs|sm|md|base|lg|[0-9]?xl)\x2f(?!\[inherit\]))/
     .source;
 
+// A Tailwind class that sets a fixed palette color, such as `bg-blue-500`,
+// `hover:text-white` or `border-t-[#fff]`, instead of a color token from the
+// theme. Palette hues need a shade number, which keeps tokens such as
+// `bg-neutral-soft` out of the match. The overlays behind dialogs, sheets and
+// the rail drawer, `bg-black/50` and `bg-black/40`, darken whatever is behind
+// them in both modes and stay allowed; the same shades in any other utility do
+// not. `\x2f` is a slash, which the selector syntax does not accept inside a
+// pattern.
+const handWrittenColor =
+  /(^|[\s:!])(?!bg-black\x2f[45]0(?![\w-]))(bg|text|border(-[xytrblse])?|fill|stroke|ring(-offset)?|inset-ring|outline|decoration|divide|from|via|to|accent|caret|shadow|inset-shadow|drop-shadow|text-shadow|placeholder)-((red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-[0-9]{2,3}(?![\w-])|black(?![\w-])|white(?![\w-])|\[(#|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\())/
+    .source;
+
 export default defineConfig([
   {
     ignores: [
@@ -102,6 +114,11 @@ export default defineConfig([
           selector: `Literal[value=/${handWrittenTypeOrShape}/], TemplateElement[value.raw=/${handWrittenTypeOrShape}/]`,
           message:
             'Use a named design token for this length; add one to the theme if the scale has no suitable value.',
+        },
+        {
+          selector: `Literal[value=/${handWrittenColor}/], TemplateElement[value.raw=/${handWrittenColor}/]`,
+          message:
+            'Use a color token from the theme; add one if no token fits.',
         },
       ],
       // Report conditions that can never change the outcome, such as `?.` on a
