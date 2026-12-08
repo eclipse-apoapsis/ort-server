@@ -17,6 +17,7 @@
  * License-Filename: LICENSE
  */
 
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Outlet } from '@tanstack/react-router';
 import {
   Boxes,
@@ -34,15 +35,53 @@ import {
   ShieldQuestion,
   SquareScissors,
 } from 'lucide-react';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 
-import { getRepositoryRunOptions } from '@/api/@tanstack/react-query.gen';
+import {
+  getRepositoryRunOptions,
+  getRunStatisticsOptions,
+} from '@/api/@tanstack/react-query.gen';
 import { PageLayout } from '@/components/page-layout';
 import { SidebarNavProps } from '@/components/sidebar';
+import { config } from '@/config';
+import { isJobFinished, isRunFinished } from '@/helpers/job-helpers';
 import { RunDetailsBar } from './-components/run-details-bar';
 
 const Layout = () => {
   const params = Route.useParams();
+
+  // The rail shows how many unresolved findings and how many packages the run has, once its jobs
+  // have found them. The figures on the run overview read the same statistics, so refreshing them here
+  // while the run is active keeps those current too.
+  const { data: ortRun } = useQuery(
+    getRepositoryRunOptions({
+      path: {
+        repositoryId: Number.parseInt(params.repoId),
+        ortRunIndex: Number.parseInt(params.runIndex),
+      },
+    })
+  );
+  const runFinished = isRunFinished(ortRun?.status);
+  const anyJobFinished =
+    ortRun !== undefined &&
+    Object.values(ortRun.jobs).some((job) => isJobFinished(job?.status));
+  const { data: statistics, refetch: refetchStatistics } = useQuery({
+    ...getRunStatisticsOptions({ path: { runId: ortRun?.id ?? 0 } }),
+    enabled: anyJobFinished,
+    refetchInterval: runFinished ? false : config.pollInterval,
+  });
+
+  // A run can finish between two polls: fetch its final statistics once more, as polling stops.
+  const runWasActive = useRef(false);
+  useEffect(() => {
+    if (ortRun === undefined) return;
+    if (!runFinished) {
+      runWasActive.current = true;
+    } else if (runWasActive.current) {
+      runWasActive.current = false;
+      if (anyJobFinished) void refetchStatistics();
+    }
+  }, [ortRun, runFinished, anyJobFinished, refetchStatistics]);
 
   const sections: SidebarNavProps['sections'] = [
     {
@@ -60,6 +99,7 @@ const Layout = () => {
       items: [
         {
           title: 'Rule Violations',
+          count: statistics?.ruleViolationsCount ?? undefined,
           to: '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/rule-violations',
           params,
           search: {
@@ -88,6 +128,7 @@ const Layout = () => {
         },
         {
           title: 'Vulnerabilities',
+          count: statistics?.vulnerabilitiesCount ?? undefined,
           to: '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/vulnerabilities',
           params,
           search: {
@@ -124,6 +165,7 @@ const Layout = () => {
         },
         {
           title: 'Packages',
+          count: statistics?.packagesCount ?? undefined,
           to: '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/packages',
           params,
           icon: () => <Boxes className='h-4 w-4' />,
@@ -158,6 +200,7 @@ const Layout = () => {
       items: [
         {
           title: 'Issues',
+          count: statistics?.issuesCount ?? undefined,
           to: '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/issues',
           params,
           search: {
