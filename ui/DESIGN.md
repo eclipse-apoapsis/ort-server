@@ -47,24 +47,24 @@ colors:
 typography:
   title:
     fontFamily: "'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.9375rem"
+    fontSize: "1rem"
     fontWeight: 600
-    lineHeight: "1.25rem"
+    lineHeight: "1.375rem"
   body:
     fontFamily: "'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.8125rem"
+    fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
     fontFeature: "tnum"
   label:
     fontFamily: "'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.6875rem"
+    fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: "1rem"
     letterSpacing: "0.06em"
   mark:
     fontFamily: "'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.6875rem"
+    fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: "1rem"
     letterSpacing: "0.06em"
@@ -261,10 +261,10 @@ small and dense, with tabular figures switched on so that every count, duration 
 aligns. Mono is reserved for things a user would copy: rule names, package identifiers,
 revisions, CVE IDs.
 
-The type scale is compressed for density: `sm` is 13px and is the body size; `base` is
-14px (inputs); `2xl` is 28px. Below the body sit `2xs` (11px, labels, marks and badges)
-and `3xs` (10px, the smallest labels); between `sm` and `base` sits `md` (15px, titles),
-each with its own line height.
+The type scale is compact: `sm` is 14px and is the body size, the same as the earlier UI,
+so that text reads comfortably; `base` is 15px (inputs on phones), `md` 16px (titles),
+`lg` 18px and `2xl` 28px. Below the body sit `xs` (13px, captions), `2xs` (12px, labels,
+marks and badges) and `3xs` (11px, the smallest labels), each with its own line height.
 
 Letter spacing has tokens too: `tracking-caps` (0.06em) for uppercase labels and marks,
 `tracking-mark` (0.02em) for badges, `tracking-heading` (-0.01em) for the brand and card
@@ -275,7 +275,7 @@ titles, and `tracking-figure` (-0.015em) for the page title and large figures.
 - **Headline** (600, `text-2xl`, `tracking-figure`): The one page title on a sheet, in the page
   header.
 - **Title** (600, `text-md`): Section headings on a sheet and card titles, with a
-  muted 13px count beside them.
+  muted 14px count beside them.
 - **Body** (400, `text-sm`, tabular): Default text and table cells.
 - **Label** (500, `text-2xs`, `tracking-caps`, uppercase, muted): Captions that name data or a
   control, such as table column heads. Use the `label-caps` utility.
@@ -339,7 +339,7 @@ Borders are 1px hairlines.
 
 Quiet and ink led; the primary action is the darkest thing on the page.
 
-- **Shape:** 2px corners; 32px high, 14px side padding (12px with an icon); 13px medium
+- **Shape:** 2px corners; 32px high, 14px side padding (12px with an icon); 14px medium
   text; 16px icons. Small buttons are 28px, icon buttons 32px square.
 - **Primary:** ink fill, white text; hover drops to 85% ink.
 - **Outline:** background fill with a field stroke border; hover fills with the hover
@@ -352,19 +352,19 @@ Quiet and ink led; the primary action is the darkest thing on the page.
 
 ### Status Marks and Badges
 
-- **Status mark:** 20px high, 1px corners, 6px padding, 11px semibold uppercase with
+- **Status mark:** 20px high, 1px corners, 6px padding, 12px semibold uppercase with
   0.06em tracking, the status written out ("Finished with issues"). Finished is green on
   green tint, finished with issues amber on amber tint, failed red on red tint, created
   and scheduled on the neutral tint, running crimson. Use `StatusMark`.
-- **Badge:** 20px, 1px corners, 11px semibold, 0.02em tracking; the destructive badge is
+- **Badge:** 20px, 1px corners, 12px semibold, 0.02em tracking; the destructive badge is
   red on red tint.
 
 ### Page Header and Sections
 
 - **Page header** (`PageHeader`): the headline, an adornment right after it (a favorite
-  star, a status mark), a muted 13px description of at most 75 characters per line, and
+  star, a status mark), a muted 14px description of at most 75 characters per line, and
   the page's actions on the right; the actions wrap below the title on narrow screens.
-- **Sections** (`SheetSection`): a 15px semibold title with an optional muted count and
+- **Sections** (`SheetSection`): a 16px semibold title with an optional muted count and
   the section's own actions, then its content: a table straight on the sheet, or a form
   in a card of at most 672px. Sections stack with 24px to 32px gaps; there is no card
   around a page.
@@ -372,7 +372,7 @@ Quiet and ink led; the primary action is the darkest thing on the page.
 ### Cards
 
 - **Corners:** 2px. **Background:** background. **Shadow:** none. **Border:** 1px hairline.
-- **Padding:** 20px vertical and horizontal, 16px gaps; titles 15px semibold.
+- **Padding:** 20px vertical and horizontal, 16px gaps; titles 16px semibold.
 
 ### Inputs and Fields
 
@@ -391,20 +391,20 @@ tab is ink with a 2px crimson underline.
 
 - **Head:** 32px, column names as labels (`label-caps`), 12px side padding, hairline
   below. Sort buttons are 24px with 14px chevrons.
-- **Rows:** 13px text, hairline dividers, hover at 70% of the muted surface; a selected
+- **Rows:** 14px text, hairline dividers, hover at 70% of the muted surface; a selected
   row takes the muted surface and the inset crimson bar.
-- **Pagination:** 28px controls and muted 13px captions.
+- **Pagination:** 28px controls and muted 14px captions.
 
 ### Navigation
 
 - **Rail:** always ink, in both modes. The brand (the configurable home icon at 24px and
-  the product name, 15px semibold white) heads it at 56px; the organization switcher
+  the product name, 16px semibold white) heads it at 56px; the organization switcher
   follows (44px, rail hairline border, a tiny uppercase "Organization" label over the
   name). Inside an organization or the administration, a scope block names the current
-  product, repository or run under a hairline, then the sections of the page with 11px
+  product, repository or run under a hairline, then the sections of the page with 12px
   uppercase rail muted labels. Elsewhere the rail holds a general navigation: Home,
   Organizations, Administration for superusers, Profile, Preferences and About.
-- **Rail items:** 32px rows, 20px inset, a 16px icon 8px before the 13px rail text, so
+- **Rail items:** 32px rows, 20px inset, a 16px icon 8px before the 14px rail text, so
   each item can be found by shape too. Hover and current both use rail active; the
   current item turns white, medium weight, with a 2px crimson bar on its left edge.
 - **Breadcrumb:** in the top bar, on one line, from the product down; each level is a
@@ -417,7 +417,7 @@ tab is ink with a 2px crimson underline.
 A row of figures divided by hairlines (`StatisticsRow` of `StatisticsCard`): an uppercase
 caption (`label-caps`), the number at 32px with a muted "unresolved of N" note, a 4px
 segmented bar of the breakdown (1px gaps, most severe first, hairline color when empty),
-and a 12px muted line that spells out the breakdown, joined by middots ("1 error · 2
+and a 13px muted line that spells out the breakdown, joined by middots ("1 error · 2
 warnings", "Maven 1160 · NPM 202"); a description replaces that line when there is one. A
 value that is a state rather than a figure, such as "Skipped" or a dash, is set muted and
 smaller. No icons, no card.
