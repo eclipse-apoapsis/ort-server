@@ -68,10 +68,16 @@ const Brand = () => {
   return (
     <Link
       to='/'
-      className='text-rail-highlight text-md tracking-heading flex h-14 shrink-0 items-center gap-2.5 px-5 font-semibold'
+      // The whole name is part of the branding, so a name that does not fit beside the icon
+      // moves to a row of its own below it instead of being cut off.
+      className='text-rail-highlight text-md tracking-heading flex min-h-14 min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 px-5 py-3 font-semibold'
     >
-      <img src={src} alt='' className='h-6 w-auto max-w-24 object-contain' />
-      <span className='truncate'>{productName}</span>
+      <img
+        src={src}
+        alt=''
+        className='h-6 w-auto max-w-24 shrink-0 object-contain'
+      />
+      <span className='leading-tight break-words'>{productName}</span>
     </Link>
   );
 };
@@ -205,7 +211,7 @@ export const AppRail = ({
           <button
             type='button'
             onClick={() => setOpen(false)}
-            className='hover:bg-rail-active mr-3 grid size-8 place-items-center rounded-sm md:hidden'
+            className='hover:bg-rail-active mr-3 grid size-8 shrink-0 place-items-center rounded-sm md:hidden'
           >
             <X className='size-4' />
             <span className='sr-only'>Close navigation</span>
