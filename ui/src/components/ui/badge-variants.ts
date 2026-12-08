@@ -10,7 +10,7 @@
 import { cva } from 'class-variance-authority';
 
 export const badgeVariants = cva(
-  'inline-flex h-5 items-center justify-center rounded-xs border px-1.5 text-[0.6875rem] leading-4 font-semibold tracking-[0.02em] w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none aria-invalid:border-destructive transition-colors overflow-hidden',
+  'inline-flex h-5 items-center justify-center rounded-xs border px-1.5 text-2xs font-semibold tracking-mark w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none aria-invalid:border-destructive transition-colors overflow-hidden',
   {
     variants: {
       variant: {
@@ -23,7 +23,7 @@ export const badgeVariants = cva(
         outline:
           'text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         small:
-          'border-transparent bg-primary h-4 px-1 font-semibold text-[0.625rem] leading-3 text-primary-foreground',
+          'border-transparent bg-primary h-4 px-1 font-semibold text-3xs text-primary-foreground',
       },
     },
     defaultVariants: {

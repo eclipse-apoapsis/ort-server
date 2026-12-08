@@ -66,7 +66,7 @@ const RailScope = () => {
             : undefined;
     return (
       <div className='border-rail-border mx-3 mt-1 mb-1 border-t px-2 pt-4'>
-        <div className='text-rail-muted text-[0.625rem] leading-3 font-medium tracking-[0.06em] uppercase'>
+        <div className='text-rail-muted text-3xs tracking-caps font-medium uppercase'>
           {scope.caption}
         </div>
         {name && (

@@ -68,7 +68,7 @@ const Brand = () => {
   return (
     <Link
       to='/'
-      className='text-rail-highlight flex h-14 shrink-0 items-center gap-2.5 px-5 text-[0.9375rem] font-semibold tracking-[-0.01em]'
+      className='text-rail-highlight text-md tracking-heading flex h-14 shrink-0 items-center gap-2.5 px-5 font-semibold'
     >
       <img src={src} alt='' className='h-6 w-auto max-w-24 object-contain' />
       <span className='truncate'>{productName}</span>

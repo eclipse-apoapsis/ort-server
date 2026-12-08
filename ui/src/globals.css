@@ -107,10 +107,16 @@
   --font-mono:
     'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.75rem;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-sm: 0.8125rem;
   --text-sm--line-height: 1.25rem;
+  --text-md: 0.9375rem;
+  --text-md--line-height: 1.25rem;
   --text-base: 0.875rem;
   --text-base--line-height: 1.375rem;
   --text-lg: 1rem;
@@ -121,6 +127,11 @@
   --text-2xl--line-height: 2rem;
   --text-3xl: 2rem;
   --text-3xl--line-height: 2.5rem;
+
+  --tracking-caps: 0.06em;
+  --tracking-mark: 0.02em;
+  --tracking-heading: -0.01em;
+  --tracking-figure: -0.015em;
 
   --radius-xs: 1px;
   --radius-sm: 2px;
@@ -336,10 +347,10 @@
 }
 
 @utility label-caps {
-  font-size: 0.6875rem;
-  line-height: 1rem;
+  font-size: var(--text-2xs);
+  line-height: var(--text-2xs--line-height);
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--muted-foreground);
 }

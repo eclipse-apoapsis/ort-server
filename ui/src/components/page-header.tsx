@@ -44,7 +44,7 @@ export const PageHeader = ({
   >
     <div className='flex min-w-0 flex-col gap-1.5'>
       <div className='flex min-w-0 items-center gap-2'>
-        <h1 className='min-w-0 text-2xl font-semibold tracking-[-0.015em] wrap-break-word'>
+        <h1 className='tracking-figure min-w-0 text-2xl font-semibold wrap-break-word'>
           {title}
         </h1>
         {adornment}
@@ -77,7 +77,7 @@ export const SheetSection = ({
 }) => (
   <section className={cn('flex min-w-0 flex-col gap-3', className)}>
     <div className='flex min-h-8 flex-wrap items-center justify-between gap-3'>
-      <h2 className='flex items-baseline gap-2 text-[0.9375rem] font-semibold'>
+      <h2 className='text-md flex items-baseline gap-2 font-semibold'>
         {title}
         {meta && (
           <span className='text-muted-foreground text-sm font-normal'>
