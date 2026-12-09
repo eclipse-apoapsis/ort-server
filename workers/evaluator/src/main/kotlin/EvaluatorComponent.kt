@@ -22,6 +22,8 @@ package org.eclipse.apoapsis.ortserver.workers.evaluator
 import org.eclipse.apoapsis.ortserver.components.authorization.service.AuthorizationService
 import org.eclipse.apoapsis.ortserver.components.authorization.service.DbAuthorizationService
 import org.eclipse.apoapsis.ortserver.components.provenancefilestorage.OrtServerFileArchiveStorage
+import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionEventStore
+import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionService
 import org.eclipse.apoapsis.ortserver.components.resolutions.ruleviolations.RuleViolationResolutionEventStore
 import org.eclipse.apoapsis.ortserver.components.resolutions.ruleviolations.RuleViolationResolutionService
 import org.eclipse.apoapsis.ortserver.dao.databaseModule
@@ -107,6 +109,8 @@ class EvaluatorComponent : EndpointComponent<EvaluatorRequest>(EvaluatorEndpoint
         singleOf(::RepositoryService)
         singleOf(::RuleViolationResolutionEventStore)
         singleOf(::RuleViolationResolutionService)
+        singleOf(::IssueResolutionEventStore)
+        singleOf(::IssueResolutionService)
 
         singleOf(::EvaluatorRunner)
         singleOf(::EvaluatorWorker)
