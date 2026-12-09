@@ -20,6 +20,7 @@
 package org.eclipse.apoapsis.ortserver.workers.evaluator
 
 import org.eclipse.apoapsis.ortserver.dao.transaction
+import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.transport.EndpointComponent
@@ -31,7 +32,7 @@ import org.eclipse.apoapsis.ortserver.workers.common.validateForProcessing
 
 import org.jetbrains.exposed.v1.jdbc.Database
 
-import org.ossreviewtoolkit.model.Severity
+import org.ossreviewtoolkit.model.Severity as OrtSeverity
 import org.ossreviewtoolkit.utils.ort.ORT_VERSION
 
 import org.slf4j.LoggerFactory
@@ -69,6 +70,10 @@ internal class EvaluatorWorker(
                 getValidEvaluatorJob(job.id)
                 ortRunService.storeEvaluatorRun(evaluatorRunnerResult.evaluatorRun.mapToModel(job.id))
                 ortRunService.storeResolvedPackageConfigurations(ortRun.id, evaluatorRunnerResult.packageConfigurations)
+                // Store the issues before the resolved items, as resolutions can only be stored for existing issues.
+                evaluatorRunnerResult.issues.takeUnless { it.isEmpty() }?.let {
+                    ortRunService.storeIssues(ortRun.id, it)
+                }
                 ortRunService.storeResolvedItems(ortRun.id, evaluatorRunnerResult.resolvedItems)
             }
 
@@ -78,12 +83,19 @@ internal class EvaluatorWorker(
                 ruleViolation.mapToModel() !in evaluatorRunnerResult.resolvedItems.ruleViolations.keys
             }
 
+            val allIssues = evaluatorRunnerResult.issues
+            val unresolvedIssues = allIssues.filter { it !in evaluatorRunnerResult.resolvedItems.issues.keys }
+
             logger.info(
                 "Evaluator job ${job.id} finished with ${allRuleViolations.size} total violations" +
-                        " and ${unresolvedRuleViolations.size} unresolved violations."
+                        " and ${unresolvedRuleViolations.size} unresolved violations, and with ${allIssues.size}" +
+                        " total issues and ${unresolvedIssues.size} unresolved issues."
             )
 
-            if (unresolvedRuleViolations.any { it.severity >= Severity.WARNING }) {
+            if (
+                unresolvedRuleViolations.any { it.severity >= OrtSeverity.WARNING } ||
+                unresolvedIssues.any { it.severity >= Severity.WARNING }
+            ) {
                 RunResult.FinishedWithIssues
             } else {
                 RunResult.Success
