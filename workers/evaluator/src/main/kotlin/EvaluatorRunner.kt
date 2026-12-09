@@ -20,13 +20,16 @@
 package org.eclipse.apoapsis.ortserver.workers.evaluator
 
 import org.eclipse.apoapsis.ortserver.components.adminconfig.AdminConfigService
+import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionService
 import org.eclipse.apoapsis.ortserver.components.resolutions.ruleviolations.RuleViolationResolutionService
 import org.eclipse.apoapsis.ortserver.config.Path
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
+import org.eclipse.apoapsis.ortserver.services.ortrun.resolvePackageLicenses
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
 import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
 import org.eclipse.apoapsis.ortserver.workers.common.readConfigFileValueWithDefault
@@ -35,6 +38,7 @@ import org.eclipse.apoapsis.ortserver.workers.common.resolvedConfigurationContex
 
 import org.ossreviewtoolkit.evaluator.Evaluator
 import org.ossreviewtoolkit.model.EvaluatorRun
+import org.ossreviewtoolkit.model.Identifier
 import org.ossreviewtoolkit.model.OrtResult
 import org.ossreviewtoolkit.model.config.CopyrightGarbage
 import org.ossreviewtoolkit.model.config.PackageConfiguration
@@ -59,7 +63,10 @@ class EvaluatorRunner(
     private val adminConfigService: AdminConfigService,
 
     /** The service for obtaining rule violation resolutions managed by the server. */
-    private val ruleViolationResolutionService: RuleViolationResolutionService
+    private val ruleViolationResolutionService: RuleViolationResolutionService,
+
+    /** The service for obtaining issue resolutions managed by the server. */
+    private val issueResolutionService: IssueResolutionService
 ) {
     /**
      * Invoke the [Evaluator] for the current ORT run.
@@ -120,6 +127,7 @@ class EvaluatorRunner(
             adminConfigService,
             repositoryConfigurationResolutions = ortResult.repository.config.resolutions,
             repositoryId = RepositoryId(workerContext.ortRun.repositoryId),
+            issueResolutionService = issueResolutionService,
             ruleViolationResolutionService = ruleViolationResolutionService
         )
 
@@ -133,9 +141,13 @@ class EvaluatorRunner(
         )
 
         val evaluatorRun = evaluator.runScript(script)
+        val resolvedLicenses = resolvedOrtResult.resolvePackageLicenses(licenseInfoResolver, issueSource = "Evaluator")
 
         val resolvedItems = resolutionProvider.matchResolutions(
-            issuesByIdentifier = emptyMap(),
+            issuesByIdentifier = resolvedLicenses.issues.groupBy(
+                { it.identifier?.mapToOrt() ?: Identifier.EMPTY },
+                { it.mapToOrt() }
+            ),
             ruleViolations = evaluatorRun.violations,
             vulnerabilities = emptyList()
         )
@@ -143,7 +155,9 @@ class EvaluatorRunner(
         return EvaluatorRunnerResult(
             evaluatorRun,
             resolvedOrtResult.resolvedConfiguration.packageConfigurations.orEmpty(),
-            resolvedItems
+            resolvedItems,
+            resolvedLicenses.packageLicenses,
+            resolvedLicenses.issues
         )
     }
 }
@@ -160,6 +174,9 @@ data class EvaluatorRunnerResult(
 
     /** The resolutions that match the rule violations and the [issues]. */
     val resolvedItems: ResolvedItemsResult,
+
+    /** The license information of the packages as resolved by ORT with the package configurations applied. */
+    val resolvedPackageLicenses: List<ResolvedPackageLicenses>,
 
     /**
      * The issues that occurred during the evaluation, in addition to the rule violations found by the rules. Rules

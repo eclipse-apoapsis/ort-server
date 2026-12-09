@@ -70,6 +70,7 @@ internal class EvaluatorWorker(
                 getValidEvaluatorJob(job.id)
                 ortRunService.storeEvaluatorRun(evaluatorRunnerResult.evaluatorRun.mapToModel(job.id))
                 ortRunService.storeResolvedPackageConfigurations(ortRun.id, evaluatorRunnerResult.packageConfigurations)
+                ortRunService.storeResolvedPackageLicenses(ortRun.id, evaluatorRunnerResult.resolvedPackageLicenses)
                 // Store the issues before the resolved items, as resolutions can only be stored for existing issues.
                 evaluatorRunnerResult.issues.takeUnless { it.isEmpty() }?.let {
                     ortRunService.storeIssues(ortRun.id, it)

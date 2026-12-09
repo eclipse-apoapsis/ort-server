@@ -52,7 +52,9 @@ import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedConfig
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
+import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.repository.IssueResolution
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
@@ -122,6 +124,7 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { startEvaluatorJob(any()) } returns evaluatorJob
             coEvery { storeEvaluatorRun(any()) } returns mockk()
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
+            coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
 
@@ -150,10 +153,21 @@ class EvaluatorWorkerTest : StringSpec({
             violations = emptyList()
         )
         val resolvedItems = ResolvedItemsResult.EMPTY
+        val resolvedPackageLicenses = listOf(
+            ResolvedPackageLicenses(
+                identifier = Identifier("Maven", "com.example", "package", "1.0"),
+                concludedLicense = null,
+                declaredLicense = "MIT",
+                detectedLicense = null,
+                effectiveLicense = "MIT",
+                appliedLicenseChoices = emptyList()
+            )
+        )
         val evaluatorResult = EvaluatorRunnerResult(
             evaluatorRun = ortEvaluatorRun,
             packageConfigurations = listOf(mockk()),
-            resolvedItems = resolvedItems
+            resolvedItems = resolvedItems,
+            resolvedPackageLicenses = resolvedPackageLicenses
         )
         val runner = mockk<EvaluatorRunner>()
         coEvery { runner.run(any(), any(), any()) } returns evaluatorResult
@@ -174,6 +188,7 @@ class EvaluatorWorkerTest : StringSpec({
             coVerify(exactly = 1) {
                 ortRunService.storeEvaluatorRun(evaluatorRun)
                 ortRunService.storeResolvedItems(ORT_RUN_ID, resolvedItems)
+                ortRunService.storeResolvedPackageLicenses(ORT_RUN_ID, resolvedPackageLicenses)
             }
         }
     }
@@ -187,7 +202,7 @@ class EvaluatorWorkerTest : StringSpec({
         val worker =
             EvaluatorWorker(
                 mockk(),
-                EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>()),
+                EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>(), mockk()),
                 ortRunService,
                 mockk(),
                 mockk()
@@ -197,6 +212,42 @@ class EvaluatorWorkerTest : StringSpec({
             when (val result = worker.run(EVALUATOR_JOB_ID, TRACE_ID)) {
                 is RunResult.Failed -> result.error shouldBe testException
                 else -> AssertionErrorBuilder.fail("Unexpected result: $result")
+            }
+        }
+    }
+
+    "Nothing should be stored if the evaluation fails" {
+        val testException = IllegalStateException("Test exception")
+        val ortRun = mockOrtRun()
+
+        val ortRunService = mockk<OrtRunService> {
+            coEvery { generateOrtResult(any(), failIfRepoInfoMissing = true) } returns OrtResult.EMPTY
+            coEvery { getEvaluatorJob(any()) } returns evaluatorJob
+            coEvery { startEvaluatorJob(any()) } returns evaluatorJob
+        }
+
+        val context = mockk<WorkerContext> {
+            every { this@mockk.ortRun } returns ortRun
+        }
+
+        val environmentService = mockk<EnvironmentService> {
+            coEvery { setupAuthenticationForCurrentRun(context) } just runs
+        }
+
+        val runner = mockk<EvaluatorRunner>()
+        coEvery { runner.run(any(), any(), any()) } throws testException
+
+        val worker = EvaluatorWorker(mockk(), runner, ortRunService, mockContextFactory(context), environmentService)
+
+        mockkTransaction {
+            when (val result = worker.run(EVALUATOR_JOB_ID, TRACE_ID)) {
+                is RunResult.Failed -> result.error shouldBe testException
+                else -> AssertionErrorBuilder.fail("Unexpected result: $result")
+            }
+
+            coVerify(exactly = 0) {
+                ortRunService.storeEvaluatorRun(any())
+                ortRunService.storeResolvedPackageLicenses(any(), any())
             }
         }
     }
@@ -226,6 +277,7 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { startEvaluatorJob(any()) } returns evaluatorJob
             coEvery { storeEvaluatorRun(any()) } returns mockk()
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
+            coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
 
@@ -239,9 +291,9 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { setupAuthenticationForCurrentRun(context) } just runs
         }
 
-        val runner = spyk(EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>()))
+        val runner = spyk(EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>(), mockk()))
         coEvery { runner.run(any(), any(), any()) } returns EvaluatorRunnerResult(
-            OrtTestData.evaluatorRun, emptyList(), ResolvedItemsResult.EMPTY
+            OrtTestData.evaluatorRun, emptyList(), ResolvedItemsResult.EMPTY, emptyList()
         )
         val worker = EvaluatorWorker(
             mockk(),
@@ -287,6 +339,7 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { startEvaluatorJob(any()) } returns evaluatorJob
             coEvery { storeEvaluatorRun(any()) } returns mockk()
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
+            coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
 
@@ -310,11 +363,12 @@ class EvaluatorWorkerTest : StringSpec({
             )
         }.mapKeys { (violation, _) -> violation.mapToModel() }
 
-        val runner = spyk(EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>()))
+        val runner = spyk(EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>(), mockk()))
         coEvery { runner.run(any(), any(), any()) } returns EvaluatorRunnerResult(
             OrtTestData.evaluatorRun,
             emptyList(),
-            ResolvedItemsResult(ruleViolations = resolvedViolations)
+            ResolvedItemsResult(ruleViolations = resolvedViolations),
+            emptyList()
         )
         val worker = EvaluatorWorker(
             mockk(),
@@ -341,7 +395,13 @@ class EvaluatorWorkerTest : StringSpec({
 
         val result = runWorker(
             ortRunService,
-            EvaluatorRunnerResult(OrtEvaluatorRun.EMPTY, emptyList(), ResolvedItemsResult.EMPTY, listOf(issue))
+            EvaluatorRunnerResult(
+                evaluatorRun = OrtEvaluatorRun.EMPTY,
+                packageConfigurations = emptyList(),
+                resolvedItems = ResolvedItemsResult.EMPTY,
+                resolvedPackageLicenses = emptyList(),
+                issues = listOf(issue)
+            )
         )
 
         result shouldBe RunResult.FinishedWithIssues
@@ -358,7 +418,13 @@ class EvaluatorWorkerTest : StringSpec({
 
         val result = runWorker(
             ortRunService,
-            EvaluatorRunnerResult(OrtEvaluatorRun.EMPTY, emptyList(), resolvedItems, listOf(issue))
+            EvaluatorRunnerResult(
+                evaluatorRun = OrtEvaluatorRun.EMPTY,
+                packageConfigurations = emptyList(),
+                resolvedItems = resolvedItems,
+                resolvedPackageLicenses = emptyList(),
+                issues = listOf(issue)
+            )
         )
 
         result shouldBe RunResult.Success
@@ -378,7 +444,7 @@ class EvaluatorWorkerTest : StringSpec({
         val worker =
             EvaluatorWorker(
                 mockk(),
-                EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>()),
+                EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>(), mockk()),
                 ortRunService,
                 mockk(),
                 mockk()
@@ -424,6 +490,7 @@ private fun mockOrtRunService() = mockk<OrtRunService> {
     coEvery { storeEvaluatorRun(any()) } returns mockk()
     coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
     coEvery { storeResolvedItems(any(), any()) } just runs
+    coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
     coEvery { storeIssues(any(), any()) } just runs
 }
 

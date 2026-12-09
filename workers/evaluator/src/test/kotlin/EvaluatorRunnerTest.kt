@@ -42,6 +42,7 @@ import java.io.File
 import org.eclipse.apoapsis.ortserver.components.adminconfig.AdminConfig
 import org.eclipse.apoapsis.ortserver.components.adminconfig.AdminConfigService
 import org.eclipse.apoapsis.ortserver.components.adminconfig.RuleSet
+import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionService
 import org.eclipse.apoapsis.ortserver.components.resolutions.ruleviolations.RuleViolationResolutionService
 import org.eclipse.apoapsis.ortserver.config.ConfigException
 import org.eclipse.apoapsis.ortserver.config.ConfigManager
@@ -56,6 +57,7 @@ import org.eclipse.apoapsis.ortserver.model.SecretSource
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
 import org.eclipse.apoapsis.ortserver.model.runs.repository.RuleViolationResolution as ServerRuleViolationResolution
 import org.eclipse.apoapsis.ortserver.model.runs.repository.RuleViolationResolutionReason as ServerRuleViolationResolutionReason
+import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.shared.orttestdata.OrtTestData
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
@@ -99,7 +101,10 @@ class EvaluatorRunnerTest : WordSpec({
     val ruleViolationResolutionService = mockk<RuleViolationResolutionService> {
         coEvery { getResolutionsForRepository(any()) } returns com.github.michaelbull.result.Ok(emptyList())
     }
-    val runner = EvaluatorRunner(mockk(), adminConfigService, ruleViolationResolutionService)
+    val issueResolutionService = mockk<IssueResolutionService> {
+        coEvery { getResolutionsForRepository(any()) } returns com.github.michaelbull.result.Ok(emptyList())
+    }
+    val runner = EvaluatorRunner(mockk(), adminConfigService, ruleViolationResolutionService, issueResolutionService)
 
     "run" should {
         "return an EvaluatorRun with one rule violation" {
@@ -170,6 +175,27 @@ class EvaluatorRunnerTest : WordSpec({
                     licenseFindingCurations = listOf(OrtTestData.licenseFindingCuration)
                 )
             )
+        }
+
+        "resolve the licenses of the packages with the package configurations applied" {
+            val ruleSet = testRuleSet.copy(evaluatorRules = PACKAGE_CONFIGURATION_RULES)
+            adminConfigService.initRuleSet(ruleSet)
+
+            val result = runner.run(
+                OrtTestData.result,
+                EvaluatorJobConfiguration(),
+                createWorkerContext()
+            )
+
+            // The package configuration of the test data excludes the path of LicenseRef-detected-excluded and curates
+            // LicenseRef-detected1 to LicenseRef-detected1-concluded. The package curation sets a concluded license.
+            with(result.resolvedPackageLicenses.single()) {
+                identifier shouldBe OrtTestData.pkgIdentifier.mapToModel()
+                concludedLicense shouldBe "LicenseRef-concluded"
+                detectedLicense shouldBe
+                    "LicenseRef-detected1-concluded AND LicenseRef-detected2 AND LicenseRef-detected3"
+                effectiveLicense shouldBe "LicenseRef-concluded"
+            }
         }
 
         "use the package configurations from the configured providers" {
