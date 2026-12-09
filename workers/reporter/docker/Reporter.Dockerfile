@@ -26,6 +26,7 @@ ARG BASE_IMAGE_TAG="latest"
 FROM --platform=linux/amd64 python:3.14-slim AS scancode-license-data-build
 
 # Keep in sync with Scanner.Dockerfile
+# renovate: datasource=pypi depName=scancode-toolkit
 ARG SCANCODE_VERSION=32.5.0
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
