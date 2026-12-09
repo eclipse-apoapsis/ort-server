@@ -193,8 +193,8 @@ block.
 
 - **ORT Job Colors**: Analyzer teal (rgb 0,175,170), Advisor violet (rgb 153,123,183),
   Scanner rose (rgb 209,78,96), Evaluator blue (rgb 51,153,204), Reporter orange
-  (rgb 242,144,86). They color jobs in charts and legends. They come from the ORT brand
-  and are the same in both modes.
+  (rgb 242,144,86). They color the job segments of the run timeline, jobs in charts and
+  legends. They come from the ORT brand and are the same in both modes.
 
 ### Tertiary
 
@@ -364,6 +364,12 @@ Quiet and ink led; the primary action is the darkest thing on the page.
 - **Page header** (`PageHeader`): the headline, an adornment right after it (a favorite
   star, a status mark), a muted 14px description of at most 75 characters per line, and
   the page's actions on the right; the actions wrap below the title on narrow screens.
+- **Run header:** a page header titled "Run 12", with the status mark and the favorite
+  star beside the title. Under it, a muted line of details (revision, creator, creation
+  time, duration, run ID and the job strip) puts each value in foreground after its
+  term. Its actions always stand on their own line under the details, so that they are in
+  the same place on every run page: the run pager first, previous run, "All runs" and next
+  run as one group of outline buttons, followed by "Download reports" and Rerun.
 - **Sections** (`SheetSection`): a 16px semibold title with an optional muted count and
   the section's own actions, then its content: a table straight on the sheet, or a form
   in a card of at most 672px. Sections stack with 24px to 32px gaps; there is no card
@@ -407,6 +413,8 @@ tab is ink with a 2px crimson underline.
 - **Rail items:** 32px rows, 20px inset, a 16px icon 8px before the 14px rail text, so
   each item can be found by shape too. Hover and current both use rail active; the
   current item turns white, medium weight, with a 2px crimson bar on its left edge.
+  An item may end with a muted 12px count, such as the unresolved rule violations of a
+  run.
 - **Breadcrumb:** in the top bar, on one line, from the product down; each level is a
   switcher among its siblings.
 - **Mobile:** the rail becomes a drawer opened from a ghost menu button in the header and
@@ -425,6 +433,35 @@ smaller. No icons, no card.
 The figures stand in equal columns divided by vertical hairlines, the first flush with
 the content edge; below the `md` breakpoint they stack, divided by horizontal hairlines.
 When the figures are links, the hovered one takes the muted surface.
+
+### Run Timeline
+
+The jobs of a run on one time axis (`RunTimeline`), the first thing on the run overview.
+An ink rule heads it with a caption ("Run timeline · 5 jobs", followed by the jobs that
+are not included) and, at the right, the elapsed time and the run status in status color.
+Each job is a 6px flat segment in its ORT job color, placed and sized by when it ran, that
+draws in from the left with an expo ease (700ms, staggered by position). Jobs that run at
+the same time take extra lanes 8px apart over hairline tracks. Labels with the job's
+duration stand on 1px ticks in the job's color that reach down to its lane, and step up a
+tier, 20px each, for every label they would overlap; near the right end they end at their
+segment instead. Failed
+segments are hatched in error red at 135°. Muted time axis ticks run below. While the run
+is active, a 2px crimson marker stands at its end and pulses. Below `md` the positioned
+labels give way to a list of jobs with color squares and durations. In both, a failed job
+says "failed" in error red instead of its duration. Labels are spaced by the width of the
+axis in pixels and by the way they run, so they clear each other on any screen; a job that
+failed before it started sits where it failed.
+
+### Findings Previews
+
+Below the summary figures, the run overview lists the six most severe unresolved rule
+violations and vulnerabilities side by side, stacked below `lg`. Each preview is a section
+with its unresolved count and an "All …" link to its page. A row is a link: the severity
+or rating as an 8px square and uppercase word, the rule or vulnerability ID in mono over
+the package, and for vulnerabilities their EPSS score on the right, the value they are
+sorted by after the rating. It opens its page filtered to that finding, with the finding's
+row open. A preview says in muted text when its job was not part of the run, has not
+finished yet, will not finish because the run failed, or found nothing unresolved.
 
 ## Do's and Don'ts
 

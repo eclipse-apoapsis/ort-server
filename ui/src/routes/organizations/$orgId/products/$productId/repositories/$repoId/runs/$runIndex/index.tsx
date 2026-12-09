@@ -68,6 +68,8 @@ const RunComponent = () => {
     refetchInterval: (run) =>
       isRunFinished(run.state.data?.status) ? false : pollInterval,
   });
+  // The server can add or remove jobs when it resolves the configuration of the run.
+  const jobConfigs = ortRun.resolvedJobConfigs ?? ortRun.jobConfigs;
 
   return (
     <div className='flex flex-col gap-8'>
@@ -76,9 +78,9 @@ const RunComponent = () => {
         finishedAt={ortRun.finishedAt}
         status={ortRun.status}
         jobs={ortRun.jobs}
-        included={RUN_JOBS.filter(
-          ({ key }) => (ortRun.resolvedJobConfigs ?? ortRun.jobConfigs)[key]
-        ).map(({ key }) => key)}
+        included={RUN_JOBS.filter(({ key }) => jobConfigs[key]).map(
+          ({ key }) => key
+        )}
       />
       <QueryBoundary
         fallback={
@@ -104,7 +106,7 @@ const RunComponent = () => {
             }}
           >
             <RuleViolationsStatisticsCard
-              jobIncluded={ortRun.jobConfigs.evaluator !== undefined}
+              jobIncluded={jobConfigs.evaluator != null}
               runId={ortRun.id}
               status={ortRun.jobs.evaluator?.status}
             />
@@ -126,7 +128,7 @@ const RunComponent = () => {
             }}
           >
             <VulnerabilitiesStatisticsCard
-              jobIncluded={ortRun.jobConfigs.advisor !== undefined}
+              jobIncluded={jobConfigs.advisor != null}
               runId={ortRun.id}
               status={ortRun.jobs.advisor?.status}
             />
@@ -141,7 +143,7 @@ const RunComponent = () => {
             }}
           >
             <PackagesStatisticsCard
-              jobIncluded={ortRun.jobConfigs.analyzer !== undefined}
+              jobIncluded={jobConfigs.analyzer != null}
               runId={ortRun.id}
               status={ortRun.jobs.analyzer?.status}
             />
@@ -160,7 +162,7 @@ const RunComponent = () => {
             }}
           >
             <IssuesStatisticsCard
-              jobIncluded={ortRun.jobConfigs.analyzer !== undefined}
+              jobIncluded={jobConfigs.analyzer != null}
               runId={ortRun.id}
               status={ortRun.jobs.analyzer?.status}
             />
