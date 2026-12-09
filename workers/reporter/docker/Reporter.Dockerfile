@@ -27,7 +27,7 @@ FROM --platform=linux/amd64 python:3.14-slim AS scancode-license-data-build
 
 # Keep in sync with Scanner.Dockerfile
 # renovate: datasource=pypi depName=scancode-toolkit
-ARG SCANCODE_VERSION=32.5.0
+ARG SCANCODE_VERSION=33.0.0
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
@@ -40,7 +40,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 # Use pip to install ScanCode
 RUN curl -Os https://raw.githubusercontent.com/nexB/scancode-toolkit/v$SCANCODE_VERSION/requirements.txt && \
-    pip install -U --constraint requirements.txt scancode-toolkit==$SCANCODE_VERSION setuptools && \
+    pip install -U --constraint requirements.txt scancode-toolkit==$SCANCODE_VERSION licensedcode-data setuptools && \
     rm requirements.txt
 
 # Extract ScanCode license data to directory.
