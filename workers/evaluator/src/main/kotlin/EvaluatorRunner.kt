@@ -25,6 +25,7 @@ import org.eclipse.apoapsis.ortserver.config.Path
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
+import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
 import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
@@ -157,6 +158,12 @@ data class EvaluatorRunnerResult(
      */
     val packageConfigurations: List<PackageConfiguration>,
 
-    /** The resolutions that match the rule violations. */
-    val resolvedItems: ResolvedItemsResult
+    /** The resolutions that match the rule violations and the [issues]. */
+    val resolvedItems: ResolvedItemsResult,
+
+    /**
+     * The issues that occurred during the evaluation, in addition to the rule violations found by the rules. Rules
+     * cannot create issues, so these are created by the evaluator worker itself.
+     */
+    val issues: List<Issue> = emptyList()
 )

@@ -25,6 +25,7 @@ import io.kotest.matchers.shouldBe
 
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -46,11 +47,14 @@ import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.Hierarchy
 import org.eclipse.apoapsis.ortserver.model.JobStatus
 import org.eclipse.apoapsis.ortserver.model.OrtRun
+import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedConfiguration
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
+import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
+import org.eclipse.apoapsis.ortserver.model.runs.repository.IssueResolution
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerRun
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
@@ -331,6 +335,40 @@ class EvaluatorWorkerTest : StringSpec({
         }
     }
 
+    "A 'finished with issues' result should be returned if the evaluator run has unresolved issues" {
+        val ortRunService = mockOrtRunService()
+        val issue = createIssue()
+
+        val result = runWorker(
+            ortRunService,
+            EvaluatorRunnerResult(OrtEvaluatorRun.EMPTY, emptyList(), ResolvedItemsResult.EMPTY, listOf(issue))
+        )
+
+        result shouldBe RunResult.FinishedWithIssues
+
+        coVerify(exactly = 1) {
+            ortRunService.storeIssues(ORT_RUN_ID, listOf(issue))
+        }
+    }
+
+    "A 'Success' result should be returned if the issues of the evaluator run are resolved" {
+        val ortRunService = mockOrtRunService()
+        val issue = createIssue()
+        val resolvedItems = ResolvedItemsResult(issues = mapOf(issue to listOf(mockk<IssueResolution>())))
+
+        val result = runWorker(
+            ortRunService,
+            EvaluatorRunnerResult(OrtEvaluatorRun.EMPTY, emptyList(), resolvedItems, listOf(issue))
+        )
+
+        result shouldBe RunResult.Success
+
+        coVerifyOrder {
+            ortRunService.storeIssues(ORT_RUN_ID, listOf(issue))
+            ortRunService.storeResolvedItems(ORT_RUN_ID, resolvedItems)
+        }
+    }
+
     "An ignore result should be returned for an invalid job" {
         val invalidJob = evaluatorJob.copy(status = JobStatus.FINISHED)
         val ortRunService = mockk<OrtRunService> {
@@ -377,6 +415,44 @@ private fun mockContextFactory(context: WorkerContext = mockk()): WorkerContextF
         }
     }
 }
+
+/** Create a mock [OrtRunService] for an evaluator job that accepts all data to store. */
+private fun mockOrtRunService() = mockk<OrtRunService> {
+    coEvery { generateOrtResult(any(), failIfRepoInfoMissing = true) } returns OrtResult.EMPTY
+    coEvery { getEvaluatorJob(any()) } returns evaluatorJob
+    coEvery { startEvaluatorJob(any()) } returns evaluatorJob
+    coEvery { storeEvaluatorRun(any()) } returns mockk()
+    coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
+    coEvery { storeResolvedItems(any(), any()) } just runs
+    coEvery { storeIssues(any(), any()) } just runs
+}
+
+/** Run an [EvaluatorWorker] with the given [ortRunService] whose runner returns the given [runnerResult]. */
+private suspend fun runWorker(ortRunService: OrtRunService, runnerResult: EvaluatorRunnerResult): RunResult {
+    val context = mockk<WorkerContext> {
+        every { this@mockk.ortRun } returns mockOrtRun()
+    }
+
+    val environmentService = mockk<EnvironmentService> {
+        coEvery { setupAuthenticationForCurrentRun(context) } just runs
+    }
+
+    val runner = mockk<EvaluatorRunner> {
+        coEvery { run(any(), any(), any()) } returns runnerResult
+    }
+
+    val worker = EvaluatorWorker(mockk(), runner, ortRunService, mockContextFactory(context), environmentService)
+
+    return mockkTransaction { worker.run(EVALUATOR_JOB_ID, TRACE_ID) }
+}
+
+private fun createIssue() =
+    Issue(
+        timestamp = Instant.parse("2025-06-18T07:42:17Z"),
+        source = "Evaluator",
+        message = "Test issue.",
+        severity = Severity.WARNING
+    )
 
 private fun mockOrtRun() = mockk<OrtRun> {
     every { id } returns ORT_RUN_ID
