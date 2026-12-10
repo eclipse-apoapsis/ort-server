@@ -307,6 +307,10 @@ avatar. The organization is chosen in the rail's switcher, not the breadcrumb.
 Content is capped at 1680px and padded 32px on desktop, 16px on phones, 24px from the top.
 Blocks on a sheet stack with 24px gaps.
 
+A list that scrolls within the sheet, such as the run durations, shows that it goes on: its
+scrollbar stays in view (`scrollbar-visible`), and it fades out over its last 48px while
+more follows below, since Firefox, macOS and phones hide scrollbars until scrolled.
+
 ## Elevation & Depth
 
 Working surfaces are flat. Depth comes from 1px hairlines and the muted surface; the `xs`,
@@ -405,6 +409,18 @@ tab is ink with a 2px crimson underline.
 - **Rows:** 14px text, hairline dividers, hover at 70% of the muted surface; a selected
   row takes the muted surface and the inset crimson bar.
 - **Pagination:** 28px controls and muted 14px captions.
+- **Runs list:** the runs of a repository are a list, not a table, so that a run
+  rearranges its properties to the width of the list instead of scrolling sideways. From
+  75.5rem, each run is one line under a header that names the columns, and the revision
+  takes the remaining width. From 42.5rem, a run takes two lines: run, status, jobs,
+  findings and actions, then the revision beside the creation time, creator and duration.
+  Below that, phones stack them. "Run 12" opens the run; the actions are icon buttons.
+  The duration carries a timer icon wherever there is no column header to name it.
+- **Count changes:** under a count of findings, how it changed since the previous run, in
+  12px figures lined up with the count's icon: "+3" in error red, "−2" (a true minus
+  sign) in ok green. Unchanged counts, and counts whose job did not finish in both runs,
+  show nothing, so that the changes stand out down a list. The change names the previous
+  run on hover and for screen readers ("3 more than run 4").
 
 ### Navigation
 
@@ -456,6 +472,20 @@ labels give way to a list of jobs with color squares and durations. In both, a f
 says "failed" in error red instead of its duration. Labels are spaced by the width of the
 axis in pixels and by the way they run, so they clear each other on any screen; a job that
 failed before it started sits where it failed.
+
+### Run Comparison
+
+"Compare runs" in the actions of the Runs section, shown from two runs on, opens a dialog
+that compares the newest run with the one before it. Two pickers, "Before" and "After",
+labelled with `label-caps`, offer the newest 100 runs with their creation time and
+revision, and a swap button stands between them. Below, two sections with `text-md`
+headings: "Findings", a table of the issues, vulnerabilities, rule violations and
+packages of both runs with the change, colored as count changes are, except that a
+change in packages stays muted, since more packages are not worse; and "Configuration",
+the difference of the resolved job configurations, with a muted summary beside the
+heading. A count whose job did not finish in a run is a muted dash. On phones, the
+pickers stay side by side and the table narrows its padding, so nothing scrolls
+sideways.
 
 ### Findings Previews
 

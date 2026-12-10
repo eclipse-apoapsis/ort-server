@@ -20,7 +20,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,10 +33,28 @@ import { JobDurations } from '@/components/charts/job-durations';
 import { VulnerabilityMetrics } from '@/components/charts/vulnerability-metrics';
 import { ChartContainer } from '@/components/ui/chart';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { toastError } from '@/lib/toast';
 
-const navigate = vi.hoisted(() => vi.fn());
+// A link to a run shows where it leads, as the router is not set up here.
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    params,
+    children,
+    ...props
+  }: {
+    params: Record<string, string>;
+    children: ReactNode;
+  }) => (
+    <a
+      href={`/organizations/${params.orgId}/products/${params.productId}/repositories/${params.repoId}/runs/${params.runIndex}`}
+      {...props}
+    >
+      {children}
+    </a>
+  ),
+}));
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
+vi.mock('@/lib/toast', () => ({ toastError: vi.fn() }));
 
 vi.mock('@/api/sdk.gen', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/sdk.gen')>()),
@@ -248,32 +266,161 @@ describe('JobDurations', () => {
     return queryClient;
   };
 
-  const bar = (runIndex: number) =>
-    screen.findByRole('button', { name: new RegExp(`"runId":${runIndex},`) });
+  const row = (runIndex: number) =>
+    screen.findByRole('link', { name: `Run ${runIndex}, 4m` });
 
   it('shows the durations of newly loaded runs', async () => {
     respondWithRuns(run(1));
     const queryClient = renderJobDurations();
 
-    expect(await bar(1)).toBeInTheDocument();
+    expect(await row(1)).toBeInTheDocument();
 
     respondWithRuns(run(1), run(2));
     await queryClient.refetchQueries();
 
-    expect(await bar(2)).toBeInTheDocument();
+    expect(await row(2)).toBeInTheDocument();
   });
 
-  it('navigates to the run of a clicked bar', async () => {
-    const user = userEvent.setup();
+  it('links each row to its run', async () => {
     respondWithRuns(run(1), run(2));
     renderJobDurations();
 
-    await user.click(await bar(2));
+    expect(await row(2)).toHaveAttribute(
+      'href',
+      '/organizations/1/products/2/repositories/3/runs/2'
+    );
+  });
 
-    expect(navigate).toHaveBeenCalledWith(
+  it('includes the time spent on infrastructure when asked to', async () => {
+    const user = userEvent.setup();
+    respondWithRuns(run(1));
+    renderJobDurations();
+
+    await user.click(
+      await screen.findByLabelText('Include infrastructure durations')
+    );
+
+    expect(
+      screen.getByRole('link', { name: 'Run 1, 10m' })
+    ).toBeInTheDocument();
+  });
+
+  it('shows the time a run took before its first job when infrastructure is included', async () => {
+    const user = userEvent.setup();
+    respondWithRuns({ ...run(1), status: 'FAILED', jobs: {} });
+    renderJobDurations();
+
+    expect(
+      await screen.findByRole('link', { name: 'Run 1, no job has started' })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Include infrastructure durations'));
+
+    expect(
+      screen.getByRole('link', { name: 'Run 1, 10m' })
+    ).toBeInTheDocument();
+  });
+
+  it('fades out at the bottom while more runs follow below', async () => {
+    // Every element is 200px high here; the runs take 1000px.
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(
+      1000
+    );
+    respondWithRuns(run(1));
+    renderJobDurations();
+    await row(1);
+    const list = screen.getByRole('list', { name: 'Run durations' });
+
+    expect(list).toHaveAttribute('data-more-below');
+
+    list.scrollTop = 800;
+    fireEvent.scroll(list);
+
+    expect(list).not.toHaveAttribute('data-more-below');
+  });
+
+  it('shares the runs of the page with the runs list, which asks for one more', async () => {
+    respondWithRuns(...Array.from({ length: 11 }, (_, i) => run(11 - i)));
+    renderJobDurations();
+
+    expect(await row(11)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Run 1,/ })).toBeNull();
+    expect(vi.mocked(getRepositoryRuns)).toHaveBeenCalledWith(
       expect.objectContaining({
-        params: { orgId: '1', productId: '2', repoId: '3', runIndex: '2' },
+        query: { limit: 11, offset: 0, sort: '-index' },
       })
     );
+  });
+
+  it('keeps the durations of running jobs growing between polls', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(Date.parse('2026-01-01T00:02:00Z'));
+    try {
+      const running = run(1);
+      respondWithRuns({
+        ...running,
+        finishedAt: undefined,
+        status: 'ACTIVE',
+        jobs: {
+          analyzer: {
+            ...running.jobs.analyzer!,
+            finishedAt: undefined,
+            status: 'RUNNING',
+          },
+        },
+      });
+      renderJobDurations();
+
+      expect(
+        await screen.findByRole('link', { name: 'Run 1, 1m' })
+      ).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(120_000));
+
+      expect(
+        screen.getByRole('link', { name: 'Run 1, 3m' })
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A refresh fails while a run is active, so that the clock keeps rendering the chart.
+  const failRefreshWhileRunning = async (customRuns: boolean) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(Date.parse('2026-01-01T00:02:00Z'));
+    vi.mocked(toastError).mockClear();
+    respondWithRuns({ ...run(1), finishedAt: undefined, status: 'ACTIVE' });
+    const queryClient = renderJobDurations();
+    await screen.findByRole('link', { name: /^Run 1,/ });
+
+    if (customRuns) {
+      await userEvent.setup().click(screen.getAllByRole('radio')[1]!);
+      await screen.findByRole('link', { name: /^Run 1,/ });
+    }
+
+    vi.mocked(getRepositoryRuns).mockRejectedValue(new Error('Unavailable'));
+    await queryClient.refetchQueries();
+    act(() => vi.advanceTimersByTime(5_000));
+  };
+
+  it('tells once that the runs it asked for could not be refreshed', async () => {
+    try {
+      await failRefreshWhileRunning(true);
+
+      expect(toastError).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('leaves telling about the runs on the page to the runs list', async () => {
+    try {
+      await failRefreshWhileRunning(false);
+
+      expect(toastError).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

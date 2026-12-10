@@ -18,9 +18,8 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
+import { Link } from '@tanstack/react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getRepositoryRunsOptions } from '@/api/@tanstack/react-query.gen';
 import {
@@ -30,58 +29,14 @@ import {
 } from '@/components/form/runs-filter-form';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { SheetSection } from '@/components/page-header';
-import { RunDuration } from '@/components/run-duration';
-import {
-  ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-} from '@/components/ui/chart';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { config } from '@/config';
-import {
-  convertDurationToHms,
-  getDurationChartData,
-} from '@/helpers/calculate-duration';
+import { convertDurationToHms } from '@/helpers/calculate-duration';
+import { layoutRunDurations, RUN_JOBS } from '@/helpers/run-jobs';
+import { useNow } from '@/hooks/use-now';
 import { toastError } from '@/lib/toast';
-
-const chartConfig = {
-  infrastructure: {
-    label: 'Infrastructure',
-    color: 'var(--muted-foreground)',
-  },
-  analyzer: {
-    label: 'Analyzer',
-    color: 'var(--analyzer)',
-  },
-  advisor: {
-    label: 'Advisor',
-    color: 'var(--advisor)',
-  },
-  scanner: {
-    label: 'Scanner',
-    color: 'var(--scanner)',
-  },
-  evaluator: {
-    label: 'Evaluator',
-    color: 'var(--evaluator)',
-  },
-  reporter: {
-    label: 'Reporter',
-    color: 'var(--reporter)',
-  },
-} satisfies ChartConfig;
-
-const legendOrderWorkers = [
-  'analyzer',
-  'advisor',
-  'scanner',
-  'evaluator',
-  'reporter',
-];
+import { cn } from '@/lib/utils';
 
 type JobDurationsProps = {
   repoId: string;
@@ -91,26 +46,30 @@ type JobDurationsProps = {
 
 const pollInterval = config.pollInterval;
 
+/**
+ * The durations of the runs of a repository: one row per run with its jobs in their colors on a
+ * time scale shared by all rows, so that longer runs read longer, and its total duration. A row
+ * opens its run.
+ */
 export const JobDurations = ({
   repoId,
   pageIndex,
   pageSize,
 }: JobDurationsProps) => {
-  const navigate = useNavigate();
-
   // This state drives the query for the runs, and it is updated on form submission.
   const [applied, setApplied] = useState<RunsFilterValues>({
     fetchMode: 'VISIBLE_RUNS',
     nRuns: DEFAULT_RUNS,
   });
 
-  // This state is used to toggle the visibility of the infrastructure duration in the chart.
+  // Whether the rows include the time spent on infrastructure before, between and after jobs.
   const [showInfrastructure, setShowInfrastructure] = useState(false);
 
-  // Compute query params from applied values.
-  const limit = applied.fetchMode === 'VISIBLE_RUNS' ? pageSize : applied.nRuns;
-  const offset =
-    applied.fetchMode === 'VISIBLE_RUNS' ? pageIndex * pageSize : undefined;
+  // Compute query params from applied values. The runs on the page are asked for as the runs list
+  // asks for them, one more than it shows, so that both share one query and show the same runs.
+  const showsVisibleRuns = applied.fetchMode === 'VISIBLE_RUNS';
+  const limit = showsVisibleRuns ? pageSize + 1 : applied.nRuns;
+  const offset = showsVisibleRuns ? pageIndex * pageSize : undefined;
 
   const {
     data: runs,
@@ -128,19 +87,39 @@ export const JobDurations = ({
     refetchInterval: pollInterval,
   });
 
-  const chartData = getDurationChartData(runs, showInfrastructure);
+  // Running jobs grow between polls, which return the same runs until a job changes.
+  const now = useNow(
+    !runsIsError &&
+      (runs?.data.some((run) => !run.finishedAt && run.status !== 'FAILED') ??
+        false)
+  );
 
-  // Determine legend order based on whether infrastructure is shown.
-  const legendOrder = showInfrastructure
-    ? [...legendOrderWorkers, 'infrastructure']
-    : legendOrderWorkers;
+  // Once per error rather than on every render, as the clock renders the chart every second. The
+  // runs on the page are those of the runs list, which tells about their errors itself.
+  useEffect(() => {
+    if (runsError && !showsVisibleRuns) {
+      toastError('Unable to load data', runsError);
+    }
+  }, [runsError, showsVisibleRuns]);
+
+  // Whether the list goes on below what it shows. Scrollbars that show only while scrolling, as
+  // in Firefox and on macOS and phones, do not tell, so the list fades out at its bottom.
+  const listRef = useRef<HTMLUListElement>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const updateMoreBelow = useCallback(() => {
+    const list = listRef.current;
+    setMoreBelow(
+      list !== null &&
+        list.scrollTop + list.clientHeight < list.scrollHeight - 1
+    );
+  }, []);
+  useEffect(updateMoreBelow, [updateMoreBelow, runs]);
 
   if (runsIsPending) {
     return <LoadingIndicator />;
   }
 
   if (runsIsError) {
-    toastError('Unable to load data', runsError);
     return;
   }
 
@@ -148,19 +127,14 @@ export const JobDurations = ({
     return null;
   }
 
-  const handleBarClick = (runIndex: string) => {
-    const run = runs.data.find((run) => run.index === Number(runIndex));
-    if (run)
-      navigate({
-        to: '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex',
-        params: {
-          orgId: run.organizationId.toString(),
-          productId: run.productId.toString(),
-          repoId: run.repositoryId.toString(),
-          runIndex: run.index.toString(),
-        },
-      });
-  };
+  const shownRuns = showsVisibleRuns ? runs.data.slice(0, pageSize) : runs.data;
+  const rows = shownRuns.map((run) => ({
+    run,
+    ...layoutRunDurations(run, showInfrastructure, now),
+  }));
+  // The longest run fills the width of its row; all other runs are drawn on the same scale.
+  const scale = Math.max(...rows.map(({ total }) => total), 1);
+  const percent = (ms: number) => (ms / scale) * 100;
 
   return (
     <SheetSection
@@ -200,125 +174,105 @@ export const JobDurations = ({
         </div>
       }
     >
-      <ChartContainer
-        config={chartConfig}
-        className='h-[200px] min-h-[200px] w-full'
+      <ul
+        ref={listRef}
+        aria-label='Run durations'
+        data-more-below={moreBelow || undefined}
+        onScroll={updateMoreBelow}
+        className='scrollbar-visible -mx-2 flex max-h-80 flex-col overflow-y-auto overscroll-contain data-more-below:mask-b-from-[calc(100%-3rem)]'
       >
-        <BarChart
-          accessibilityLayer
-          data={chartData}
-          onClick={(data) => {
-            handleBarClick(data.activeLabel as string);
-          }}
-        >
-          <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey='runId'
-            tickLine={false}
-            tickMargin={10}
-            axisLine={false}
-            reversed
-          />
-          <ChartTooltip
-            wrapperStyle={{ zIndex: 1000 }}
-            content={(props) => (
-              <ChartTooltipContent
-                {...props}
-                hideLabel
-                className='w-[230px]'
-                formatter={(value, name, item, index) => {
-                  return (
-                    <>
-                      <div className='flex w-full items-baseline justify-between'>
-                        <div className='flex items-baseline gap-2'>
-                          <div
-                            className='size-2.5 shrink-0 rounded-sm'
-                            style={{
-                              backgroundColor: `var(--color-${name})`,
-                            }}
-                          />
-                          <div>
-                            {chartConfig[name as keyof typeof chartConfig]
-                              .label || name}
-                          </div>
-                        </div>
-                        <div className='text-muted-foreground font-mono text-xs'>
-                          {convertDurationToHms(Number(value))}
-                        </div>
-                      </div>
-                      {index === item.payload.finishedDurations - 1 && (
-                        <div className='flex w-full flex-col items-center justify-between'>
-                          <div className='flex w-full items-center justify-between'>
-                            Total{showInfrastructure ? ' run' : ' jobs'}{' '}
-                            duration:
-                            <div className='text-muted-foreground mt-0.5 flex flex-col font-mono text-xs'>
-                              <RunDuration
-                                createdAt={
-                                  showInfrastructure
-                                    ? item.payload.createdAt
-                                    : undefined
-                                }
-                                finishedAt={item.payload.finishedAt}
-                                duration={
-                                  showInfrastructure
-                                    ? undefined
-                                    : item.payload.jobsDurationTotal
-                                }
-                              />
-                            </div>
-                          </div>
-                          <div className='text-muted-foreground mt-0.5 text-xs'>
-                            Click bar to go to run
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  );
+        {rows.map(({ run, segments, total, laneCount }) => {
+          // With infrastructure, a run takes time even before its first job starts.
+          const duration =
+            segments.length > 0 || showInfrastructure
+              ? convertDurationToHms(total)
+              : undefined;
+
+          return (
+            <li key={run.id}>
+              <Link
+                to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
+                params={{
+                  orgId: run.organizationId.toString(),
+                  productId: run.productId.toString(),
+                  repoId: run.repositoryId.toString(),
+                  runIndex: run.index.toString(),
                 }}
-              />
-            )}
-          />
-          <ChartLegend content={<ChartLegendContent order={legendOrder} />} />
-          {showInfrastructure && (
-            <Bar
-              dataKey='infrastructure'
-              stackId='a'
-              fill='var(--color-infrastructure)'
-              className='cursor-pointer'
+                aria-label={`Run ${run.index}, ${duration ?? 'no job has started'}`}
+                className='hover:bg-muted grid grid-cols-[4.5rem_minmax(0,1fr)_5.5rem] items-center gap-3 px-2 py-1.5 text-sm transition-colors duration-100 focus-visible:outline-offset-[-2px]'
+              >
+                <span className='font-medium'>Run {run.index}</span>
+                <span
+                  className='relative block'
+                  style={{ height: `${laneCount * 8 - 2}px` }}
+                >
+                  {Array.from({ length: laneCount }).map((_, lane) => (
+                    <span
+                      key={lane}
+                      aria-hidden
+                      className={cn(
+                        'absolute left-0 h-1.5',
+                        lane === 0 ? 'bg-border' : 'bg-border/50'
+                      )}
+                      style={{
+                        top: `${lane * 8}px`,
+                        width: `${percent(total)}%`,
+                      }}
+                    />
+                  ))}
+                  {segments.map((segment) => (
+                    <span
+                      key={segment.key}
+                      title={`${segment.label}: ${
+                        segment.status === 'FAILED'
+                          ? 'failed'
+                          : convertDurationToHms(segment.duration)
+                      }`}
+                      className={cn(
+                        'animate-draw-x absolute h-1.5 origin-left',
+                        segment.status === 'FAILED' &&
+                          'bg-[repeating-linear-gradient(135deg,var(--err)_0_3px,transparent_3px_6px)]',
+                        segment.running && 'animate-pulse'
+                      )}
+                      style={{
+                        left: `${percent(segment.start)}%`,
+                        width: `max(${percent(segment.duration)}%, 2px)`,
+                        top: `${segment.lane * 8}px`,
+                        backgroundColor:
+                          segment.status === 'FAILED'
+                            ? undefined
+                            : segment.color,
+                        animationDelay: `${percent(segment.start) * 5}ms`,
+                      }}
+                    />
+                  ))}
+                </span>
+                <span className='text-muted-foreground text-right tabular-nums'>
+                  {duration ?? '—'}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <div className='text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs'>
+        {RUN_JOBS.map(({ key, label, color }) => (
+          <span key={key} className='flex items-center gap-1.5'>
+            <span
+              aria-hidden
+              className='size-2'
+              style={{ backgroundColor: color }}
             />
-          )}
-          <Bar
-            dataKey='analyzer'
-            stackId='a'
-            fill='var(--color-analyzer)'
-            className='cursor-pointer'
-          />
-          <Bar
-            dataKey='advisor'
-            stackId='a'
-            fill='var(--color-advisor)'
-            className='cursor-pointer'
-          />
-          <Bar
-            dataKey='scanner'
-            stackId='a'
-            fill='var(--color-scanner)'
-            className='cursor-pointer'
-          />
-          <Bar
-            dataKey='evaluator'
-            stackId='a'
-            fill='var(--color-evaluator)'
-            className='cursor-pointer'
-          />
-          <Bar
-            dataKey='reporter'
-            stackId='a'
-            fill='var(--color-reporter)'
-            className='cursor-pointer'
-          />
-        </BarChart>
-      </ChartContainer>
+            {label}
+          </span>
+        ))}
+        {showInfrastructure && (
+          <span className='flex items-center gap-1.5'>
+            <span aria-hidden className='bg-border size-2' />
+            Infrastructure
+          </span>
+        )}
+      </div>
     </SheetSection>
   );
 };

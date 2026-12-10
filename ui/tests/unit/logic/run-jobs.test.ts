@@ -21,7 +21,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { JobSummaries } from '@/api';
 import { formatElapsed } from '@/helpers/format-elapsed';
-import { placeJobs, stackLabels } from '@/helpers/run-jobs';
+import { layoutRunDurations, placeJobs, stackLabels } from '@/helpers/run-jobs';
 
 const START = Date.parse('2026-01-01T00:00:00Z');
 const at = (seconds: number) => new Date(START + seconds * 1000).toISOString();
@@ -225,6 +225,90 @@ describe('placeJobs', () => {
       left: 60,
       duration: 0,
     });
+  });
+});
+
+describe('layoutRunDurations', () => {
+  // The run is created at 0 s; the advisor and the scanner run at the same time.
+  const run = {
+    createdAt: at(0),
+    finishedAt: at(400),
+    jobs: {
+      analyzer: job(10, 100),
+      advisor: job(120, 150),
+      scanner: job(120, 300),
+      evaluator: job(320, 380),
+    },
+  };
+  const layout = (withInfrastructure: boolean) => {
+    const { segments, total, laneCount } = layoutRunDurations(
+      run,
+      withInfrastructure
+    );
+    return {
+      segments: segments.map(({ key, start, duration, lane }) => [
+        key,
+        start / 1000,
+        duration / 1000,
+        lane,
+      ]),
+      total: total / 1000,
+      laneCount,
+    };
+  };
+
+  it('leaves out the time in which no job ran', () => {
+    expect(layout(false)).toEqual({
+      segments: [
+        ['analyzer', 0, 90, 0],
+        ['advisor', 90, 30, 0],
+        ['scanner', 90, 180, 1],
+        ['evaluator', 270, 60, 0],
+      ],
+      total: 330,
+      laneCount: 2,
+    });
+  });
+
+  it('places the jobs where they ran when infrastructure is included', () => {
+    expect(layout(true)).toEqual({
+      segments: [
+        ['analyzer', 10, 90, 0],
+        ['advisor', 120, 30, 0],
+        ['scanner', 120, 180, 1],
+        ['evaluator', 320, 60, 0],
+      ],
+      total: 400,
+      laneCount: 2,
+    });
+  });
+
+  it('lets a running job and a running run end now', () => {
+    const { segments, total } = layoutRunDurations(
+      {
+        createdAt: at(0),
+        jobs: { analyzer: job(10, undefined, 'RUNNING') },
+      },
+      true,
+      START + 50_000
+    );
+
+    expect(segments[0]).toMatchObject({ start: 10_000, duration: 40_000 });
+    expect(total).toBe(50_000);
+  });
+
+  it('never ends a running run before its latest job time when the browser clock is behind', () => {
+    const { segments, total } = layoutRunDurations(
+      {
+        createdAt: at(0),
+        jobs: { analyzer: job(20, undefined, 'RUNNING') },
+      },
+      true,
+      START + 10_000
+    );
+
+    expect(segments[0]).toMatchObject({ start: 20_000, duration: 0 });
+    expect(total).toBe(20_000);
   });
 });
 

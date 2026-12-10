@@ -17,7 +17,7 @@
  * License-Filename: LICENSE
  */
 
-import type { JobStatus, JobSummaries } from '@/api';
+import type { JobStatus, JobSummaries, OrtRunSummary } from '@/api';
 
 /** The jobs of an ORT run in pipeline order, with the ORT brand colour of each worker. */
 export const RUN_JOBS = [
@@ -66,6 +66,8 @@ export type PlacedJob = {
   left: number;
   /** How long the job ran, in percent of the time axis. */
   width: number;
+  /** When the job started, in milliseconds since the epoch. */
+  startedAt: number;
   /** How long the job ran, in milliseconds. */
   duration: number;
   running: boolean;
@@ -150,6 +152,7 @@ export const placeJobs = (
       status: job.status,
       left,
       width,
+      startedAt: from,
       duration: to - from,
       running: !job.finishedAt && job.status === 'RUNNING',
       lane: 0,
@@ -234,4 +237,69 @@ export const stackLabels = (
     tierLabels[tier]!.push(label);
     return tier;
   });
+};
+
+/** A job of a run as it is drawn among the durations of all runs. */
+export type RunDurationSegment = Pick<
+  PlacedJob,
+  'key' | 'label' | 'color' | 'status' | 'running' | 'duration' | 'lane'
+> & {
+  /** When the job starts on the row of its run, in milliseconds from the start of the row. */
+  start: number;
+};
+
+/**
+ * Lay out the jobs of a run for the durations of all runs, in milliseconds, so that all runs
+ * can share one time scale. With infrastructure, the row runs from the creation of the run to
+ * its end, or `now` while it runs, and the jobs sit where they ran, so the gaps between them
+ * are the time spent on infrastructure. Without, the time in which no job ran is left out.
+ * Either way, jobs that ran at the same time take the lanes they take on the run timeline.
+ */
+export const layoutRunDurations = (
+  run: Pick<OrtRunSummary, 'createdAt' | 'finishedAt' | 'jobs'>,
+  withInfrastructure: boolean,
+  now: number = Date.now()
+): { segments: RunDurationSegment[]; total: number; laneCount: number } => {
+  const start = Date.parse(run.createdAt);
+  const end = Math.max(runEnd(run, now), start);
+  const { jobs, laneCount } = placeJobs(run.jobs, start, end);
+
+  // The time from the start of the row to `time`: all of it with infrastructure, otherwise only
+  // the time in which at least one job ran.
+  let offset = (time: number) => time - start;
+  let total = end - start;
+  if (!withInfrastructure) {
+    const busy: { from: number; to: number }[] = [];
+    [...jobs]
+      .sort((a, b) => a.startedAt - b.startedAt)
+      .forEach(({ startedAt, duration }) => {
+        const last = busy.at(-1);
+        const to = startedAt + duration;
+        if (last && startedAt <= last.to) last.to = Math.max(last.to, to);
+        else busy.push({ from: startedAt, to });
+      });
+    offset = (time) =>
+      busy.reduce(
+        (sum, { from, to }) => sum + Math.max(0, Math.min(time, to) - from),
+        0
+      );
+    total = offset(Infinity);
+  }
+
+  return {
+    segments: jobs.map(
+      ({ key, label, color, status, running, duration, lane, startedAt }) => ({
+        key,
+        label,
+        color,
+        status,
+        running,
+        duration,
+        lane,
+        start: offset(startedAt),
+      })
+    ),
+    total,
+    laneCount,
+  };
 };
