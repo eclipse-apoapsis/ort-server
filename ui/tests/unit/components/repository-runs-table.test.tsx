@@ -154,9 +154,9 @@ const renderTable = () =>
 
 // Find the comparison toggle in the row of the run with the given index.
 const findToggle = async (runIndex: number) => {
-  const link = await screen.findByRole('link', { name: `${runIndex}` });
+  const link = await screen.findByRole('link', { name: `Run ${runIndex}` });
 
-  return within(link.closest('tr')!).getByRole('button', {
+  return within(link.closest('li')!).getByRole('button', {
     name: /comparison|compare/,
   });
 };
@@ -274,8 +274,8 @@ describe('RepositoryRunsTable', () => {
       permissions.canTriggerRun = allowed;
       renderTable();
 
-      const row = (await screen.findByRole('link', { name: '2' })).closest(
-        'tr'
+      const row = (await screen.findByRole('link', { name: 'Run 2' })).closest(
+        'li'
       )!;
       const rerunLinks = Array.from(
         row.querySelectorAll<HTMLElement>('a, [role="link"]')
