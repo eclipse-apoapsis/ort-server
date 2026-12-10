@@ -18,8 +18,12 @@
  */
 
 import type { OrtRunStatistics, OrtRunSummary } from '@/api';
+import { isJobFinished } from '@/helpers/job-helpers';
 
-/** Whether a count went up, which is worse for findings, down, or stayed the same. */
+/**
+ * Whether a count went up, which is worse for findings, down, or stayed the same. A change of a
+ * count that is not a problem, such as packages, is always neutral.
+ */
 export type CountChangeTone = 'worse' | 'better' | 'neutral';
 
 export type CountChange = {
@@ -37,10 +41,14 @@ export const formatCountDelta = (delta: number): string => {
   return '±0';
 };
 
-/** The change from one count of findings to another, or undefined when either is unknown. */
+/**
+ * The change from one count to another, or undefined when either is unknown.
+ * @param isProblem Whether a higher count is worse, as it is for findings.
+ */
 export const getCountChange = (
   before: number | null | undefined,
-  after: number | null | undefined
+  after: number | null | undefined,
+  isProblem = true
 ): CountChange | undefined => {
   if (before == null || after == null) return undefined;
 
@@ -49,7 +57,8 @@ export const getCountChange = (
   return {
     delta,
     text: formatCountDelta(delta),
-    tone: delta > 0 ? 'worse' : delta < 0 ? 'better' : 'neutral',
+    tone:
+      !isProblem || delta === 0 ? 'neutral' : delta > 0 ? 'worse' : 'better',
   };
 };
 
@@ -71,28 +80,93 @@ export const countChangeClassName = (change: CountChange): string =>
       ? 'text-ok'
       : 'text-muted-foreground';
 
-export type FindingCategory = {
-  key: 'issues' | 'vulnerabilities' | 'ruleViolations';
+export type StatisticsCategory = {
+  key: 'issues' | 'vulnerabilities' | 'ruleViolations' | 'packages';
+  label: string;
+  /** Whether a higher count is worse. */
+  isProblem: boolean;
   count: (statistics: OrtRunStatistics) => number | null | undefined;
   /** The job whose results the count comes from. */
   job: keyof OrtRunSummary['jobs'];
 };
 
 /** The counts of findings of a run, in the order the run pages show them. */
-export const findingCategories: readonly FindingCategory[] = [
+export const findingCategories: readonly StatisticsCategory[] = [
   {
     key: 'issues',
+    label: 'Issues',
+    isProblem: true,
     count: (statistics) => statistics.issuesCount,
     job: 'analyzer',
   },
   {
     key: 'vulnerabilities',
+    label: 'Vulnerabilities',
+    isProblem: true,
     count: (statistics) => statistics.vulnerabilitiesCount,
     job: 'advisor',
   },
   {
     key: 'ruleViolations',
+    label: 'Rule violations',
+    isProblem: true,
     count: (statistics) => statistics.ruleViolationsCount,
     job: 'evaluator',
   },
 ];
+
+/** The counts a comparison of two runs shows: the findings and the packages. */
+export const comparedCategories: readonly StatisticsCategory[] = [
+  ...findingCategories,
+  {
+    key: 'packages',
+    label: 'Packages',
+    isProblem: false,
+    count: (statistics) => statistics.packagesCount,
+    job: 'analyzer',
+  },
+];
+
+export type StatisticsComparisonRow = {
+  key: StatisticsCategory['key'];
+  label: string;
+  before: number | undefined;
+  after: number | undefined;
+  change: CountChange | undefined;
+};
+
+/** A run and its statistics, which may still be loading. */
+export type ComparedRun = {
+  summary: OrtRunSummary;
+  statistics: OrtRunStatistics | undefined;
+};
+
+/** A count of a run, or undefined when it is unknown or its job did not finish. */
+const countOf = (category: StatisticsCategory, run: ComparedRun) => {
+  const job = run.summary.jobs[category.job];
+
+  if (!run.statistics || !job || !isJobFinished(job.status)) return undefined;
+
+  return category.count(run.statistics) ?? undefined;
+};
+
+/**
+ * One row per compared count with the count of both runs and the change, which is undefined when
+ * either count is unknown.
+ */
+export const compareRunStatistics = (
+  before: ComparedRun,
+  after: ComparedRun
+): StatisticsComparisonRow[] =>
+  comparedCategories.map((category) => {
+    const beforeCount = countOf(category, before);
+    const afterCount = countOf(category, after);
+
+    return {
+      key: category.key,
+      label: category.label,
+      before: beforeCount,
+      after: afterCount,
+      change: getCountChange(beforeCount, afterCount, category.isProblem),
+    };
+  });

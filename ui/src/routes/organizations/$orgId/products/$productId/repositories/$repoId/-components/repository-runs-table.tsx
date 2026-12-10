@@ -23,8 +23,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { GitCompare, Repeat, Timer } from 'lucide-react';
-import { useState } from 'react';
+import { Repeat, Timer } from 'lucide-react';
 
 import { Organization, OrtRunSummary, Product, Repository } from '@/api';
 import {
@@ -32,7 +31,6 @@ import {
   getOrganizationOptions,
   getProductOptions,
   getRepositoryOptions,
-  getRepositoryRunOptions,
   getRepositoryRunsOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
@@ -55,14 +53,12 @@ import {
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Toggle } from '@/components/ui/toggle';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
-import { diffResolvedJobConfigs } from '@/helpers/config-diff';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { ApiError } from '@/lib/api-error';
 import { runDeleted } from '@/lib/entity-cache';
@@ -70,14 +66,7 @@ import { toast, toastError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { buildRunFavorite } from '@/providers/home-data';
 import { useTablePrefsStore } from '@/store/table-prefs.store';
-import {
-  emptyRunComparisonSelection,
-  getPreviousRun,
-  resetRunComparisonSelection,
-  selectRunForComparison,
-  type RunComparisonSelection,
-} from './repository-runs-table-utils';
-import { RunConfigurationDiffDialog } from './run-configuration-diff-dialog';
+import { getPreviousRun } from './repository-runs-table-utils';
 import { RunItemCounts } from './run-item-counts';
 
 type RepositoryTableProps = {
@@ -90,11 +79,6 @@ type RepositoryTableProps = {
     page?: number | undefined;
     pageSize?: number | undefined;
   };
-};
-
-type RunComparisonContext = {
-  selection: RunComparisonSelection;
-  onSelectRun: (summary: OrtRunSummary) => void;
 };
 
 type FavoriteContext = {
@@ -118,42 +102,6 @@ const runGrid = cn(
   "@[42.5rem]:grid-cols-[6rem_9.5rem_6rem_minmax(0,1fr)_4.375rem] @[42.5rem]:[grid-template-areas:'run_status_jobs_findings_actions'_'revision_revision_revision_created_created']",
   "@[75.5rem]:grid-cols-[6rem_9.5rem_6rem_11rem_minmax(14rem,1fr)_10rem_6rem_4.375rem] @[75.5rem]:[grid-template-areas:'run_status_jobs_findings_revision_created_duration_actions']"
 );
-
-const RunComparisonToggle = ({
-  summary,
-  comparison,
-}: {
-  summary: OrtRunSummary;
-  comparison: RunComparisonContext;
-}) => {
-  const isSelectedForComparison =
-    comparison.selection.baseRun?.index === summary.index ||
-    comparison.selection.comparedRun?.index === summary.index;
-
-  const comparisonTooltip = isSelectedForComparison
-    ? 'Selected for comparison'
-    : comparison.selection.baseRun
-      ? 'Select the run to compare against the base run'
-      : 'Select the base run for comparison';
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Toggle
-          aria-label={comparisonTooltip}
-          className={isSelectedForComparison ? 'border-brand' : undefined}
-          pressed={isSelectedForComparison}
-          variant='outline'
-          size='xs'
-          onPressedChange={() => comparison.onSelectRun(summary)}
-        >
-          <GitCompare className='size-3.5' />
-        </Toggle>
-      </TooltipTrigger>
-      <TooltipContent>{comparisonTooltip}</TooltipContent>
-    </Tooltip>
-  );
-};
 
 /** The run's number, which opens the run, and its favorite star. */
 const RunName = ({
@@ -197,19 +145,10 @@ const RunName = ({
 };
 
 /** The revision of a run, with its configuration context and labels folded below. */
-const RevisionCell = ({
-  summary,
-  comparison,
-}: {
-  summary: OrtRunSummary;
-  comparison: RunComparisonContext;
-}) => {
+const RevisionCell = ({ summary }: { summary: OrtRunSummary }) => {
   const hasLabels = Object.keys(summary.labels).length > 0;
   const hasContext = Boolean(
     summary.jobConfigContext || summary.resolvedJobConfigContext
-  );
-  const toggle = (
-    <RunComparisonToggle summary={summary} comparison={comparison} />
   );
 
   return (
@@ -223,13 +162,12 @@ const RevisionCell = ({
             <Sha1Component sha1={summary.resolvedRevision} />
           )}
       </div>
-      {hasContext || hasLabels ? (
+      {(hasContext || hasLabels) && (
         <Accordion type='multiple' className='w-full'>
           <AccordionItem value='configuration' className='border-b-0'>
             <AccordionTrigger
               className='text-muted-foreground hover:text-foreground flex-none items-center gap-1 py-0 text-xs font-normal hover:no-underline [&>svg]:size-3.5 [&>svg]:translate-y-0'
               headerClassName='items-center gap-2'
-              beforeTrigger={toggle}
             >
               Configuration
             </AccordionTrigger>
@@ -266,8 +204,6 @@ const RevisionCell = ({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-      ) : (
-        <div className='flex'>{toggle}</div>
       )}
     </div>
   );
@@ -396,13 +332,11 @@ const RunRow = ({
   summary,
   previous,
   favoriteContext,
-  comparison,
 }: {
   summary: OrtRunSummary;
   /** The run before this one, to show how its findings changed since then. */
   previous?: OrtRunSummary;
   favoriteContext: FavoriteContext;
-  comparison: RunComparisonContext;
 }) => (
   <li
     className={cn(
@@ -426,7 +360,7 @@ const RunRow = ({
     <div className='min-w-0 justify-self-start [grid-area:findings]'>
       <RunItemCounts summary={summary} previous={previous} />
     </div>
-    <RevisionCell summary={summary} comparison={comparison} />
+    <RevisionCell summary={summary} />
     {/* One line below the wide layout; there, the two take columns of their own. */}
     <div className='flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 [grid-area:created] @[75.5rem]:contents'>
       <CreatedCell summary={summary} />
@@ -475,21 +409,6 @@ export const RepositoryRunsTable = ({
 }: RepositoryTableProps) => {
   const setRunPageSize = useTablePrefsStore((state) => state.setRunPageSize);
   const repositoryId = Number.parseInt(repoId);
-  const [comparisonSelection, setComparisonSelection] = useState(
-    emptyRunComparisonSelection
-  );
-
-  const handleSelectRunForComparison = (summary: OrtRunSummary) => {
-    setComparisonSelection((selection) =>
-      selectRunForComparison(selection, summary)
-    );
-  };
-
-  const handleComparisonDialogOpenChange = (open: boolean) => {
-    if (!open) {
-      setComparisonSelection(resetRunComparisonSelection());
-    }
-  };
 
   const { data: organization } = useQuery({
     ...getOrganizationOptions({
@@ -507,32 +426,6 @@ export const RepositoryRunsTable = ({
     ...getRepositoryOptions({
       path: { repositoryId },
     }),
-  });
-
-  const selectedBaseRunIndex = comparisonSelection.baseRun?.index;
-  const selectedComparedRunIndex = comparisonSelection.comparedRun?.index;
-  const hasSelectedRunPair =
-    selectedBaseRunIndex !== undefined &&
-    selectedComparedRunIndex !== undefined;
-
-  const baseRunQuery = useQuery({
-    ...getRepositoryRunOptions({
-      path: {
-        repositoryId,
-        ortRunIndex: selectedBaseRunIndex ?? 0,
-      },
-    }),
-    enabled: hasSelectedRunPair,
-  });
-
-  const comparedRunQuery = useQuery({
-    ...getRepositoryRunOptions({
-      path: {
-        repositoryId,
-        ortRunIndex: selectedComparedRunIndex ?? 0,
-      },
-    }),
-    enabled: hasSelectedRunPair,
   });
 
   const {
@@ -556,13 +449,6 @@ export const RepositoryRunsTable = ({
     refetchInterval: pollInterval,
   });
 
-  const baseConfig = baseRunQuery.data?.resolvedJobConfigs;
-  const comparedConfig = comparedRunQuery.data?.resolvedJobConfigs;
-  const comparisonDiff =
-    baseConfig && comparedConfig
-      ? diffResolvedJobConfigs(baseConfig, comparedConfig)
-      : undefined;
-
   if (runsIsPending) {
     return <LoadingIndicator />;
   }
@@ -572,23 +458,7 @@ export const RepositoryRunsTable = ({
     return;
   }
 
-  const selectedBaseRun = comparisonSelection.baseRun;
-  const selectedComparedRun = comparisonSelection.comparedRun;
-  const canRenderComparisonDialog =
-    selectedBaseRun !== undefined && selectedComparedRun !== undefined;
-
-  const isComparisonConfigurationMissing = Boolean(
-    baseRunQuery.data &&
-    comparedRunQuery.data &&
-    (!baseRunQuery.data.resolvedJobConfigs ||
-      !comparedRunQuery.data.resolvedJobConfigs)
-  );
-
   const favoriteContext = { organization, product, repository };
-  const comparison = {
-    selection: comparisonSelection,
-    onSelectRun: handleSelectRunForComparison,
-  };
   const pageRuns = runs.data.slice(0, pageSize);
   const totalPages = Math.ceil(runs.pagination.totalCount / pageSize);
   const setCurrentPageOptions = (currentPage: number) => ({
@@ -619,7 +489,6 @@ export const RepositoryRunsTable = ({
                   summary={summary}
                   previous={getPreviousRun(runs.data, summary.index)}
                   favoriteContext={favoriteContext}
-                  comparison={comparison}
                 />
               ))}
             </ol>
@@ -637,18 +506,6 @@ export const RepositoryRunsTable = ({
             }}
           />
         </>
-      )}
-      {canRenderComparisonDialog && (
-        <RunConfigurationDiffDialog
-          open={comparisonSelection.isDialogOpen}
-          onOpenChange={handleComparisonDialogOpenChange}
-          baseRunIndex={selectedBaseRun.index}
-          comparedRunIndex={selectedComparedRun.index}
-          diff={comparisonDiff}
-          isLoading={baseRunQuery.isPending || comparedRunQuery.isPending}
-          isError={baseRunQuery.isError || comparedRunQuery.isError}
-          isConfigurationMissing={isComparisonConfigurationMissing}
-        />
       )}
     </div>
   );

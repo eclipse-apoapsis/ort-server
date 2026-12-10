@@ -19,43 +19,6 @@
 
 import type { OrtRunSummary } from '@/api';
 
-export type RunComparisonSelection = {
-  baseRun?: OrtRunSummary;
-  comparedRun?: OrtRunSummary;
-  isDialogOpen: boolean;
-};
-
-export const emptyRunComparisonSelection: RunComparisonSelection = {
-  isDialogOpen: false,
-};
-
-export const resetRunComparisonSelection = (): RunComparisonSelection => ({
-  isDialogOpen: false,
-});
-
-export const selectRunForComparison = (
-  selection: RunComparisonSelection,
-  summary: OrtRunSummary
-): RunComparisonSelection => {
-  if (!selection.baseRun) {
-    return { baseRun: summary, isDialogOpen: false };
-  }
-
-  if (selection.baseRun.index === summary.index) {
-    return resetRunComparisonSelection();
-  }
-
-  if (!selection.comparedRun) {
-    return {
-      baseRun: selection.baseRun,
-      comparedRun: summary,
-      isDialogOpen: true,
-    };
-  }
-
-  return selection;
-};
-
 /**
  * The run before the given one in a list sorted by descending index, which is the run listed after
  * it. Undefined when the run is the last one of the list or not in it.

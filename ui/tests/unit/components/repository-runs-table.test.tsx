@@ -19,7 +19,7 @@
 
 // @vitest-environment jsdom
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,18 +29,10 @@ import { RepositoryRunsTable } from '@/routes/organizations/$orgId/products/$pro
 import { renderInteractiveWithRouter } from '../fixtures/render-interactive';
 import { pageOf } from '../fixtures/table';
 
-type DiffDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  baseRunIndex: number;
-  comparedRunIndex: number;
-};
-
 const mocks = vi.hoisted(() => ({
   organization: vi.fn(),
   product: vi.fn(),
   repository: vi.fn(),
-  run: vi.fn(),
   runs: vi.fn(),
   itemCounts: vi.fn(),
 }));
@@ -50,7 +42,6 @@ vi.mock('@/api/sdk.gen', async (importOriginal) => ({
   getOrganization: mocks.organization,
   getProduct: mocks.product,
   getRepository: mocks.repository,
-  getRepositoryRun: mocks.run,
   getRepositoryRuns: mocks.runs,
 }));
 
@@ -98,30 +89,6 @@ vi.mock(
   })
 );
 
-vi.mock(
-  '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/-components/run-configuration-diff-dialog',
-  () => ({
-    RunConfigurationDiffDialog: ({
-      open,
-      onOpenChange,
-      baseRunIndex,
-      comparedRunIndex,
-    }: DiffDialogProps) =>
-      open ? (
-        <div role='dialog'>
-          Comparing run {baseRunIndex} with run {comparedRunIndex}
-          <button type='button' onClick={() => onOpenChange(false)}>
-            Close
-          </button>
-        </div>
-      ) : null,
-  })
-);
-
-const selectedLabel = 'Selected for comparison';
-const selectBaseLabel = 'Select the base run for comparison';
-const selectComparedLabel = 'Select the run to compare against the base run';
-
 const createRun = (
   index: number,
   status: OrtRunSummary['status']
@@ -161,15 +128,6 @@ const renderTable = (pageSize = 10) =>
     }
   );
 
-// Find the comparison toggle in the row of the run with the given index.
-const findToggle = async (runIndex: number) => {
-  const link = await screen.findByRole('link', { name: `Run ${runIndex}` });
-
-  return within(link.closest('li')!).getByRole('button', {
-    name: /comparison|compare/,
-  });
-};
-
 describe('RepositoryRunsTable', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -187,7 +145,6 @@ describe('RepositoryRunsTable', () => {
         url: 'https://example.com/repository.git',
       },
     });
-    mocks.run.mockResolvedValue({ data: {} });
     mocks.runs.mockResolvedValue(
       runs(
         createRun(3, 'ACTIVE'),
@@ -197,69 +154,9 @@ describe('RepositoryRunsTable', () => {
     );
   });
 
-  it('marks the base run, offers the other runs for comparison and deselects the base run', async () => {
-    const { user } = renderTable();
+  it('shows polled data', async () => {
+    renderTable();
 
-    for (const runIndex of [1, 2, 3]) {
-      expect(await findToggle(runIndex)).toHaveAccessibleName(selectBaseLabel);
-    }
-
-    await user.click(await findToggle(2));
-
-    await waitFor(async () =>
-      expect(await findToggle(2)).toHaveAccessibleName(selectedLabel)
-    );
-    expect(await findToggle(2)).toHaveAttribute('aria-pressed', 'true');
-    for (const runIndex of [1, 3]) {
-      const toggle = await findToggle(runIndex);
-
-      expect(toggle).toHaveAccessibleName(selectComparedLabel);
-      expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    }
-
-    await user.click(await findToggle(2));
-
-    await waitFor(async () =>
-      expect(await findToggle(2)).toHaveAccessibleName(selectBaseLabel)
-    );
-    for (const runIndex of [1, 3]) {
-      expect(await findToggle(runIndex)).toHaveAccessibleName(selectBaseLabel);
-    }
-  });
-
-  it('compares two selected runs and clears the selection afterwards', async () => {
-    const { user } = renderTable();
-
-    await user.click(await findToggle(1));
-    await user.click(await findToggle(3));
-
-    expect(await screen.findByRole('dialog')).toHaveTextContent(
-      'Comparing run 1 with run 3'
-    );
-    for (const runIndex of [1, 3]) {
-      expect(await findToggle(runIndex)).toHaveAttribute(
-        'aria-pressed',
-        'true'
-      );
-    }
-
-    await user.click(screen.getByRole('button', { name: 'Close' }));
-
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    );
-    for (const runIndex of [1, 2, 3]) {
-      const toggle = await findToggle(runIndex);
-
-      expect(toggle).toHaveAccessibleName(selectBaseLabel);
-      expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    }
-  });
-
-  it('shows polled data and keeps the selection', async () => {
-    const { user } = renderTable();
-
-    await user.click(await findToggle(2));
     expect(await screen.findByText('Running')).toBeVisible();
 
     mocks.runs.mockResolvedValue(
@@ -272,9 +169,6 @@ describe('RepositoryRunsTable', () => {
 
     expect(await screen.findByText('Failed')).toBeVisible();
     expect(screen.queryByText('Running')).not.toBeInTheDocument();
-    expect(await findToggle(2)).toHaveAccessibleName(selectedLabel);
-    expect(await findToggle(2)).toHaveAttribute('aria-pressed', 'true');
-    expect(await findToggle(3)).toHaveAccessibleName(selectComparedLabel);
   });
 
   it.each([true, false])(
