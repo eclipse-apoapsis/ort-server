@@ -35,7 +35,10 @@ import { Tooltip, TooltipContent } from '@/components/ui/tooltip';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { toastError } from '@/lib/toast';
 import { getRepositoryTypeLabel } from '@/lib/types';
-import { RepositoryRunsTable } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/-components';
+import {
+  CompareRunsButton,
+  RepositoryRunsTable,
+} from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/-components';
 import { paginationSearchParameterSchema } from '@/schemas';
 import { useTablePrefsStore } from '@/store/table-prefs.store';
 
@@ -134,7 +137,10 @@ const RepositoryRunsComponent = () => {
         pageIndex={pageIndex}
         pageSize={pageSize}
       />
-      <SheetSection title='Runs'>
+      <SheetSection
+        title='Runs'
+        actions={<CompareRunsButton repositoryId={repo.id} />}
+      >
         <RepositoryRunsTable
           orgId={params.orgId}
           productId={params.productId}
