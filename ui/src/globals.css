@@ -357,6 +357,28 @@
   }
 }
 
+/*
+ * A scrollbar that stays in view, also where scrollbars otherwise show only while scrolling,
+ * as on macOS, so that a list cut short is seen to go on. Chrome and Safari draw a styled
+ * scrollbar at all times, but only when the standard scrollbar properties are left alone.
+ */
+@utility scrollbar-visible {
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--muted-foreground);
+    border-radius: 3px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
 @utility label-caps {
   font-size: var(--text-2xs);
   line-height: var(--text-2xs--line-height);
