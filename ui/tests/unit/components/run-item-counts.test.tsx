@@ -52,8 +52,10 @@ const mocks = vi.hoisted(() => ({
   suspend: false,
   itemCountsProps: undefined as ItemCountsProps | undefined,
   skeletonWide: undefined as boolean | undefined,
+  previousStatistics: undefined as Statistics | undefined,
   pendingPromise: new Promise<never>(() => undefined),
   useSuspenseQuery: vi.fn(),
+  useQuery: vi.fn(),
 }));
 
 vi.mock('@tanstack/react-query', async (importOriginal) => {
@@ -62,6 +64,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   return {
     ...actual,
     useSuspenseQuery: mocks.useSuspenseQuery,
+    useQuery: mocks.useQuery,
   };
 });
 
@@ -89,8 +92,13 @@ const runSummary = {
   },
 } as OrtRunSummary;
 
-const renderItemCounts = (summary: OrtRunSummary = runSummary) =>
-  renderToStaticMarkup(<RunItemCounts summary={summary} />);
+const previousRun = { ...runSummary, id: 10, index: 6 } as OrtRunSummary;
+
+const renderItemCounts = (
+  summary: OrtRunSummary = runSummary,
+  previous?: OrtRunSummary
+) =>
+  renderToStaticMarkup(<RunItemCounts summary={summary} previous={previous} />);
 
 describe('RunItemCounts', () => {
   beforeEach(() => {
@@ -103,6 +111,11 @@ describe('RunItemCounts', () => {
 
       return { data: mocks.statistics };
     });
+    mocks.previousStatistics = undefined;
+    mocks.useQuery.mockReset();
+    mocks.useQuery.mockImplementation(() => ({
+      data: mocks.previousStatistics,
+    }));
   });
 
   it('renders wide item-count badges linked to the run findings', () => {
@@ -167,5 +180,47 @@ describe('RunItemCounts', () => {
       showVulnerabilities: false,
       showRuleViolations: false,
     });
+  });
+
+  it('shows under each count how it changed since the previous run', () => {
+    mocks.previousStatistics = {
+      issuesCount: 1,
+      vulnerabilitiesCount: 6,
+      ruleViolationsCount: 7,
+    };
+
+    const markup = renderItemCounts(runSummary, previousRun);
+
+    expect(markup).toContain('+2');
+    expect(markup).toContain('Issues: 2 more than run 6');
+    expect(markup).toContain('−1');
+    expect(markup).toContain('Vulnerabilities: 1 fewer than run 6');
+    // An unchanged count shows nothing, so that the changes stand out.
+    expect(markup).not.toContain('run-item-change-ruleViolations');
+  });
+
+  it('shows no change for a count whose job did not finish in the previous run', () => {
+    mocks.previousStatistics = {
+      issuesCount: 1,
+      vulnerabilitiesCount: 6,
+      ruleViolationsCount: 2,
+    };
+
+    const markup = renderItemCounts(runSummary, {
+      ...previousRun,
+      jobs: { ...previousRun.jobs, evaluator: null },
+    });
+
+    expect(markup).toContain('run-item-change-issues');
+    expect(markup).not.toContain('run-item-change-ruleViolations');
+  });
+
+  it('shows no changes without a previous run', () => {
+    const markup = renderItemCounts();
+
+    expect(markup).not.toContain('run-item-change');
+    expect(mocks.useQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ enabled: false })
+    );
   });
 });

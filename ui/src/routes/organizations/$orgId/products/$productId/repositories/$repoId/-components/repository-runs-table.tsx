@@ -72,6 +72,7 @@ import { buildRunFavorite } from '@/providers/home-data';
 import { useTablePrefsStore } from '@/store/table-prefs.store';
 import {
   emptyRunComparisonSelection,
+  getPreviousRun,
   resetRunComparisonSelection,
   selectRunForComparison,
   type RunComparisonSelection,
@@ -393,10 +394,13 @@ const RunActions = ({ summary }: { summary: OrtRunSummary }) => {
 
 const RunRow = ({
   summary,
+  previous,
   favoriteContext,
   comparison,
 }: {
   summary: OrtRunSummary;
+  /** The run before this one, to show how its findings changed since then. */
+  previous?: OrtRunSummary;
   favoriteContext: FavoriteContext;
   comparison: RunComparisonContext;
 }) => (
@@ -420,7 +424,7 @@ const RunRow = ({
       />
     </div>
     <div className='min-w-0 justify-self-start [grid-area:findings]'>
-      <RunItemCounts summary={summary} />
+      <RunItemCounts summary={summary} previous={previous} />
     </div>
     <RevisionCell summary={summary} comparison={comparison} />
     {/* One line below the wide layout; there, the two take columns of their own. */}
@@ -541,7 +545,13 @@ export const RepositoryRunsTable = ({
       path: {
         repositoryId,
       },
-      query: { limit: pageSize, offset: pageIndex * pageSize, sort: '-index' },
+      // One run more than the page shows, so that the last run of the page can show how it
+      // changed since the run before it.
+      query: {
+        limit: pageSize + 1,
+        offset: pageIndex * pageSize,
+        sort: '-index',
+      },
     }),
     refetchInterval: pollInterval,
   });
@@ -579,6 +589,7 @@ export const RepositoryRunsTable = ({
     selection: comparisonSelection,
     onSelectRun: handleSelectRunForComparison,
   };
+  const pageRuns = runs.data.slice(0, pageSize);
   const totalPages = Math.ceil(runs.pagination.totalCount / pageSize);
   const setCurrentPageOptions = (currentPage: number) => ({
     search: { ...search, page: currentPage },
@@ -586,7 +597,7 @@ export const RepositoryRunsTable = ({
 
   return (
     <div className='flex flex-col gap-2.5'>
-      {runs.data.length === 0 ? (
+      {pageRuns.length === 0 ? (
         <>
           <p className='text-muted-foreground py-6 text-center text-sm'>
             No runs yet.
@@ -602,10 +613,11 @@ export const RepositoryRunsTable = ({
           <div className='@container'>
             <RunListHeader />
             <ol aria-label='Runs'>
-              {runs.data.map((summary) => (
+              {pageRuns.map((summary) => (
                 <RunRow
                   key={summary.id}
                   summary={summary}
+                  previous={getPreviousRun(runs.data, summary.index)}
                   favoriteContext={favoriteContext}
                   comparison={comparison}
                 />

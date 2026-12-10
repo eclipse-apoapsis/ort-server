@@ -55,3 +55,16 @@ export const selectRunForComparison = (
 
   return selection;
 };
+
+/**
+ * The run before the given one in a list sorted by descending index, which is the run listed after
+ * it. Undefined when the run is the last one of the list or not in it.
+ */
+export const getPreviousRun = (
+  runs: readonly OrtRunSummary[],
+  runIndex: number
+): OrtRunSummary | undefined => {
+  const position = runs.findIndex((run) => run.index === runIndex);
+
+  return position === -1 ? undefined : runs[position + 1];
+};

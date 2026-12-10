@@ -48,7 +48,7 @@ const RepositoryRunsComponent = () => {
     'TRIGGER_ORT_RUN'
   );
   const pageIndex = search.page ? search.page - 1 : 0;
-  const pageSize = search.pageSize ? search.pageSize : runPageSize;
+  const pageSize = Math.min(search.pageSize || runPageSize, maxRunPageSize);
 
   const {
     data: repo,
@@ -148,6 +148,13 @@ const RepositoryRunsComponent = () => {
   );
 };
 
+/**
+ * The most runs a page of the runs list shows. The list asks for one run more than it shows, so
+ * that its last run can show how it changed since the run before it, and the server returns at
+ * most 100 runs.
+ */
+const maxRunPageSize = 99;
+
 export const Route = createFileRoute(
   '/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/runs/'
 )({
@@ -162,7 +169,10 @@ export const Route = createFileRoute(
     // prefetched query key matches the component, which reads the same
     // (live) preference. A module-level snapshot would go stale after the
     // user changes their page-size preference during the session.
-    const limit = pageSize || useTablePrefsStore.getState().runPageSize;
+    const limit = Math.min(
+      pageSize || useTablePrefsStore.getState().runPageSize,
+      maxRunPageSize
+    );
 
     await Promise.allSettled([
       queryClient.prefetchQuery({
@@ -173,8 +183,9 @@ export const Route = createFileRoute(
       queryClient.prefetchQuery({
         ...getRepositoryRunsOptions({
           path: { repositoryId: Number.parseInt(params.repoId) },
+          // The list asks for one run more than it shows; see `RepositoryRunsTable`.
           query: {
-            limit,
+            limit: limit + 1,
             offset: page ? (page - 1) * limit : 0,
             sort: '-index',
           },

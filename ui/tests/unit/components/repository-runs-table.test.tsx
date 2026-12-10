@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   repository: vi.fn(),
   run: vi.fn(),
   runs: vi.fn(),
+  itemCounts: vi.fn(),
 }));
 
 vi.mock('@/api/sdk.gen', async (importOriginal) => ({
@@ -86,7 +87,15 @@ vi.mock('@/components/ort-run-job-status', () => ({
 
 vi.mock(
   '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/-components/run-item-counts',
-  () => ({ RunItemCounts: () => null })
+  () => ({
+    RunItemCounts: (props: {
+      summary: OrtRunSummary;
+      previous?: OrtRunSummary;
+    }) => {
+      mocks.itemCounts(props);
+      return null;
+    },
+  })
 );
 
 vi.mock(
@@ -131,7 +140,7 @@ const createRun = (
 
 const runs = (...summaries: OrtRunSummary[]) => pageOf(summaries);
 
-const renderTable = () =>
+const renderTable = (pageSize = 10) =>
   renderInteractiveWithRouter(
     <Suspense>
       <TooltipProvider>
@@ -140,7 +149,7 @@ const renderTable = () =>
           productId='2'
           repoId='3'
           pageIndex={0}
-          pageSize={10}
+          pageSize={pageSize}
           search={{}}
         />
       </TooltipProvider>
@@ -297,4 +306,24 @@ describe('RepositoryRunsTable', () => {
       }
     }
   );
+
+  it('loads one run more than the page shows, to compare its last run with the run before', async () => {
+    renderTable(2);
+
+    expect(await screen.findByRole('link', { name: 'Run 2' })).toBeVisible();
+    expect(
+      screen.queryByRole('link', { name: 'Run 1' })
+    ).not.toBeInTheDocument();
+    expect(mocks.runs).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({ limit: 3, offset: 0 }),
+      })
+    );
+    expect(mocks.itemCounts).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        summary: expect.objectContaining({ index: 2 }),
+        previous: expect.objectContaining({ index: 1 }),
+      })
+    );
+  });
 });
