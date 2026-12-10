@@ -61,7 +61,7 @@ type RedirectToLastPageProps = {
  * was deleted or an outdated link was opened. Otherwise, an empty page without pagination would be shown, and the
  * remaining entries could not be reached.
  */
-const RedirectToLastPage = ({
+export const RedirectToLastPage = ({
   currentPage,
   totalPages,
   setCurrentPageOptions,

@@ -16,7 +16,6 @@
  * SPDX-License-Identifier: Apache-2.0
  * License-Filename: LICENSE
  */
-
 import {
   useMutation,
   useQuery,
@@ -24,7 +23,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { GitCompare, Repeat, View } from 'lucide-react';
+import { GitCompare, Repeat, Timer } from 'lucide-react';
 import { useState } from 'react';
 
 import { Organization, OrtRunSummary, Product, Repository } from '@/api';
@@ -37,7 +36,8 @@ import {
   getRepositoryRunsOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
-import { DataTable } from '@/components/data-table/data-table';
+import { RedirectToLastPage } from '@/components/data-table/data-table';
+import { DataTablePagination } from '@/components/data-table/data-table-pagination';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
 import { FavoriteButton } from '@/components/favorite-button';
@@ -63,15 +63,11 @@ import {
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
 import { diffResolvedJobConfigs } from '@/helpers/config-diff';
-import {
-  createAppColumnHelper,
-  selectNoTableState,
-  useAppTable,
-} from '@/hooks/use-app-table';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { ApiError } from '@/lib/api-error';
 import { runDeleted } from '@/lib/entity-cache';
 import { toast, toastError } from '@/lib/toast';
+import { cn } from '@/lib/utils';
 import { buildRunFavorite } from '@/providers/home-data';
 import { useTablePrefsStore } from '@/store/table-prefs.store';
 import {
@@ -100,11 +96,29 @@ type RunComparisonContext = {
   onSelectRun: (summary: OrtRunSummary) => void;
 };
 
+type FavoriteContext = {
+  organization?: Organization;
+  product?: Product;
+  repository?: Repository;
+};
+
 const pollInterval = config.pollInterval;
 
-const columnHelper = createAppColumnHelper<OrtRunSummary>();
+/**
+ * The layout of a run, after the width of the list rather than of the window, as the rail takes
+ * part of the window. Phones stack the properties of a run; from 42.5rem, a run takes two lines;
+ * from 75.5rem, it takes one line under a header that names the columns. The header uses the same
+ * grid, so that its names stand over their values; for that, the actions column has a fixed
+ * width that fits the two action buttons.
+ */
+const runGrid = cn(
+  'grid items-center gap-x-4 gap-y-2',
+  "grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:'run_run_actions'_'status_jobs_jobs'_'findings_findings_findings'_'revision_revision_revision'_'created_created_created']",
+  "@[42.5rem]:grid-cols-[6rem_9.5rem_6rem_minmax(0,1fr)_4.375rem] @[42.5rem]:[grid-template-areas:'run_status_jobs_findings_actions'_'revision_revision_revision_created_created']",
+  "@[75.5rem]:grid-cols-[6rem_9.5rem_6rem_11rem_minmax(14rem,1fr)_10rem_6rem_4.375rem] @[75.5rem]:[grid-template-areas:'run_status_jobs_findings_revision_created_duration_actions']"
+);
 
-const SummaryCard = ({
+const RunComparisonToggle = ({
   summary,
   comparison,
 }: {
@@ -121,139 +135,27 @@ const SummaryCard = ({
       ? 'Select the run to compare against the base run'
       : 'Select the base run for comparison';
 
-  const handleComparisonPressedChange = () => {
-    comparison.onSelectRun(summary);
-  };
-
-  const hasLabels = Object.keys(summary.labels).length > 0;
-
   return (
-    <div className='grid grid-cols-12 gap-2'>
-      {/* Left column - status, job status, duration */}
-      <div className='col-span-5 flex flex-col gap-2'>
-        <StatusMark status={summary.status} className='w-fit' />
-        <div className='col-span-2 flex flex-col items-start justify-center gap-2'>
-          <RunItemCounts summary={summary} />
-        </div>
-        <OrtRunJobStatus
-          jobs={summary.jobs}
-          orgId={summary.organizationId.toString()}
-          productId={summary.productId.toString()}
-          repoId={summary.repositoryId.toString()}
-          runIndex={summary.index.toString()}
-        />
-        <RunDuration
-          createdAt={summary.createdAt}
-          finishedAt={summary.finishedAt ?? undefined}
-        />
-      </div>
-
-      {/* Right column - created at, revision, configuration */}
-      <div className='col-span-7 flex flex-col items-end gap-1'>
-        <div className='flex flex-wrap items-baseline justify-end gap-x-1'>
-          <div className='text-muted-foreground shrink-0 whitespace-nowrap'>
-            Created at
-          </div>
-          <TimestampWithUTC
-            timestamp={summary.createdAt}
-            className='shrink-0 whitespace-nowrap'
-          />
-          {summary.userDisplayName && (
-            <div className='flex min-w-0 items-baseline gap-1'>
-              <div className='text-muted-foreground shrink-0'>by</div>
-              {summary.userDisplayName.username ? (
-                <Tooltip>
-                  <TooltipTrigger className='min-w-0 text-right'>
-                    {summary.userDisplayName.fullName ||
-                      summary.userDisplayName.username}
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {summary.userDisplayName.username}
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <span className='min-w-0 text-right'>
-                  {summary.userDisplayName.fullName}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-        <div className='flex items-baseline gap-1 text-sm'>
-          <div className='text-muted-foreground'>Revision</div>{' '}
-          {summary.revision}
-          {summary.resolvedRevision &&
-            summary.revision !== summary.resolvedRevision && (
-              <Sha1Component sha1={summary.resolvedRevision} />
-            )}
-        </div>
-        <Accordion type='multiple' className='w-full rounded-sm'>
-          <AccordionItem value='configuration'>
-            <AccordionTrigger
-              className='w-auto flex-none justify-end gap-2'
-              headerClassName='items-center justify-end gap-2'
-              beforeTrigger={
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Toggle
-                      aria-label={comparisonTooltip}
-                      className={
-                        isSelectedForComparison ? 'border-brand' : undefined
-                      }
-                      pressed={isSelectedForComparison}
-                      variant='outline'
-                      size='xs'
-                      onPressedChange={handleComparisonPressedChange}
-                    >
-                      <GitCompare className='h-4 w-4' />
-                    </Toggle>
-                  </TooltipTrigger>
-                  <TooltipContent>{comparisonTooltip}</TooltipContent>
-                </Tooltip>
-              }
-            >
-              <div className='text-sm'>Configuration</div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <div className='flex flex-col items-end gap-1'>
-                <div className='flex gap-2 text-sm'>
-                  <div className='text-muted-foreground'>Context:</div>{' '}
-                  {summary.jobConfigContext}
-                  {summary.resolvedJobConfigContext &&
-                    summary.jobConfigContext !==
-                      summary.resolvedJobConfigContext && (
-                      <Sha1Component sha1={summary.resolvedJobConfigContext} />
-                    )}
-                </div>
-                {hasLabels && (
-                  <div className='flex w-full flex-wrap justify-end gap-2'>
-                    {Object.entries(summary.labels!).map(([key, value]) => (
-                      <Badge
-                        key={key}
-                        variant='secondary'
-                        className='max-w-full min-w-0 shrink break-words whitespace-normal'
-                      >
-                        {key}: {value}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </div>
-    </div>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Toggle
+          aria-label={comparisonTooltip}
+          className={isSelectedForComparison ? 'border-brand' : undefined}
+          pressed={isSelectedForComparison}
+          variant='outline'
+          size='xs'
+          onPressedChange={() => comparison.onSelectRun(summary)}
+        >
+          <GitCompare className='size-3.5' />
+        </Toggle>
+      </TooltipTrigger>
+      <TooltipContent>{comparisonTooltip}</TooltipContent>
+    </Tooltip>
   );
 };
 
-type FavoriteContext = {
-  organization?: Organization;
-  product?: Product;
-  repository?: Repository;
-};
-
-const RunIndexCell = ({
+/** The run's number, which opens the run, and its favorite star. */
+const RunName = ({
   favoriteContext,
   summary,
 }: {
@@ -263,12 +165,10 @@ const RunIndexCell = ({
   const { organization, product, repository } = favoriteContext;
 
   return (
-    <div className='flex items-center gap-1.5'>
+    <div className='flex items-center gap-1 [grid-area:run]'>
       <Link
-        className='link'
-        to={
-          '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
-        }
+        className='link font-medium whitespace-nowrap tabular-nums'
+        to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
         params={{
           orgId: summary.organizationId.toString(),
           productId: summary.productId.toString(),
@@ -276,7 +176,7 @@ const RunIndexCell = ({
           runIndex: summary.index.toString(),
         }}
       >
-        {summary.index}
+        Run {summary.index}
       </Link>
       {organization && product && repository && (
         <FavoriteButton
@@ -295,155 +195,271 @@ const RunIndexCell = ({
   );
 };
 
-const createColumns = (
-  favoriteContext: FavoriteContext,
-  comparison: RunComparisonContext
-) =>
-  columnHelper.columns([
-    columnHelper.accessor('index', {
-      header: 'Index',
-      size: 70,
-      cell: ({ row }) => (
-        <RunIndexCell
-          favoriteContext={favoriteContext}
-          summary={row.original}
-        />
-      ),
-      enableColumnFilter: false,
-    }),
-    columnHelper.display({
-      id: 'card',
-      header: 'Run Details',
-      cell: ({ row }) => (
-        <SummaryCard summary={row.original} comparison={comparison} />
-      ),
-      meta: {
-        isGrow: true,
+/** The revision of a run, with its configuration context and labels folded below. */
+const RevisionCell = ({
+  summary,
+  comparison,
+}: {
+  summary: OrtRunSummary;
+  comparison: RunComparisonContext;
+}) => {
+  const hasLabels = Object.keys(summary.labels).length > 0;
+  const hasContext = Boolean(
+    summary.jobConfigContext || summary.resolvedJobConfigContext
+  );
+  const toggle = (
+    <RunComparisonToggle summary={summary} comparison={comparison} />
+  );
+
+  return (
+    <div className='flex min-w-0 flex-col gap-1 [grid-area:revision]'>
+      <div className='flex min-w-0 items-baseline gap-1.5'>
+        <span className='truncate font-medium' title={summary.revision}>
+          {summary.revision}
+        </span>
+        {summary.resolvedRevision &&
+          summary.revision !== summary.resolvedRevision && (
+            <Sha1Component sha1={summary.resolvedRevision} />
+          )}
+      </div>
+      {hasContext || hasLabels ? (
+        <Accordion type='multiple' className='w-full'>
+          <AccordionItem value='configuration' className='border-b-0'>
+            <AccordionTrigger
+              className='text-muted-foreground hover:text-foreground flex-none items-center gap-1 py-0 text-xs font-normal hover:no-underline [&>svg]:size-3.5 [&>svg]:translate-y-0'
+              headerClassName='items-center gap-2'
+              beforeTrigger={toggle}
+            >
+              Configuration
+            </AccordionTrigger>
+            <AccordionContent className='flex flex-col gap-1.5 pt-2 pb-0'>
+              {hasContext && (
+                <div className='flex flex-wrap items-baseline gap-1.5 text-xs'>
+                  <span className='text-muted-foreground'>Context</span>
+                  {summary.jobConfigContext && (
+                    <span className='break-all'>
+                      {summary.jobConfigContext}
+                    </span>
+                  )}
+                  {summary.resolvedJobConfigContext &&
+                    summary.jobConfigContext !==
+                      summary.resolvedJobConfigContext && (
+                      <Sha1Component sha1={summary.resolvedJobConfigContext} />
+                    )}
+                </div>
+              )}
+              {hasLabels && (
+                <div className='flex w-full flex-wrap gap-1'>
+                  {Object.entries(summary.labels).map(([key, value]) => (
+                    // Labels can be long sentences, so the badge grows with its wrapped text.
+                    <Badge
+                      key={key}
+                      variant='secondary'
+                      className='h-auto min-h-5 max-w-full min-w-0 shrink justify-start py-0.5 font-mono font-normal break-words whitespace-normal'
+                    >
+                      {key}: {value}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ) : (
+        <div className='flex'>{toggle}</div>
+      )}
+    </div>
+  );
+};
+
+/** When a run was created, and by whom. */
+const CreatedCell = ({ summary }: { summary: OrtRunSummary }) => (
+  <div className='text-muted-foreground flex min-w-0 flex-wrap items-baseline gap-x-1 text-xs tabular-nums @[75.5rem]:flex-col @[75.5rem]:flex-nowrap @[75.5rem]:items-stretch @[75.5rem]:[grid-area:created]'>
+    <TimestampWithUTC
+      timestamp={summary.createdAt}
+      className='w-fit text-left whitespace-nowrap'
+    />
+    {summary.userDisplayName && (
+      <div className='flex min-w-0 items-baseline gap-1'>
+        <span className='shrink-0'>by</span>
+        {summary.userDisplayName.username ? (
+          <Tooltip>
+            <TooltipTrigger className='text-foreground min-w-0 truncate text-left'>
+              {summary.userDisplayName.fullName ||
+                summary.userDisplayName.username}
+            </TooltipTrigger>
+            <TooltipContent>{summary.userDisplayName.username}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <span className='text-foreground min-w-0 truncate'>
+            {summary.userDisplayName.fullName}
+          </span>
+        )}
+      </div>
+    )}
+  </div>
+);
+
+/** Rerun and delete a run. */
+const RunActions = ({ summary }: { summary: OrtRunSummary }) => {
+  const queryClient = useQueryClient();
+
+  const repository = useSuspenseQuery({
+    ...getRepositoryOptions({
+      path: {
+        repositoryId: summary.repositoryId,
       },
-      enableColumnFilter: false,
     }),
-    columnHelper.display({
-      id: 'actions',
-      header: 'Actions',
-      size: 70,
-      cell: function Row({ row }) {
-        const queryClient = useQueryClient();
+  });
 
-        const repository = useSuspenseQuery({
-          ...getRepositoryOptions({
-            path: {
-              repositoryId: row.original.repositoryId,
-            },
-          }),
-        });
+  const { isAllowed: canTriggerRun } = useRepositoryPermission(
+    summary.repositoryId,
+    'TRIGGER_ORT_RUN'
+  );
 
-        const { isAllowed: canTriggerRun } = useRepositoryPermission(
-          row.original.repositoryId,
-          'TRIGGER_ORT_RUN'
-        );
+  const { isAllowed: canDeleteRun } = useRepositoryPermission(
+    summary.repositoryId,
+    'DELETE'
+  );
 
-        const { isAllowed: canDeleteRun } = useRepositoryPermission(
-          row.original.repositoryId,
-          'DELETE'
-        );
+  const { mutateAsync: deleteRun } = useMutation({
+    ...deleteRepositoryRunMutation(),
+    onSuccess() {
+      toast.info('Delete Run', {
+        description: `Run "${summary.index}" deleted successfully.`,
+      });
+      runDeleted(queryClient, summary.repositoryId, summary.index);
+    },
+    onError(error: ApiError) {
+      toastError(error.message, error);
+    },
+  });
 
-        const { mutateAsync: deleteRun } = useMutation({
-          ...deleteRepositoryRunMutation(),
-          onSuccess() {
-            toast.info('Delete Run', {
-              description: `Run "${row.original.index}" deleted successfully.`,
-            });
-            runDeleted(
-              queryClient,
-              row.original.repositoryId,
-              row.original.index
-            );
-          },
-          onError(error: ApiError) {
-            toastError(error.message, error);
-          },
-        });
+  async function handleDelete() {
+    await deleteRun({
+      path: {
+        ortRunIndex: summary.index,
+        repositoryId: summary.repositoryId,
+      },
+    });
+  }
 
-        async function handleDelete() {
-          await deleteRun({
-            path: {
-              ortRunIndex: row.original.index,
-              repositoryId: row.original.repositoryId,
-            },
-          });
+  return (
+    <div className='flex items-center justify-end gap-1 [grid-area:actions]'>
+      <Tooltip>
+        <ActionTooltipTrigger disabled={canTriggerRun === false}>
+          <Button
+            variant='outline'
+            asChild
+            size='icon'
+            disabled={canTriggerRun === false}
+          >
+            <Link
+              to='/organizations/$orgId/products/$productId/repositories/$repoId/create-run'
+              params={{
+                orgId: summary.organizationId.toString(),
+                productId: summary.productId.toString(),
+                repoId: summary.repositoryId.toString(),
+              }}
+              search={{
+                rerunIndex: summary.index,
+              }}
+            >
+              <Repeat />
+            </Link>
+          </Button>
+        </ActionTooltipTrigger>
+        <TooltipContent>
+          {canTriggerRun !== false
+            ? 'Create a new run based on this run'
+            : 'Insufficient permissions.'}
+        </TooltipContent>
+      </Tooltip>
+      <DeleteDialog
+        thingName={
+          <>
+            run with index <span className='font-bold'>{summary.index}</span>
+            from repository{' '}
+            <span className='font-bold'>{repository.data.url}</span>
+          </>
         }
+        uiComponent={<DeleteIconButton />}
+        onDelete={handleDelete}
+        disabled={canDeleteRun === false}
+      />
+    </div>
+  );
+};
 
-        return (
-          <div className='flex flex-col items-center gap-2'>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant='outline' asChild size='sm' className='w-10'>
-                  <Link
-                    to={
-                      '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
-                    }
-                    params={{
-                      orgId: row.original.organizationId.toString(),
-                      productId: row.original.productId.toString(),
-                      repoId: row.original.repositoryId.toString(),
-                      runIndex: row.original.index.toString(),
-                    }}
-                  >
-                    <View className='h-4 w-4' />
-                  </Link>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>View the details of this run</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <ActionTooltipTrigger disabled={canTriggerRun === false}>
-                <Button
-                  variant='outline'
-                  asChild
-                  size='sm'
-                  className='w-10'
-                  disabled={canTriggerRun === false}
-                >
-                  <Link
-                    to='/organizations/$orgId/products/$productId/repositories/$repoId/create-run'
-                    params={{
-                      orgId: row.original.organizationId.toString(),
-                      productId: row.original.productId.toString(),
-                      repoId: row.original.repositoryId.toString(),
-                    }}
-                    search={{
-                      rerunIndex: row.original.index,
-                    }}
-                  >
-                    <Repeat className='h-4 w-4' />
-                  </Link>
-                </Button>
-              </ActionTooltipTrigger>
-              <TooltipContent>
-                {canTriggerRun !== false
-                  ? 'Create a new run based on this run'
-                  : 'Insufficient permissions.'}
-              </TooltipContent>
-            </Tooltip>
-            <DeleteDialog
-              thingName={
-                <>
-                  run with index{' '}
-                  <span className='font-bold'>{row.original.index}</span>
-                  from repository{' '}
-                  <span className='font-bold'>{repository.data.url}</span>
-                </>
-              }
-              uiComponent={<DeleteIconButton />}
-              onDelete={handleDelete}
-              disabled={canDeleteRun === false}
-            />
-          </div>
-        );
-      },
-      enableColumnFilter: false,
-    }),
-  ]);
+const RunRow = ({
+  summary,
+  favoriteContext,
+  comparison,
+}: {
+  summary: OrtRunSummary;
+  favoriteContext: FavoriteContext;
+  comparison: RunComparisonContext;
+}) => (
+  <li
+    className={cn(
+      runGrid,
+      'hover:bg-muted/70 border-b px-3 py-3 text-sm transition-colors last:border-b-0 @[75.5rem]:py-2.5'
+    )}
+  >
+    <RunName favoriteContext={favoriteContext} summary={summary} />
+    <div className='[grid-area:status]'>
+      <StatusMark status={summary.status} />
+    </div>
+    <div className='[grid-area:jobs]'>
+      <OrtRunJobStatus
+        jobs={summary.jobs}
+        orgId={summary.organizationId.toString()}
+        productId={summary.productId.toString()}
+        repoId={summary.repositoryId.toString()}
+        runIndex={summary.index.toString()}
+      />
+    </div>
+    <div className='min-w-0 justify-self-start [grid-area:findings]'>
+      <RunItemCounts summary={summary} />
+    </div>
+    <RevisionCell summary={summary} comparison={comparison} />
+    {/* One line below the wide layout; there, the two take columns of their own. */}
+    <div className='flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 [grid-area:created] @[75.5rem]:contents'>
+      <CreatedCell summary={summary} />
+      <div className='text-muted-foreground flex items-baseline gap-1 text-xs whitespace-nowrap tabular-nums @[75.5rem]:[grid-area:duration]'>
+        {/* Without the column header, the icon says what the time is. Centred rather than on the
+            baseline, it leaves the baseline of the time to the text, which lines up with the
+            creation time beside it. */}
+        <Timer aria-hidden className='size-3.5 self-center @[75.5rem]:hidden' />
+        <span className='sr-only'>Duration</span>
+        <RunDuration
+          createdAt={summary.createdAt}
+          finishedAt={summary.finishedAt ?? undefined}
+        />
+      </div>
+    </div>
+    <RunActions summary={summary} />
+  </li>
+);
+
+/** The names of the columns, shown when each run takes one line. */
+const RunListHeader = () => (
+  <div
+    aria-hidden
+    className={cn(
+      runGrid,
+      'label-caps text-muted-foreground hidden h-8 border-b px-3 @[75.5rem]:grid'
+    )}
+  >
+    <span className='[grid-area:run]'>Run</span>
+    <span className='[grid-area:status]'>Status</span>
+    <span className='[grid-area:jobs]'>Jobs</span>
+    <span className='[grid-area:findings]'>Findings</span>
+    <span className='[grid-area:revision]'>Revision</span>
+    <span className='[grid-area:created]'>Created</span>
+    <span className='[grid-area:duration]'>Duration</span>
+  </div>
+);
 
 export const RepositoryRunsTable = ({
   orgId,
@@ -515,14 +531,6 @@ export const RepositoryRunsTable = ({
     enabled: hasSelectedRunPair,
   });
 
-  const columns = createColumns(
-    { organization, product, repository },
-    {
-      selection: comparisonSelection,
-      onSelectRun: handleSelectRunForComparison,
-    }
-  );
-
   const {
     data: runs,
     error: runsError,
@@ -537,22 +545,6 @@ export const RepositoryRunsTable = ({
     }),
     refetchInterval: pollInterval,
   });
-
-  const table = useAppTable(
-    {
-      data: runs?.data || [],
-      columns,
-      pageCount: Math.ceil((runs?.pagination.totalCount ?? 0) / pageSize),
-      state: {
-        pagination: {
-          pageIndex,
-          pageSize,
-        },
-      },
-      manualPagination: true,
-    },
-    selectNoTableState
-  );
 
   const baseConfig = baseRunQuery.data?.resolvedJobConfigs;
   const comparedConfig = comparedRunQuery.data?.resolvedJobConfigs;
@@ -582,22 +574,58 @@ export const RepositoryRunsTable = ({
       !comparedRunQuery.data.resolvedJobConfigs)
   );
 
+  const favoriteContext = { organization, product, repository };
+  const comparison = {
+    selection: comparisonSelection,
+    onSelectRun: handleSelectRunForComparison,
+  };
+  const totalPages = Math.ceil(runs.pagination.totalCount / pageSize);
+  const setCurrentPageOptions = (currentPage: number) => ({
+    search: { ...search, page: currentPage },
+  });
+
   return (
-    <>
-      <DataTable
-        table={table}
-        setCurrentPageOptions={(currentPage) => {
-          return {
-            search: { ...search, page: currentPage },
-          };
-        }}
-        setPageSizeOptions={(size) => {
-          setRunPageSize(size);
-          return {
-            search: { ...search, page: 1, pageSize: size },
-          };
-        }}
-      />
+    <div className='flex flex-col gap-2.5'>
+      {runs.data.length === 0 ? (
+        <>
+          <p className='text-muted-foreground py-6 text-center text-sm'>
+            No runs yet.
+          </p>
+          <RedirectToLastPage
+            currentPage={pageIndex + 1}
+            totalPages={totalPages}
+            setCurrentPageOptions={setCurrentPageOptions}
+          />
+        </>
+      ) : (
+        <>
+          <div className='@container'>
+            <RunListHeader />
+            <ol aria-label='Runs'>
+              {runs.data.map((summary) => (
+                <RunRow
+                  key={summary.id}
+                  summary={summary}
+                  favoriteContext={favoriteContext}
+                  comparison={comparison}
+                />
+              ))}
+            </ol>
+          </div>
+          <DataTablePagination
+            currentPage={pageIndex + 1}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            setCurrentPageOptions={setCurrentPageOptions}
+            setPageSizeOptions={(size) => {
+              setRunPageSize(size);
+              return {
+                search: { ...search, page: 1, pageSize: size },
+              };
+            }}
+          />
+        </>
+      )}
       {canRenderComparisonDialog && (
         <RunConfigurationDiffDialog
           open={comparisonSelection.isDialogOpen}
@@ -610,6 +638,6 @@ export const RepositoryRunsTable = ({
           isConfigurationMissing={isComparisonConfigurationMissing}
         />
       )}
-    </>
+    </div>
   );
 };
