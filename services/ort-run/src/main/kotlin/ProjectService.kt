@@ -19,6 +19,11 @@
 
 package org.eclipse.apoapsis.ortserver.services.ortrun
 
+import org.eclipse.apoapsis.ortserver.api.v1.model.Project as ApiProject
+import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionService
+import org.eclipse.apoapsis.ortserver.components.projections.requestPrepared
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
@@ -51,7 +56,29 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
 
 /** A service to interact with projects. */
-class ProjectService(private val db: Database) {
+class ProjectService(private val db: Database, private val projectionService: ProjectionService) {
+    /**
+     * Get the projects of the ORT run with the given [ortRunId] from its projection, using the given [parameters] and
+     * [filters]. If the projection is not ready yet, its build is requested and the request waits for it, for a
+     * shorter time if the caller can handle an asynchronous response, as indicated by [respondAsync]. If the build is
+     * still running after that time, [PreparedResult.Preparing] is returned. As long as the analyzer has not stored its
+     * run, there are no projects, and an empty result is returned without building the projection.
+     */
+    suspend fun getForOrtRunId(
+        ortRunId: Long,
+        parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
+        filters: ProjectFilters = ProjectFilters(),
+        respondAsync: Boolean = false
+    ): PreparedResult<ListQueryResult<ApiProject>> {
+        if (!db.hasAnalyzerRun(ortRunId)) {
+            return PreparedResult.Available(ListQueryResult(emptyList(), parameters, 0))
+        }
+
+        return projectionService.requestPrepared(runProjectsProjectionKey(ortRunId), respondAsync) {
+            db.transaction { listProjectedRunProjects(ortRunId, parameters, filters) }
+        }
+    }
+
     /** Return a filtered page of projects for the given ORT [ortRunId]. */
     suspend fun listForOrtRunId(
         ortRunId: Long,
@@ -169,6 +196,9 @@ class ProjectService(private val db: Database) {
             .sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
 }
+
+/** Return the key of the projection of the projects of the ORT run with the given [ortRunId]. */
+private fun runProjectsProjectionKey(ortRunId: Long) = ProjectionKey(ortRunId, RunProjectsProjectionBuilder.TYPE)
 
 private fun ProjectsTable.joinAnalyzerTables() =
     innerJoin(ProjectsAnalyzerRunsTable)
