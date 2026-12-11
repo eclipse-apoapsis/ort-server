@@ -43,7 +43,6 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.api.v1.model.HealthMetricFilters
 import org.eclipse.apoapsis.ortserver.api.v1.model.IssueFilter
 import org.eclipse.apoapsis.ortserver.api.v1.model.JobSummaries
-import org.eclipse.apoapsis.ortserver.api.v1.model.Licenses
 import org.eclipse.apoapsis.ortserver.api.v1.model.OrtRunFilters
 import org.eclipse.apoapsis.ortserver.api.v1.model.OrtRunStatistics
 import org.eclipse.apoapsis.ortserver.api.v1.model.OrtRunStatus
@@ -96,7 +95,6 @@ import org.eclipse.apoapsis.ortserver.model.OrtRun
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.repositories.OrtRunRepository
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
-import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.RuleViolation
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.PackageHealthMetrics
 import org.eclipse.apoapsis.ortserver.services.RepositoryService
@@ -492,27 +490,21 @@ fun Route.runs() = route("runs") {
                 val pagingOptions = call.pagingOptions(SortProperty("id", SortDirection.ASCENDING))
                 val filters = call.projectFilters()
 
-                val projectsForOrtRun = projectService.listForOrtRunId(
-                    call.ortRun.id,
-                    pagingOptions.mapToModel(),
-                    filters.mapToModel()
-                )
-
-                val pagedResponse = projectsForOrtRun
-                    .mapToApi(Project::mapToApi)
-                    .toSearchResponse(filters)
-
-                call.respond(HttpStatusCode.OK, pagedResponse)
+                call.respondPrepared("projects") { respondAsync ->
+                    projectService.getForOrtRunId(
+                        call.ortRun.id,
+                        pagingOptions.mapToModel(),
+                        filters.mapToModel(),
+                        respondAsync
+                    ).map { projects -> projects.mapToApi { it }.toSearchResponse(filters) }
+                }
             }
 
             route("licenses") {
                 get(getRunProjectLicenses, requireRunPermission()) {
-                    val licenses = Licenses(
-                        processedDeclaredLicenses = projectService.getProcessedDeclaredLicenses(call.ortRun.id),
-                        unmappedDeclaredLicenses = projectService.getUnmappedDeclaredLicenses(call.ortRun.id)
-                    )
-
-                    call.respond(HttpStatusCode.OK, licenses)
+                    call.respondPrepared("licenses") { respondAsync ->
+                        projectService.getLicensesForOrtRunId(call.ortRun.id, respondAsync)
+                    }
                 }
             }
         }
