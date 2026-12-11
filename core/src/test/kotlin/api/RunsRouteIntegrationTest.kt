@@ -114,6 +114,7 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityWithDetails
 import org.eclipse.apoapsis.ortserver.components.authorization.rights.RepositoryRole
 import org.eclipse.apoapsis.ortserver.config.ConfigManager
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProjectLicenses
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.logaccess.LogFileCriteria
@@ -3141,6 +3142,40 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                 filteredPage shouldHaveStatus HttpStatusCode.OK
                 filteredPage.body<PagedSearchResponse<ApiProject, ProjectFilters>>().data
                     .map { it.identifier.name } should containExactly("middle")
+            }
+        }
+
+        "return and sort by the licenses that ORT resolved for the projects" {
+            integrationTestApplication {
+                val apache = Identifier("Maven", "com.example", "apache", "1.0")
+                val mit = Identifier("Maven", "com.example", "mit", "1.0")
+                val ortRun = createRunWithProjects(
+                    setOf(dbExtension.fixtures.getProject(apache), dbExtension.fixtures.getProject(mit))
+                )
+
+                fun licenses(identifier: Identifier, license: String) = ResolvedLicenses(
+                    identifier = identifier,
+                    concludedLicense = null,
+                    declaredLicense = license,
+                    detectedLicense = null,
+                    effectiveLicense = license,
+                    appliedLicenseChoices = emptyList()
+                )
+
+                dbExtension.db.transaction {
+                    storeResolvedProjectLicenses(
+                        ortRun.id,
+                        listOf(licenses(apache, "Apache-2.0"), licenses(mit, "MIT"))
+                    )
+                }
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/projects?sort=-effectiveLicense")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val projects = response.body<PagedSearchResponse<ApiProject, ProjectFilters>>()
+
+                projects.data.map { it.identifier.name to it.resolvedLicenses?.effectiveLicense } should
+                    containExactly("mit" to "MIT", "apache" to "Apache-2.0")
             }
         }
 
