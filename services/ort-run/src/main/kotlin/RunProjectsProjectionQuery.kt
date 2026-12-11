@@ -160,6 +160,8 @@ private fun ProjectFilters.toCondition(): Op<Boolean> {
         condition = condition and ProjectedRunProjectsTable.definitionFilePath.applyILike(it.value)
     }
 
+    excluded?.also { condition = condition and (ProjectedRunProjectsTable.excluded eq it) }
+
     return condition
 }
 
