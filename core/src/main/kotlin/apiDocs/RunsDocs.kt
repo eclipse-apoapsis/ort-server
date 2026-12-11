@@ -826,9 +826,10 @@ val getRunPackages: RouteConfig.() -> Unit = {
     operationId = "getRunPackages"
     summary = "Get the packages found in an ORT run"
     description = """
-        Supported sort fields are 'identifier', 'purl', 'processedDeclaredLicense', and 'publishedAt'. By default,
-        packages are sorted by purl in ascending order. When sorting by 'publishedAt', packages with an unknown
-        publication date come last in both directions. Filters and sort fields use the values of the packages with the
+        Supported sort fields are 'identifier', 'purl', 'processedDeclaredLicense', 'effectiveLicense', and
+        'publishedAt'. By default, packages are sorted by purl in ascending order. When sorting by 'publishedAt' or
+        'effectiveLicense', packages with an unknown publication date or without an effective license come last in
+        both directions. Filters and sort fields use the values of the packages with the
         curations applied. A package's 'publishedAt' is the date from its applied curation with the highest priority
         that has one, or else the package's own date. Publication dates are provided by package curation providers such
         as 'ClearlyDefined' or 'OpenSourceInsights', which must be enabled in the analyzer job configuration of the

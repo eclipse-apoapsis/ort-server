@@ -87,15 +87,13 @@ internal fun queryProjectedRunPackages(
 
             "processedDeclaredLicense" -> query.orderBy(table.processedDeclaredLicense to sortOrder)
 
-            "publishedAt" -> {
-                // Packages without a publication date come last in both directions.
-                val nullsLastSortOrder = when (orderField.direction) {
-                    OrderDirection.ASCENDING -> SortOrder.ASC_NULLS_LAST
-                    OrderDirection.DESCENDING -> SortOrder.DESC_NULLS_LAST
-                }
+            // Packages without a publication date come last in both directions.
+            "publishedAt" -> query.orderBy(table.publishedAt to orderField.direction.toNullsLastSortOrder())
 
-                query.orderBy(table.publishedAt to nullsLastSortOrder)
-            }
+            // Packages without an effective license come last in both directions.
+            "effectiveLicense" -> query.orderBy(
+                ResolvedPackagesTable.effectiveLicense to orderField.direction.toNullsLastSortOrder()
+            )
 
             else -> throw QueryParametersException("Unsupported field for sorting: '${orderField.name}'.")
         }

@@ -969,6 +969,41 @@ class PackageServiceTest : WordSpec() {
                 licenses["analyzed"] should beNull()
             }
 
+            "sort packages by their effective license with packages without one last" {
+                val packages = listOf("apache", "mit", "none", "unresolved").map {
+                    fixtures.generatePackage(Identifier("Maven", "com.example", it, "1.0"))
+                }
+                val ortRunId = createAnalyzerRunWithPackages(
+                    packages = packages.toSet(),
+                    curatedPackages = packages.toSet()
+                ).id
+
+                fun licenses(name: String, effectiveLicense: String?) = ResolvedLicenses(
+                    identifier = Identifier("Maven", "com.example", name, "1.0"),
+                    concludedLicense = null,
+                    declaredLicense = effectiveLicense,
+                    detectedLicense = null,
+                    effectiveLicense = effectiveLicense,
+                    appliedLicenseChoices = emptyList()
+                )
+
+                db.transaction {
+                    storeResolvedPackageLicenses(
+                        ortRunId,
+                        listOf(licenses("apache", "Apache-2.0"), licenses("mit", "MIT"), licenses("none", null))
+                    )
+                }
+
+                suspend fun sortedNames(direction: OrderDirection) = listForOrtRunId(
+                    ortRunId,
+                    ListQueryParameters(listOf(OrderField("effectiveLicense", direction)))
+                ).data.map { it.identifier.name }
+
+                sortedNames(OrderDirection.ASCENDING).take(2) should containExactly("apache", "mit")
+                sortedNames(OrderDirection.DESCENDING).take(2) should containExactly("mit", "apache")
+                sortedNames(OrderDirection.DESCENDING).drop(2) should containExactlyInAnyOrder("none", "unresolved")
+            }
+
             "return whether packages are excluded" {
                 val includedIdentifier = Identifier("Maven", "com.example", "included", "1.0")
                 val excludedIdentifier = Identifier("Maven", "com.example", "excluded", "1.0")
