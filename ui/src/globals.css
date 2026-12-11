@@ -69,6 +69,8 @@
   --color-warn-fill-foreground: var(--warn-fill-foreground);
   --color-err: var(--err);
   --color-err-soft: var(--err-soft);
+  --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
   --color-neutral-soft: var(--neutral-soft);
 
   --color-sev-critical: var(--sev-critical);
@@ -197,6 +199,12 @@
   --warn-fill-foreground: #16171b;
   --err: #c4321f;
   --err-soft: #fee4e2;
+  /*
+   * Running runs and jobs. A deeper blue than the Evaluator job color, so that the two are
+   * not mistaken for each other.
+   */
+  --live: #1f5fd1;
+  --live-foreground: #ffffff;
   --neutral-soft: #ededea;
 
   --sev-critical: #8f1d2c;
@@ -274,6 +282,9 @@
   --warn-fill: #f5b041;
   --err: #f0644f;
   --err-soft: #3a1612;
+  /* White on this blue is below 4.5:1, so text on it is dark. */
+  --live: #6fa0f5;
+  --live-foreground: #17181d;
   --neutral-soft: #23252b;
 
   --sev-critical: #ff6b81;

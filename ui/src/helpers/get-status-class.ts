@@ -48,8 +48,8 @@ const STATUS_BACKGROUND_COLOR: {
 } = {
   CREATED: 'bg-neutral-soft text-muted-foreground',
   SCHEDULED: 'bg-input text-foreground',
-  RUNNING: 'bg-brand text-brand-foreground',
-  ACTIVE: 'bg-brand text-brand-foreground',
+  RUNNING: 'bg-live text-live-foreground',
+  ACTIVE: 'bg-live text-live-foreground',
   FAILED: 'bg-err text-background',
   FINISHED: 'bg-ok text-background',
   FINISHED_WITH_ISSUES: 'bg-warn-fill text-warn-fill-foreground',
@@ -61,8 +61,8 @@ const STATUS_MARK_COLOR: {
 } = {
   CREATED: 'bg-neutral-soft text-muted-foreground',
   SCHEDULED: 'bg-neutral-soft text-foreground',
-  RUNNING: 'bg-brand text-brand-foreground',
-  ACTIVE: 'bg-brand text-brand-foreground',
+  RUNNING: 'bg-live text-live-foreground',
+  ACTIVE: 'bg-live text-live-foreground',
   FAILED: 'bg-err-soft text-err',
   FINISHED: 'bg-ok-soft text-ok',
   FINISHED_WITH_ISSUES: 'bg-warn-soft text-warn',
@@ -71,8 +71,8 @@ const STATUS_MARK_COLOR: {
 const STATUS_FONT_COLOR: { [K in Exclude<Status, undefined>]: string } = {
   CREATED: 'text-muted-foreground',
   SCHEDULED: 'text-muted-foreground',
-  RUNNING: 'text-brand',
-  ACTIVE: 'text-brand',
+  RUNNING: 'text-live',
+  ACTIVE: 'text-live',
   FAILED: 'text-err',
   FINISHED: 'text-ok',
   FINISHED_WITH_ISSUES: 'text-warn',
