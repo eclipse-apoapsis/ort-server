@@ -838,6 +838,11 @@ val getRunPackages: RouteConfig.() -> Unit = {
         with the analyzer option 'skipExcluded' do not contain excluded packages, so none of their packages is
         excluded.
 
+        The property 'resolvedLicenses' contains the concluded, declared, detected, and effective licenses that ORT
+        resolved for a package, and the license choices that were applied to the effective license. They are stored by
+        the evaluator, or by the reporter if no evaluator job is configured, so the property is missing as long as
+        none of them has run, and for runs that were made before these licenses were stored.
+
         The packages are prepared for querying when they are requested for the first time. Usually, the request waits
         until they are prepared. If that takes too long, the response has the status 'Service Unavailable' and a
         'Retry-After' header with the number of seconds after which the request should be repeated. Clients that send
