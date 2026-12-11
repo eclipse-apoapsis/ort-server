@@ -38,6 +38,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedProjectsTable
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
@@ -404,6 +405,43 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
         dbExtension.fixtures.ortRunRepository.delete(dbExtension.fixtures.ortRun.id)
 
         dbExtension.db.transaction { ResolvedPackagesTable.selectAll().count() } shouldBe 0
+    }
+
+    "create should store the projects as resolved projects" {
+        analyzerRunRepository.create(analyzerJobId, analyzerRun, excludedProjectIds = setOf(project.identifier))
+
+        dbExtension.db.transaction {
+            val resolvedProject = ResolvedProjectsTable.selectAll().single()
+            val storedProject = ProjectsTable.selectAll().single()
+
+            resolvedProject[ResolvedProjectsTable.ortRunId].value shouldBe dbExtension.fixtures.ortRun.id
+            resolvedProject[ResolvedProjectsTable.identifierId] shouldBe storedProject[ProjectsTable.identifierId]
+            resolvedProject[ResolvedProjectsTable.projectId] shouldBe storedProject[ProjectsTable.id]
+            resolvedProject[ResolvedProjectsTable.licensesResolved] shouldBe false
+        }
+    }
+
+    "create should store a resolved project for each ORT run that shares a project" {
+        val otherOrtRunId = dbExtension.fixtures.createOrtRun().id
+        val otherAnalyzerJobId = dbExtension.fixtures.createAnalyzerJob(otherOrtRunId).id
+
+        analyzerRunRepository.create(analyzerJobId, analyzerRun)
+        analyzerRunRepository.create(otherAnalyzerJobId, analyzerRun)
+
+        dbExtension.db.transaction {
+            ProjectsTable.selectAll().count() shouldBe 1
+
+            ResolvedProjectsTable.selectAll().map { it[ResolvedProjectsTable.ortRunId].value } should
+                containExactlyInAnyOrder(dbExtension.fixtures.ortRun.id, otherOrtRunId)
+        }
+    }
+
+    "deleting the ORT run should delete its resolved projects" {
+        analyzerRunRepository.create(analyzerJobId, analyzerRun)
+
+        dbExtension.fixtures.ortRunRepository.delete(dbExtension.fixtures.ortRun.id)
+
+        dbExtension.db.transaction { ResolvedProjectsTable.selectAll().count() } shouldBe 0
     }
 
     "get should return null" {

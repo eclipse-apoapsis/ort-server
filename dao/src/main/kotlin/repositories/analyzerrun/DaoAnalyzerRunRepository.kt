@@ -26,6 +26,7 @@ import kotlin.time.Instant
 import org.eclipse.apoapsis.ortserver.dao.mapAndDeduplicate
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedProjectsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageLabelsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.DeclaredLicenseDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.EnvironmentDao
@@ -92,7 +93,7 @@ class DaoAnalyzerRunRepository(private val db: Database) : AnalyzerRunRepository
         createAnalyzerConfiguration(analyzerRun, config)
 
         val projectsMap = projects.associate {
-            it.identifier to createProject(analyzerRun, it, it.identifier in excludedProjectIds)
+            it.identifier to createProject(analyzerRun, jobDao.ortRun.id, it, it.identifier in excludedProjectIds)
         }
 
         packages.forEach {
@@ -165,8 +166,13 @@ private fun createAnalyzerConfiguration(
     return analyzerConfigurationDao
 }
 
+/**
+ * Store the [project] and link it to the [analyzerRun]. Also store it as a resolved project of the ORT run with the
+ * given [ortRunId].
+ */
 private fun createProject(
     analyzerRun: AnalyzerRunDao,
+    ortRunId: EntityID<Long>,
     project: Project,
     isExcluded: Boolean
 ): ProjectDao {
@@ -186,6 +192,12 @@ private fun createProject(
         it[analyzerRunId] = analyzerRun.id
         it[projectId] = projectDao.id
         it[excluded] = isExcluded
+    }
+
+    ResolvedProjectsTable.insert {
+        it[this.ortRunId] = ortRunId
+        it[identifierId] = projectDao.identifier.id
+        it[projectId] = projectDao.id
     }
 
     return projectDao
