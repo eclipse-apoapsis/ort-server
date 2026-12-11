@@ -29,6 +29,8 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobsT
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackageLicenseChoicesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.EcosystemStats
@@ -85,7 +87,8 @@ class PackageService(private val db: Database, private val projectionService: Pr
     /**
      * List the packages of the ORT run with the given [ortRunId] from its projection, which must have been built with
      * the [RunPackagesProjectionBuilder] before, using the given [parameters] and [filters]. Filters and sorting use
-     * the values with the curations applied.
+     * the values with the curations applied. The license information that ORT resolved for the packages is read from
+     * the resolved packages of the run, so it is available as soon as it was stored.
      */
     suspend fun listForOrtRunId(
         ortRunId: Long,
@@ -94,7 +97,13 @@ class PackageService(private val db: Database, private val projectionService: Pr
     ): ListQueryResult<ApiPackage> = db.transaction {
         val (query, totalCount) = queryProjectedRunPackages(ortRunId, parameters, filters)
 
-        ListQueryResult(data = query.map { it.toApiPackage() }, params = parameters, totalCount = totalCount)
+        val rows = query.toList()
+        val resolvedLicenses = rows.toApiResolvedLicenses(ResolvedPackagesTable, ResolvedPackageLicenseChoicesTable)
+        val packages = rows.zip(resolvedLicenses) { row, licenses ->
+            row.toApiPackage().copy(resolvedLicenses = licenses)
+        }
+
+        ListQueryResult(data = packages, params = parameters, totalCount = totalCount)
     }
 
     /** Count packages found in provided ORT runs. */
