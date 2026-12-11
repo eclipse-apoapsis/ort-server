@@ -38,7 +38,13 @@ data class Project(
     val scopeNames: Set<String>,
 
     /** Whether the project is excluded by the excludes of the ORT run. */
-    val excluded: Boolean = false
+    val excluded: Boolean = false,
+
+    /**
+     * The license information that ORT resolved for the project, or null if it was not resolved for the ORT run, for
+     * example because neither an evaluator nor a reporter job has run yet.
+     */
+    val resolvedLicenses: ResolvedLicenses? = null
 )
 
 /** Object containing values to filter a project listing with. */
