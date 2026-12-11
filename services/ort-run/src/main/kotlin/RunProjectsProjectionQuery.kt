@@ -87,6 +87,11 @@ internal fun listProjectedRunProjects(
 
             "definitionFilePath" -> query.orderBy(table.definitionFilePath to sortOrder)
 
+            // Projects without an effective license come last in both directions.
+            "effectiveLicense" -> query.orderBy(
+                ResolvedProjectsTable.effectiveLicense to orderField.direction.toNullsLastSortOrder()
+            )
+
             else -> throw QueryParametersException("Unsupported field for sorting: '${orderField.name}'.")
         }
     }
