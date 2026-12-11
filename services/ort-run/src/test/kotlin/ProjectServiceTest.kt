@@ -22,6 +22,7 @@ package org.eclipse.apoapsis.ortserver.services.ortrun
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.WordSpec
+import io.kotest.matchers.collections.beEmpty
 import io.kotest.matchers.collections.containExactly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeSingleton
@@ -38,6 +39,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.model.Licenses
 import org.eclipse.apoapsis.ortserver.api.v1.model.Project as ApiProject
 import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionBuilder
@@ -415,8 +417,31 @@ class ProjectServiceTest : WordSpec() {
             }
         }
 
-        "getProcessedDeclaredLicenses" should {
-            "return distinct sorted expressions scoped to the requested run" {
+        "getLicensesForOrtRunId" should {
+            "return no licenses as long as the analyzer has not stored its run" {
+                val ortRun = fixtures.createOrtRun()
+                fixtures.createAnalyzerJob(ortRun.id)
+
+                service.getLicensesForOrtRunId(ortRun.id) shouldBe
+                    PreparedResult.Available(Licenses(emptyList(), emptyList()))
+
+                ProjectionRegistry(db).get(ortRun.runProjectsProjectionKey()) should beNull()
+            }
+
+            "prepare the licenses before returning them" {
+                val ortRun = createAnalyzerRunWithProjects(
+                    setOf(createProject(identifier("project"), processedLicense = "MIT", unmappedLicenses = setOf("x")))
+                )
+
+                service.getLicensesForOrtRunId(ortRun.id) shouldBe PreparedResult.Preparing
+
+                eventually(10.seconds) {
+                    service.getLicensesForOrtRunId(ortRun.id) shouldBe
+                        PreparedResult.Available(Licenses(listOf("MIT"), listOf("x")))
+                }
+            }
+
+            "return distinct sorted processed expressions scoped to the requested run" {
                 val ortRunId = createAnalyzerRunWithProjects(
                     setOf(
                         createProject(identifier("mit-1"), processedLicense = "MIT"),
@@ -430,8 +455,8 @@ class ProjectServiceTest : WordSpec() {
                     setOf(createProject(identifier("other-run"), processedLicense = "EPL-2.0"))
                 )
 
-                service.getProcessedDeclaredLicenses(ortRunId)
-                    .shouldContainExactly("Apache-2.0", "bsd-2-Clause", "MIT")
+                getLicensesForOrtRunId(ortRunId).processedDeclaredLicenses should
+                    containExactly("Apache-2.0", "bsd-2-Clause", "MIT")
             }
 
             "return an empty list if the run has no processed expressions" {
@@ -439,12 +464,10 @@ class ProjectServiceTest : WordSpec() {
                     setOf(createProject(identifier("none"), processedLicense = null))
                 ).id
 
-                service.getProcessedDeclaredLicenses(ortRunId).shouldBeEmpty()
+                getLicensesForOrtRunId(ortRunId).processedDeclaredLicenses should beEmpty()
             }
-        }
 
-        "getUnmappedDeclaredLicenses" should {
-            "return distinct sorted strings scoped to the requested run" {
+            "return distinct sorted unmapped licenses scoped to the requested run" {
                 val ortRunId = createAnalyzerRunWithProjects(
                     setOf(
                         createProject(
@@ -466,8 +489,8 @@ class ProjectServiceTest : WordSpec() {
                     )
                 )
 
-                service.getUnmappedDeclaredLicenses(ortRunId)
-                    .shouldContainExactly("another-unknown-license", "custom-license", "unknown-license")
+                getLicensesForOrtRunId(ortRunId).unmappedDeclaredLicenses should
+                    containExactly("another-unknown-license", "custom-license", "unknown-license")
             }
 
             "return an empty list if the run has no unmapped licenses" {
@@ -475,7 +498,7 @@ class ProjectServiceTest : WordSpec() {
                     setOf(createProject(identifier("none"), processedLicense = null))
                 ).id
 
-                service.getUnmappedDeclaredLicenses(ortRunId).shouldBeEmpty()
+                getLicensesForOrtRunId(ortRunId).unmappedDeclaredLicenses should beEmpty()
             }
         }
     }
@@ -510,6 +533,18 @@ class ProjectServiceTest : WordSpec() {
         buildProjection(ortRunId)
 
         return db.transaction { listProjectedRunProjects(ortRunId, parameters, filters) }
+    }
+
+    /** Get the declared licenses of the projects of the ORT run with [ortRunId] after building its projection. */
+    private suspend fun getLicensesForOrtRunId(ortRunId: Long): Licenses {
+        buildProjection(ortRunId)
+
+        return db.transaction {
+            Licenses(
+                processedDeclaredLicenses = queryProjectedProjectProcessedDeclaredLicenses(ortRunId),
+                unmappedDeclaredLicenses = queryProjectedProjectUnmappedDeclaredLicenses(ortRunId)
+            )
+        }
     }
 
     private fun identifier(name: String) = Identifier("Maven", "com.example", name, "1.0")
