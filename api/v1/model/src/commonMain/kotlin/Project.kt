@@ -35,7 +35,10 @@ data class Project(
     val vcsProcessed: VcsInfo,
     val description: String,
     val homepageUrl: String,
-    val scopeNames: Set<String>
+    val scopeNames: Set<String>,
+
+    /** Whether the project is excluded by the excludes of the ORT run. */
+    val excluded: Boolean = false
 )
 
 /** Object containing values to filter a project listing with. */
