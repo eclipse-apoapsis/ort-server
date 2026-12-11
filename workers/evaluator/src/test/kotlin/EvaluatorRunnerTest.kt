@@ -25,6 +25,7 @@ import io.kotest.matchers.collections.beEmpty as collectionBeEmpty
 import io.kotest.matchers.collections.containExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.beEmpty
+import io.kotest.matchers.nulls.beNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
@@ -195,6 +196,24 @@ class EvaluatorRunnerTest : WordSpec({
                 detectedLicense shouldBe
                     "LicenseRef-detected1-concluded AND LicenseRef-detected2 AND LicenseRef-detected3"
                 effectiveLicense shouldBe "LicenseRef-concluded"
+            }
+        }
+
+        "resolve the licenses of the projects" {
+            adminConfigService.initRuleSet(testRuleSet)
+
+            val result = runner.run(
+                OrtTestData.result,
+                EvaluatorJobConfiguration(),
+                createWorkerContext()
+            )
+
+            with(result.resolvedProjectLicenses.single()) {
+                identifier shouldBe OrtTestData.project.id.mapToModel()
+                concludedLicense should beNull()
+                declaredLicense shouldBe "LicenseRef-declared OR LicenseRef-mapped1 OR LicenseRef-mapped2"
+                detectedLicense should beNull()
+                effectiveLicense shouldBe "LicenseRef-declared OR LicenseRef-mapped1 OR LicenseRef-mapped2"
             }
         }
 
