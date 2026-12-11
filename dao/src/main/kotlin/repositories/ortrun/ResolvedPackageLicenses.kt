@@ -22,7 +22,7 @@ import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.model.runs.AppliedLicenseChoice
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.LicenseChoiceSource
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.repository.SpdxLicenseChoice
 
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -46,7 +46,7 @@ private val logger = LoggerFactory.getLogger("ResolvedPackageLicenses")
  * [ortRunId] with their resolved packages, and mark their license information as resolved. Packages without a resolved
  * package in this run are skipped. This function must be called in a transaction.
  */
-fun storeResolvedPackageLicenses(ortRunId: Long, packageLicenses: Collection<ResolvedPackageLicenses>) {
+fun storeResolvedPackageLicenses(ortRunId: Long, packageLicenses: Collection<ResolvedLicenses>) {
     if (packageLicenses.isEmpty()) return
 
     val resolvedPackageIds = getResolvedPackageIds(ortRunId)
@@ -96,7 +96,7 @@ fun storeResolvedPackageLicenses(ortRunId: Long, packageLicenses: Collection<Res
  * Return the license information that ORT resolved for the packages of the ORT run with the given [ortRunId]. Packages
  * whose license information was not resolved are not contained. This function must be called in a transaction.
  */
-fun getResolvedPackageLicenses(ortRunId: Long): List<ResolvedPackageLicenses> {
+fun getResolvedPackageLicenses(ortRunId: Long): List<ResolvedLicenses> {
     val resolvedPackages = ResolvedPackagesTable.innerJoin(IdentifiersTable)
         .select(
             ResolvedPackagesTable.id,
@@ -134,7 +134,7 @@ fun getResolvedPackageLicenses(ortRunId: Long): List<ResolvedPackageLicenses> {
         )
 
     return resolvedPackages.map { (id, row) ->
-        ResolvedPackageLicenses(
+        ResolvedLicenses(
             identifier = row.toIdentifier(),
             concludedLicense = row[ResolvedPackagesTable.concludedLicense],
             declaredLicense = row[ResolvedPackagesTable.declaredLicense],

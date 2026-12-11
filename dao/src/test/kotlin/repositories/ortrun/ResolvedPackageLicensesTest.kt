@@ -30,7 +30,7 @@ import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.AppliedLicenseChoice
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.LicenseChoiceSource
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.repository.SpdxLicenseChoice
 import org.eclipse.apoapsis.ortserver.utils.test.Integration
 
@@ -44,7 +44,7 @@ class ResolvedPackageLicensesTest : WordSpec({
     val idA = Identifier("Maven", "com.example", "a", "1.0")
     val idB = Identifier("Maven", "com.example", "b", "1.0")
 
-    val licensesA = ResolvedPackageLicenses(
+    val licensesA = ResolvedLicenses(
         identifier = idA,
         concludedLicense = null,
         declaredLicense = "Apache-2.0 OR GPL-2.0-only",
@@ -73,7 +73,7 @@ class ResolvedPackageLicensesTest : WordSpec({
         ).id
     }
 
-    suspend fun store(ortRunId: Long, vararg licenses: ResolvedPackageLicenses) =
+    suspend fun store(ortRunId: Long, vararg licenses: ResolvedLicenses) =
         dbExtension.db.transaction { storeResolvedPackageLicenses(ortRunId, licenses.asList()) }
 
     suspend fun get(ortRunId: Long) = dbExtension.db.transaction { getResolvedPackageLicenses(ortRunId) }
@@ -99,7 +99,7 @@ class ResolvedPackageLicensesTest : WordSpec({
 
         "mark packages without a license as resolved" {
             val ortRunId = createOrtRun(idA)
-            val licenses = ResolvedPackageLicenses(idA, null, null, null, null, emptyList())
+            val licenses = ResolvedLicenses(idA, null, null, null, null, emptyList())
 
             store(ortRunId, licenses)
 
@@ -133,7 +133,7 @@ class ResolvedPackageLicensesTest : WordSpec({
 
         "return the licenses of all resolved packages" {
             val ortRunId = createOrtRun(idA, idB)
-            val licensesB = ResolvedPackageLicenses(
+            val licensesB = ResolvedLicenses(
                 identifier = idB,
                 concludedLicense = "MIT",
                 declaredLicense = "Apache-2.0",

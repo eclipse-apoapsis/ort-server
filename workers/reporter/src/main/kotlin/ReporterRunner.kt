@@ -45,7 +45,7 @@ import org.eclipse.apoapsis.ortserver.model.ReporterJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.services.ortrun.resolvePackageLicenses
@@ -429,7 +429,7 @@ data class ReporterRunnerResult(
      * The license information of the packages as resolved by ORT with the package configurations applied, or null if
      * it was already resolved by the evaluator.
      */
-    val resolvedPackageLicenses: List<ResolvedPackageLicenses>?,
+    val resolvedPackageLicenses: List<ResolvedLicenses>?,
 
     /**
      * The issues that occurred while generating the reports, calculating how-to-fix texts, or resolving the licenses of

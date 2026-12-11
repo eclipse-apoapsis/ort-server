@@ -63,7 +63,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.Package
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.notifier.NotifierRun
@@ -562,7 +562,7 @@ class OrtRunService(
      * Store the license information [packageLicenses] that ORT resolved for the packages of the ORT run with the given
      * [ortRunId] with the resolved packages of the run.
      */
-    suspend fun storeResolvedPackageLicenses(ortRunId: Long, packageLicenses: List<ResolvedPackageLicenses>) {
+    suspend fun storeResolvedPackageLicenses(ortRunId: Long, packageLicenses: List<ResolvedLicenses>) {
         db.transaction { storeResolvedPackageLicensesInDb(ortRunId, packageLicenses) }
     }
 

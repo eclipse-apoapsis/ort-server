@@ -59,7 +59,7 @@ import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsR
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.reporter.Report
 import org.eclipse.apoapsis.ortserver.model.runs.reporter.ReporterRun
@@ -600,7 +600,7 @@ class ReporterWorkerTest : StringSpec({
         }
 
         val resolvedPackageLicenses = listOf(
-            ResolvedPackageLicenses(
+            ResolvedLicenses(
                 identifier = OrtTestData.pkgIdentifier.mapToModel(),
                 concludedLicense = null,
                 declaredLicense = "MIT",

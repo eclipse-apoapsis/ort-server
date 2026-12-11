@@ -24,7 +24,7 @@ import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.runs.AppliedLicenseChoice
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.LicenseChoiceSource
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 
 import org.ossreviewtoolkit.model.LicenseSource
 import org.ossreviewtoolkit.model.OrtResult
@@ -114,7 +114,7 @@ fun OrtResult.resolvePackageLicenses(
             )
         }
 
-        ResolvedPackageLicenses(
+        ResolvedLicenses(
             identifier = id.mapToModel(),
             concludedLicense = resolvedLicenseInfo.getLicense(LicenseSource.CONCLUDED),
             declaredLicense = resolvedLicenseInfo.getLicense(LicenseSource.DECLARED),
@@ -140,7 +140,7 @@ fun OrtResult.resolvePackageLicenses(
 /** The result of [resolvePackageLicenses]. */
 data class ResolvedPackageLicensesResult(
     /** The license information of the packages. */
-    val packageLicenses: List<ResolvedPackageLicenses>,
+    val packageLicenses: List<ResolvedLicenses>,
 
     /** The issues for packages whose license information could not be resolved completely. */
     val issues: List<Issue>
