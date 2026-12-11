@@ -30,6 +30,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.beEmpty
 import io.kotest.matchers.collections.containExactly
 import io.kotest.matchers.collections.containExactlyInAnyOrder
+import io.kotest.matchers.collections.haveSize
 import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
@@ -3057,6 +3058,56 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
             }
         }
 
+        "respond with Accepted while the projects are being prepared if async responses are preferred" {
+            // Do not wait for the build, so that the request is answered before the build has finished.
+            integrationTestApplication(mapOf("projections.asyncRequestWaitMillis" to "0")) {
+                val ortRun = createRunWithProjects(setOf(dbExtension.fixtures.getProject()))
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/projects") {
+                    header(HttpHeaders.Prefer, "respond-async")
+                }
+
+                response shouldHaveStatus HttpStatusCode.Accepted
+                response.headers[HttpHeaders.RetryAfter] shouldBe "1"
+                response.headers[HttpHeaders.PreferenceApplied] shouldBe "respond-async"
+
+                val readyResponse = superuserClient.get("/api/v1/runs/${ortRun.id}/projects")
+
+                readyResponse shouldHaveStatus HttpStatusCode.OK
+                readyResponse.body<PagedSearchResponse<ApiProject, ProjectFilters>>().data should haveSize(1)
+            }
+        }
+
+        "respond with Service Unavailable if the projects are not prepared in time" {
+            // Do not wait for the build, so that the request is answered before the build has finished.
+            integrationTestApplication(mapOf("projections.syncRequestWaitMillis" to "0")) {
+                val ortRun = createRunWithProjects(setOf(dbExtension.fixtures.getProject()))
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/projects")
+
+                response shouldHaveStatus HttpStatusCode.ServiceUnavailable
+                response.headers[HttpHeaders.RetryAfter] shouldBe "1"
+                response.headers[HttpHeaders.PreferenceApplied] should beNull()
+
+                // Wait for the build to finish, so that it does not conflict with cleaning up the database.
+                eventually(10.seconds) {
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/projects") shouldHaveStatus HttpStatusCode.OK
+                }
+            }
+        }
+
+        "respond with no projects as long as the analyzer has not stored its run" {
+            integrationTestApplication {
+                val ortRun = dbExtension.fixtures.createOrtRun(repositoryId = repositoryId)
+                dbExtension.fixtures.createAnalyzerJob(ortRunId = ortRun.id)
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/projects")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                response.body<PagedSearchResponse<ApiProject, ProjectFilters>>().data should beEmpty()
+            }
+        }
+
         "reject unsupported sort fields" {
             integrationTestApplication {
                 val ortRun = createRunWithProjects(setOf(dbExtension.fixtures.getProject()))
@@ -3134,6 +3185,32 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                     processedDeclaredLicenses = listOf("apache-2.0", "MIT"),
                     unmappedDeclaredLicenses = listOf("Alpha-license", licenseUrl, "z-license")
                 )
+            }
+        }
+
+        "respond with Accepted while the licenses are being prepared if async responses are preferred" {
+            // Do not wait for the build, so that the request is answered before the build has finished.
+            integrationTestApplication(mapOf("projections.asyncRequestWaitMillis" to "0")) {
+                val ortRun = createRunWithProjects(
+                    setOf(
+                        dbExtension.fixtures.getProject().copy(
+                            processedDeclaredLicense = ProcessedDeclaredLicense("MIT", emptyMap(), emptySet())
+                        )
+                    )
+                )
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/projects/licenses") {
+                    header(HttpHeaders.Prefer, "respond-async")
+                }
+
+                response shouldHaveStatus HttpStatusCode.Accepted
+                response.headers[HttpHeaders.RetryAfter] shouldBe "1"
+                response.headers[HttpHeaders.PreferenceApplied] shouldBe "respond-async"
+
+                val readyResponse = superuserClient.get("/api/v1/runs/${ortRun.id}/projects/licenses")
+
+                readyResponse shouldHaveStatus HttpStatusCode.OK
+                readyResponse.body<Licenses>() shouldBe Licenses(listOf("MIT"), emptyList())
             }
         }
 

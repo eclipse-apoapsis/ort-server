@@ -1009,12 +1009,27 @@ val getRunPackages: RouteConfig.() -> Unit = {
 val getRunProjects: RouteConfig.() -> Unit = {
     operationId = "getRunProjects"
     summary = "Get the projects found in an ORT run"
-    description = "Supported sort fields are 'id', 'identifier', 'declaredLicense', and 'definitionFilePath'."
+    description = """
+        Supported sort fields are 'identifier', 'declaredLicense', and 'definitionFilePath'. By default, and if they
+        have the same value for the sort fields, projects are sorted by the internal ID of their identifier. The sort
+        field 'id' is deprecated: It sorts by the same internal ID and is only supported for existing clients.
+
+        The projects are prepared for querying when they are requested for the first time. Usually, the request waits
+        until they are prepared. If that takes too long, the response has the status 'Service Unavailable' and a
+        'Retry-After' header with the number of seconds after which the request should be repeated. Clients that send
+        the header 'Prefer: respond-async' receive the status 'Accepted' instead, after a shorter time.
+    """.trimIndent()
     tags = listOf("Runs")
 
     request {
         pathParameter<Long>("runId") {
             description = "The ID of the ORT run."
+        }
+
+        headerParameter<String>(HttpHeaders.Prefer) {
+            description = "Set to 'respond-async' to receive the status 'Accepted' while the projects are being " +
+                    "prepared."
+            required = false
         }
 
         queryParameter<String>("identifier") {
@@ -1083,6 +1098,30 @@ val getRunProjects: RouteConfig.() -> Unit = {
             }
         }
 
+        HttpStatusCode.Accepted to {
+            description = "The projects are being prepared and the client prefers an asynchronous response. " +
+                    "Repeat the request after the time given in the 'Retry-After' header."
+            header<Int>(HttpHeaders.RetryAfter) {
+                description = "The number of seconds after which the request should be repeated."
+            }
+            header<String>(HttpHeaders.PreferenceApplied) {
+                description = "Set to 'respond-async' if the preference for an asynchronous response was applied."
+            }
+        }
+
+        HttpStatusCode.ServiceUnavailable to {
+            description = "The projects are still being prepared. Repeat the request after the time given in the " +
+                    "'Retry-After' header."
+            header<Int>(HttpHeaders.RetryAfter) {
+                description = "The number of seconds after which the request should be repeated."
+            }
+        }
+
+        HttpStatusCode.InternalServerError to {
+            description = "Preparing the projects failed. They are prepared again on a later request."
+            jsonBody<ErrorResponse> {}
+        }
+
         HttpStatusCode.NotFound to {
             description = "The ORT run does not exist."
         }
@@ -1096,13 +1135,27 @@ val getRunProjects: RouteConfig.() -> Unit = {
 val getRunProjectLicenses: RouteConfig.() -> Unit = {
     operationId = "getRunProjectLicenses"
     summary = "Get the declared licenses for projects found in an ORT run"
-    description = "The response contains independently deduplicated and case-insensitively sorted processed and " +
-            "unmapped declared licenses."
+    description = """
+        The response contains independently deduplicated and case-insensitively sorted processed and unmapped declared
+        licenses.
+
+        The licenses are prepared together with the projects of the run when they are requested for the first time.
+        Usually, the request waits until they are prepared. If that takes too long, the response has the status
+        'Service Unavailable' and a 'Retry-After' header with the number of seconds after which the request should be
+        repeated. Clients that send the header 'Prefer: respond-async' receive the status 'Accepted' instead, after a
+        shorter time.
+    """.trimIndent()
     tags = listOf("Runs")
 
     request {
         pathParameter<Long>("runId") {
             description = "The ID of the ORT run."
+        }
+
+        headerParameter<String>(HttpHeaders.Prefer) {
+            description = "Set to 'respond-async' to receive the status 'Accepted' while the licenses are being " +
+                    "prepared."
+            required = false
         }
     }
 
@@ -1117,6 +1170,30 @@ val getRunProjectLicenses: RouteConfig.() -> Unit = {
                     )
                 }
             }
+        }
+
+        HttpStatusCode.Accepted to {
+            description = "The licenses are being prepared and the client prefers an asynchronous response. " +
+                    "Repeat the request after the time given in the 'Retry-After' header."
+            header<Int>(HttpHeaders.RetryAfter) {
+                description = "The number of seconds after which the request should be repeated."
+            }
+            header<String>(HttpHeaders.PreferenceApplied) {
+                description = "Set to 'respond-async' if the preference for an asynchronous response was applied."
+            }
+        }
+
+        HttpStatusCode.ServiceUnavailable to {
+            description = "The licenses are still being prepared. Repeat the request after the time given in the " +
+                    "'Retry-After' header."
+            header<Int>(HttpHeaders.RetryAfter) {
+                description = "The number of seconds after which the request should be repeated."
+            }
+        }
+
+        HttpStatusCode.InternalServerError to {
+            description = "Preparing the licenses failed. They are prepared again on a later request."
+            jsonBody<ErrorResponse> {}
         }
 
         HttpStatusCode.NotFound to {
