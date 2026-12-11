@@ -1167,7 +1167,8 @@ class OrtRunServiceTest : WordSpec({
                 Identifier("Maven", "com.example", "included-package", "1.0")
             )
 
-            val analyzerRun = fixtures.createAnalyzerRun(
+            // Only add the projects and packages to the run to store, as an ORT run has only one analyzer run.
+            val analyzerRun = fixtures.createAnalyzerRun().copy(
                 projects = setOf(excludedProject, includedProject),
                 packages = setOf(excludedPackage, includedPackage)
             )
