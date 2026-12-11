@@ -21,6 +21,8 @@ package org.eclipse.apoapsis.ortserver.services.ortrun
 import org.eclipse.apoapsis.ortserver.api.v1.model.ProcessedDeclaredLicense as ApiProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.api.v1.model.Project as ApiProject
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedProjectLicenseChoicesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedProjectsTable
 import org.eclipse.apoapsis.ortserver.dao.utils.applyFilter
 import org.eclipse.apoapsis.ortserver.dao.utils.applyILike
 import org.eclipse.apoapsis.ortserver.model.runs.ProjectFilters
@@ -51,8 +53,9 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
  * List the projects of the ORT run with the given [ortRunId] from its projection, which must have been built with the
- * [RunProjectsProjectionBuilder] before, using the given [parameters] and [filters]. This function must be called
- * inside a database transaction.
+ * [RunProjectsProjectionBuilder] before, using the given [parameters] and [filters]. The license information that ORT
+ * resolved for the projects is read from the resolved projects of the run, so it is available as soon as it was
+ * stored. This function must be called inside a database transaction.
  */
 internal fun listProjectedRunProjects(
     ortRunId: Long,
@@ -60,7 +63,9 @@ internal fun listProjectedRunProjects(
     filters: ProjectFilters
 ): ListQueryResult<ApiProject> {
     val table = ProjectedRunProjectsTable
-    val query = table.selectAll().where { (table.ortRunId eq ortRunId) and filters.toCondition() }
+    val query = table.leftJoinResolvedLicenses(ResolvedProjectsTable, table.ortRunId, table.identifierId)
+        .selectAll()
+        .where { (table.ortRunId eq ortRunId) and filters.toCondition() }
     val totalCount = query.count()
 
     parameters.sortFields.forEach { orderField ->
@@ -93,7 +98,11 @@ internal fun listProjectedRunProjects(
 
     query.limit(parameters.limit ?: ListQueryParameters.DEFAULT_LIMIT).offset(parameters.offset ?: 0L)
 
-    return ListQueryResult(data = query.map { it.toApiProject() }, params = parameters, totalCount = totalCount)
+    val rows = query.toList()
+    val resolvedLicenses = rows.toApiResolvedLicenses(ResolvedProjectsTable, ResolvedProjectLicenseChoicesTable)
+    val projects = rows.zip(resolvedLicenses) { row, licenses -> row.toApiProject().copy(resolvedLicenses = licenses) }
+
+    return ListQueryResult(data = projects, params = parameters, totalCount = totalCount)
 }
 
 /** Return the distinct processed declared licenses of the projected projects of the ORT run with [ortRunId]. */
