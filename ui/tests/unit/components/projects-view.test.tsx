@@ -116,6 +116,32 @@ describe('projects table', () => {
     expect(container).toHaveTextContent('7 in total, 2 matching filters');
   });
 
+  it('requests the projects and their licenses asynchronously', async () => {
+    renderProjects();
+
+    expect(await findDefinitionFile('project-1')).toBeVisible();
+    expect(mocks.projects).toHaveBeenCalled();
+    expect(mocks.licenses).toHaveBeenCalled();
+
+    for (const [options] of [
+      ...mocks.projects.mock.calls,
+      ...mocks.licenses.mock.calls,
+    ]) {
+      expect(options.headers).toEqual({ Prefer: 'respond-async' });
+    }
+  });
+
+  it('repeats the request while the projects are being prepared', async () => {
+    mocks.projects.mockResolvedValueOnce({
+      status: 202,
+      headers: { 'retry-after': '0.01' },
+    });
+
+    renderProjects();
+
+    expect(await findDefinitionFile('project-1')).toBeVisible();
+  });
+
   it('expands a row', async () => {
     const { user } = renderProjects();
 
