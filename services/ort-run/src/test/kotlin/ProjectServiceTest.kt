@@ -19,20 +19,36 @@
 
 package org.eclipse.apoapsis.ortserver.services.ortrun
 
+import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.WordSpec
+import io.kotest.matchers.collections.containExactly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.nulls.beNull
+import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
+import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.model.Project as ApiProject
+import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionBuilder
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionConfig
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionRegistry
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionService
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
+import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.OrtRun
 import org.eclipse.apoapsis.ortserver.model.RepositoryType
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerConfiguration
@@ -45,8 +61,10 @@ import org.eclipse.apoapsis.ortserver.model.runs.VcsInfo
 import org.eclipse.apoapsis.ortserver.model.util.ComparisonOperator
 import org.eclipse.apoapsis.ortserver.model.util.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.model.util.ListQueryParameters
+import org.eclipse.apoapsis.ortserver.model.util.ListQueryResult
 import org.eclipse.apoapsis.ortserver.model.util.OrderDirection
 import org.eclipse.apoapsis.ortserver.model.util.OrderField
+import org.eclipse.apoapsis.ortserver.shared.apimappings.mapToApi
 import org.eclipse.apoapsis.ortserver.utils.test.Integration
 
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -56,6 +74,7 @@ class ProjectServiceTest : WordSpec() {
 
     private lateinit var db: Database
     private lateinit var fixtures: Fixtures
+    private lateinit var projectionService: ProjectionService
     private lateinit var service: ProjectService
 
     init {
@@ -64,11 +83,68 @@ class ProjectServiceTest : WordSpec() {
         beforeEach {
             db = dbExtension.db
             fixtures = dbExtension.fixtures
-            service = ProjectService(db)
+
+            projectionService = createProjectionService(RunProjectsProjectionBuilder())
+            service = ProjectService(db, projectionService)
+        }
+
+        afterEach {
+            projectionService.stop()
+        }
+
+        "getForOrtRunId" should {
+            "return no projects as long as the analyzer has not stored its run" {
+                val ortRun = fixtures.createOrtRun()
+                fixtures.createAnalyzerJob(ortRun.id)
+
+                service.getForOrtRunId(ortRun.id) shouldBe
+                    PreparedResult.Available(ListQueryResult(emptyList(), ListQueryParameters.DEFAULT, 0))
+
+                ProjectionRegistry(db).get(ortRun.runProjectsProjectionKey()) should beNull()
+            }
+
+            "prepare the projects before returning them" {
+                val project = createProject(identifier("project"))
+                val ortRun = createAnalyzerRunWithProjects(setOf(project))
+
+                service.getForOrtRunId(ortRun.id) shouldBe PreparedResult.Preparing
+
+                eventually(10.seconds) {
+                    val result = service.getForOrtRunId(ortRun.id)
+
+                    result.shouldBeInstanceOf<PreparedResult.Available<ListQueryResult<ApiProject>>>()
+                    result.data.data should containExactly(project.mapToApi())
+                }
+            }
+
+            "return the error if preparing the projects failed" {
+                val ortRun = createAnalyzerRunWithProjects(setOf(createProject(identifier("project"))))
+
+                val failingProjectionService = createProjectionService(
+                    object : ProjectionBuilder {
+                        override val type = RunProjectsProjectionBuilder.TYPE
+                        override val schemaVersion = RunProjectsProjectionBuilder.SCHEMA_VERSION
+
+                        override suspend fun build(ortRunId: Long) = error("Something went wrong.")
+                    }
+                )
+                val failingService = ProjectService(db, failingProjectionService)
+
+                try {
+                    failingService.getForOrtRunId(ortRun.id)
+
+                    eventually(10.seconds) {
+                        failingService.getForOrtRunId(ortRun.id) shouldBe
+                            PreparedResult.Failed("Something went wrong.")
+                    }
+                } finally {
+                    failingProjectionService.stop()
+                }
+            }
         }
 
         "listForOrtRunId" should {
-            "map projects for the requested run and retain the default ID order" {
+            "map projects for the requested run and sort them by the ID of their identifier by default" {
                 val projects = linkedSetOf(
                     createProject(Identifier("Maven", "com.example", "first", "1.0")),
                     createProject(Identifier("NPM", "", "second", "2.0"))
@@ -76,7 +152,7 @@ class ProjectServiceTest : WordSpec() {
                 createAnalyzerRunWithProjects(setOf(createProject(Identifier("Gradle", "", "other", "1.0"))))
                 val ortRunId = createAnalyzerRunWithProjects(projects).id
 
-                val result = service.listForOrtRunId(ortRunId)
+                val result = listForOrtRunId(ortRunId)
 
                 result.totalCount shouldBe 2
                 result.data.map { it.identifier.name }.shouldContainExactly("first", "second")
@@ -90,7 +166,7 @@ class ProjectServiceTest : WordSpec() {
             "return an empty result for a run without projects" {
                 val ortRunId = createAnalyzerRunWithProjects(emptySet()).id
 
-                val result = service.listForOrtRunId(ortRunId)
+                val result = listForOrtRunId(ortRunId)
 
                 result.data.shouldBeEmpty()
                 result.totalCount shouldBe 0
@@ -106,12 +182,12 @@ class ProjectServiceTest : WordSpec() {
                     )
                 ).id
 
-                val result = service.listForOrtRunId(
+                val result = listForOrtRunId(
                     ortRunId,
                     filters = ProjectFilters(identifier = ilike("maven:com.example:MATCH"))
                 )
 
-                result.data.shouldBeSingleton { it.identifier shouldBe matching }
+                result.data.shouldBeSingleton { it.identifier shouldBe matching.mapToApi() }
                 result.totalCount shouldBe 1
             }
 
@@ -125,7 +201,7 @@ class ProjectServiceTest : WordSpec() {
                     )
                 ).id
 
-                val result = service.listForOrtRunId(
+                val result = listForOrtRunId(
                     ortRunId,
                     parameters = ListQueryParameters(limit = 1),
                     filters = ProjectFilters(
@@ -133,7 +209,7 @@ class ProjectServiceTest : WordSpec() {
                     )
                 )
 
-                result.data.shouldBeSingleton { it.identifier shouldBe target }
+                result.data.shouldBeSingleton { it.identifier shouldBe target.mapToApi() }
                 result.totalCount shouldBe 1
             }
 
@@ -145,7 +221,7 @@ class ProjectServiceTest : WordSpec() {
                     )
                 ).id
 
-                val result = service.listForOrtRunId(
+                val result = listForOrtRunId(
                     ortRunId,
                     filters = ProjectFilters(definitionFilePath = ilike("app/build.GRADLE"))
                 )
@@ -167,7 +243,7 @@ class ProjectServiceTest : WordSpec() {
                     )
                 ).id
 
-                val result = service.listForOrtRunId(
+                val result = listForOrtRunId(
                     ortRunId,
                     parameters = sortedBy("identifier"),
                     filters = ProjectFilters(declaredLicense = included("MIT", licenseUrl))
@@ -192,7 +268,7 @@ class ProjectServiceTest : WordSpec() {
                     )
                 ).id
 
-                val result = service.listForOrtRunId(
+                val result = listForOrtRunId(
                     ortRunId,
                     parameters = sortedBy("identifier"),
                     filters = ProjectFilters(declaredLicense = excluded("MIT", licenseUrl))
@@ -224,7 +300,7 @@ class ProjectServiceTest : WordSpec() {
                     setOf(matching.copy(identifier = matching.identifier.copy(version = "3.0")))
                 )
 
-                val result = service.listForOrtRunId(
+                val result = listForOrtRunId(
                     ortRunId,
                     parameters = ListQueryParameters(limit = 1, offset = 1),
                     filters = ProjectFilters(
@@ -246,7 +322,7 @@ class ProjectServiceTest : WordSpec() {
                     ProjectFilters(definitionFilePath = FilterOperatorAndValue(ComparisonOperator.EQUALS, "pom.xml"))
                 ).forEach { filters ->
                     shouldThrow<IllegalArgumentException> {
-                        service.listForOrtRunId(ortRunId, filters = filters)
+                        listForOrtRunId(ortRunId, filters = filters)
                     }.message shouldContain "Unsupported operator"
                 }
             }
@@ -261,14 +337,14 @@ class ProjectServiceTest : WordSpec() {
                     )
                 ).id
 
-                val ascending = service.listForOrtRunId(
+                val ascending = listForOrtRunId(
                     ortRunId,
                     ListQueryParameters(
                         sortFields = listOf(OrderField("identifier", OrderDirection.ASCENDING)),
                         limit = 2
                     )
                 )
-                val descending = service.listForOrtRunId(ortRunId, sortedBy("identifier", OrderDirection.DESCENDING))
+                val descending = listForOrtRunId(ortRunId, sortedBy("identifier", OrderDirection.DESCENDING))
 
                 ascending.data.map { it.identifier.version }.shouldContainExactly("1.0", "2.0")
                 descending.data.map { it.identifier.type }.shouldContainExactly("NPM", "Maven", "Maven", "Maven")
@@ -283,17 +359,17 @@ class ProjectServiceTest : WordSpec() {
                     )
                 ).id
 
-                service.listForOrtRunId(ortRunId, sortedBy("declaredLicense"))
+                listForOrtRunId(ortRunId, sortedBy("declaredLicense"))
                     .data.map { it.identifier.name }.shouldContainExactly("apache", "bsd", "mit")
-                service.listForOrtRunId(ortRunId, sortedBy("declaredLicense", OrderDirection.DESCENDING))
+                listForOrtRunId(ortRunId, sortedBy("declaredLicense", OrderDirection.DESCENDING))
                     .data.map { it.identifier.name }.shouldContainExactly("mit", "bsd", "apache")
-                service.listForOrtRunId(ortRunId, sortedBy("definitionFilePath"))
+                listForOrtRunId(ortRunId, sortedBy("definitionFilePath"))
                     .data.map { it.identifier.name }.shouldContainExactly("apache", "bsd", "mit")
-                service.listForOrtRunId(ortRunId, sortedBy("definitionFilePath", OrderDirection.DESCENDING))
+                listForOrtRunId(ortRunId, sortedBy("definitionFilePath", OrderDirection.DESCENDING))
                     .data.map { it.identifier.name }.shouldContainExactly("mit", "bsd", "apache")
             }
 
-            "use multiple sort fields in priority order and project ID as the final tie-breaker" {
+            "use multiple sort fields in priority order and the identifier ID as the final tie-breaker" {
                 val ortRunId = createAnalyzerRunWithProjects(
                     linkedSetOf(
                         createProject(identifier("first"), "same/pom.xml", null),
@@ -309,17 +385,32 @@ class ProjectServiceTest : WordSpec() {
                     )
                 )
 
-                val result = service.listForOrtRunId(ortRunId, parameters)
+                val result = listForOrtRunId(ortRunId, parameters)
 
                 result.data.map { it.identifier.name }
                     .shouldContainExactly("third", "fourth", "first", "second")
+            }
+
+            "sort by the ID of the identifier for the sort field 'id'" {
+                val ortRunId = createAnalyzerRunWithProjects(
+                    linkedSetOf(
+                        createProject(identifier("first"), "z/pom.xml"),
+                        createProject(identifier("second"), "a/pom.xml")
+                    )
+                ).id
+
+                val ascending = listForOrtRunId(ortRunId, sortedBy("id"))
+                val descending = listForOrtRunId(ortRunId, sortedBy("id", OrderDirection.DESCENDING))
+
+                ascending.data.map { it.identifier.name } should containExactly("first", "second")
+                descending.data.map { it.identifier.name } should containExactly("second", "first")
             }
 
             "reject unsupported sort fields" {
                 val ortRunId = createAnalyzerRunWithProjects(setOf(createProject(identifier("project")))).id
 
                 shouldThrow<QueryParametersException> {
-                    service.listForOrtRunId(ortRunId, sortedBy("unknown"))
+                    listForOrtRunId(ortRunId, sortedBy("unknown"))
                 }.message shouldContain "Unsupported field for sorting"
             }
         }
@@ -387,6 +478,38 @@ class ProjectServiceTest : WordSpec() {
                 service.getUnmappedDeclaredLicenses(ortRunId).shouldBeEmpty()
             }
         }
+    }
+
+    private fun createProjectionService(builder: ProjectionBuilder) =
+        // Do not wait for builds, so that the tests can observe the state while a projection is being prepared.
+        ProjectionService(
+            db,
+            ProjectionRegistry(db),
+            listOf(builder),
+            ProjectionConfig(asyncRequestWait = Duration.ZERO, syncRequestWait = Duration.ZERO)
+        )
+
+    private fun OrtRun.runProjectsProjectionKey() = ProjectionKey(id, RunProjectsProjectionBuilder.TYPE)
+
+    /** Build the projection of the projects of the ORT run with the given [ortRunId]. */
+    private suspend fun buildProjection(ortRunId: Long) {
+        ProjectionRegistry(db).requestBuild(
+            ProjectionKey(ortRunId, RunProjectsProjectionBuilder.TYPE),
+            RunProjectsProjectionBuilder.SCHEMA_VERSION
+        )
+
+        db.transaction { RunProjectsProjectionBuilder().build(ortRunId) }
+    }
+
+    /** List the projects of the ORT run with the given [ortRunId] after building its projection. */
+    private suspend fun listForOrtRunId(
+        ortRunId: Long,
+        parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
+        filters: ProjectFilters = ProjectFilters()
+    ): ListQueryResult<ApiProject> {
+        buildProjection(ortRunId)
+
+        return db.transaction { listProjectedRunProjects(ortRunId, parameters, filters) }
     }
 
     private fun identifier(name: String) = Identifier("Maven", "com.example", name, "1.0")
