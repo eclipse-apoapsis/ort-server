@@ -26,6 +26,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.LicenseChoiceSource
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 
+import org.ossreviewtoolkit.model.Identifier as OrtIdentifier
 import org.ossreviewtoolkit.model.LicenseSource
 import org.ossreviewtoolkit.model.OrtResult
 import org.ossreviewtoolkit.model.licenses.LicenseInfoResolver
@@ -50,33 +51,34 @@ private val logger = LoggerFactory.getLogger("ResolvedLicenseMappings")
 private const val MAX_CHOICES = 256
 
 /**
- * Resolve the license information of all packages of this [OrtResult] with the given [licenseInfoResolver], which
- * should use the package configurations of the ORT run. Projects are not included.
+ * Resolve the license information of all packages and projects of this [OrtResult] with the given
+ * [licenseInfoResolver], which should use the package configurations of the ORT run. Excluded packages and projects are
+ * included.
  *
  * The effective license is determined like by ORT's evaluator rules and most of its reporters, including the WebApp
  * reporter: Detected licenses that are only found in excluded paths are removed, the concluded license is used if
- * there is one, otherwise the declared and detected licenses, and the license choices for the package and then those
- * for the whole repository are applied. The license choices that were applied are returned with the package.
+ * there is one, otherwise the declared and detected licenses, and the license choices for the package or project and
+ * then those for the whole repository are applied. The license choices that were applied are returned with the package
+ * or project.
  *
  * The concluded, declared, and detected licenses are returned as one expression each, so that the operators of the
- * original expressions are kept. All expressions are [normalized][normalizeLicense].
+ * original expressions are kept. All expressions are [normalized][normalizeLicense]. Projects have no concluded
+ * license, and for their detected licenses ORT uses the license finding curations and path excludes of the repository
+ * configuration instead of a package configuration.
  *
- * If license choices are configured, but the license expression of a package offers more than [MAX_CHOICES] valid
- * choices, the effective license of the package is null and no license choices are returned, as applying the license
- * choices could block the worker for hours. The concluded, declared, and detected licenses are still returned, and
- * an issue with the given [issueSource] is created for the package, so that users can see why the effective license is
- * missing.
+ * If license choices are configured, but the license expression of a package or project offers more than
+ * [MAX_CHOICES] valid choices, its effective license is null and no license choices are returned, as applying the
+ * license choices could block the worker for hours. The concluded, declared, and detected licenses are still returned,
+ * and an issue with the given [issueSource] is created for the package or project, so that users can see why the
+ * effective license is missing.
  */
-fun OrtResult.resolvePackageLicenses(
-    licenseInfoResolver: LicenseInfoResolver,
-    issueSource: String
-): ResolvedPackageLicensesResult {
+fun OrtResult.resolveLicenses(licenseInfoResolver: LicenseInfoResolver, issueSource: String): ResolvedLicensesResult {
     val licenseView = LicenseView.CONCLUDED_OR_DECLARED_AND_DETECTED
     val repositoryLicenseChoices = getRepositoryLicenseChoices()
     val issues = mutableListOf<Issue>()
 
-    val packageLicenses = getPackages().map { curatedPackage ->
-        val id = curatedPackage.metadata.id
+    /** Resolve the licenses of the package or project with the given [id], which is called [itemName] in messages. */
+    fun resolve(id: OrtIdentifier, itemName: String): ResolvedLicenses {
         val packageLicenseChoices = getPackageLicenseChoices(id)
         val resolvedLicenseInfo = licenseInfoResolver.resolveLicenseInfo(id).filterExcluded()
 
@@ -91,16 +93,17 @@ fun OrtResult.resolvePackageLicenses(
         val (effectiveLicense, appliedLicenseChoices) = if (exceedsMaxChoices) {
             // The effective license is not determined at all, as it would be wrong without the license choices.
             logger.warn(
-                "Not determining the effective license of package '{}', as its license offers too many choices to " +
-                    "apply the license choices in reasonable time.",
+                "Not determining the effective license of {} '{}', as its license offers too many choices to apply " +
+                    "the license choices in reasonable time.",
+                itemName,
                 id.toCoordinates()
             )
 
             issues += Issue(
                 timestamp = Clock.System.now(),
                 source = issueSource,
-                message = "The effective license was not determined, as the license of the package offers more than " +
-                    "$MAX_CHOICES choices, which are too many to apply the license choices in reasonable time.",
+                message = "The effective license was not determined, as the license of the $itemName offers more " +
+                    "than $MAX_CHOICES choices, which are too many to apply the license choices in reasonable time.",
                 severity = Severity.WARNING,
                 identifier = id.mapToModel()
             )
@@ -114,7 +117,7 @@ fun OrtResult.resolvePackageLicenses(
             )
         }
 
-        ResolvedLicenses(
+        return ResolvedLicenses(
             identifier = id.mapToModel(),
             concludedLicense = resolvedLicenseInfo.getLicense(LicenseSource.CONCLUDED),
             declaredLicense = resolvedLicenseInfo.getLicense(LicenseSource.DECLARED),
@@ -134,15 +137,21 @@ fun OrtResult.resolvePackageLicenses(
         )
     }
 
-    return ResolvedPackageLicensesResult(packageLicenses, issues)
+    val packageLicenses = getPackages().map { resolve(it.metadata.id, "package") }
+    val projectLicenses = getProjects().map { resolve(it.id, "project") }
+
+    return ResolvedLicensesResult(packageLicenses, projectLicenses, issues)
 }
 
-/** The result of [resolvePackageLicenses]. */
-data class ResolvedPackageLicensesResult(
+/** The result of [resolveLicenses]. */
+data class ResolvedLicensesResult(
     /** The license information of the packages. */
     val packageLicenses: List<ResolvedLicenses>,
 
-    /** The issues for packages whose license information could not be resolved completely. */
+    /** The license information of the projects. */
+    val projectLicenses: List<ResolvedLicenses>,
+
+    /** The issues for packages and projects whose license information could not be resolved completely. */
     val issues: List<Issue>
 )
 

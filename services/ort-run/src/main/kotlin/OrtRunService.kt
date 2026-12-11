@@ -27,6 +27,7 @@ import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportStorageServ
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses as storeResolvedPackageLicensesInDb
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProjectLicenses as storeResolvedProjectLicensesInDb
 import org.eclipse.apoapsis.ortserver.dao.tables.NestedRepositoriesTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.VcsInfoDao
 import org.eclipse.apoapsis.ortserver.dao.transaction
@@ -564,6 +565,14 @@ class OrtRunService(
      */
     suspend fun storeResolvedPackageLicenses(ortRunId: Long, packageLicenses: List<ResolvedLicenses>) {
         db.transaction { storeResolvedPackageLicensesInDb(ortRunId, packageLicenses) }
+    }
+
+    /**
+     * Store the license information [projectLicenses] that ORT resolved for the projects of the ORT run with the given
+     * [ortRunId] with the resolved projects of the run.
+     */
+    suspend fun storeResolvedProjectLicenses(ortRunId: Long, projectLicenses: List<ResolvedLicenses>) {
+        db.transaction { storeResolvedProjectLicensesInDb(ortRunId, projectLicenses) }
     }
 
     /** Store the provided resolved [packageCurations] associated with the [ortRunId]. */
