@@ -27,7 +27,7 @@ import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.services.ortrun.resolvePackageLicenses
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
@@ -176,7 +176,7 @@ data class EvaluatorRunnerResult(
     val resolvedItems: ResolvedItemsResult,
 
     /** The license information of the packages as resolved by ORT with the package configurations applied. */
-    val resolvedPackageLicenses: List<ResolvedPackageLicenses>,
+    val resolvedPackageLicenses: List<ResolvedLicenses>,
 
     /**
      * The issues that occurred during the evaluation, in addition to the rule violations found by the rules. Rules

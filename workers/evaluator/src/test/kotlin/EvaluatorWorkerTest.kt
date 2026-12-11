@@ -54,7 +54,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.repository.IssueResolution
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
@@ -154,7 +154,7 @@ class EvaluatorWorkerTest : StringSpec({
         )
         val resolvedItems = ResolvedItemsResult.EMPTY
         val resolvedPackageLicenses = listOf(
-            ResolvedPackageLicenses(
+            ResolvedLicenses(
                 identifier = Identifier("Maven", "com.example", "package", "1.0"),
                 concludedLicense = null,
                 declaredLicense = "MIT",
