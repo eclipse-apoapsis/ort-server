@@ -19,6 +19,7 @@
 
 package org.eclipse.apoapsis.ortserver.services.ortrun
 
+import org.eclipse.apoapsis.ortserver.api.v1.model.Licenses
 import org.eclipse.apoapsis.ortserver.api.v1.model.Project as ApiProject
 import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
@@ -76,6 +77,23 @@ class ProjectService(private val db: Database, private val projectionService: Pr
 
         return projectionService.requestPrepared(runProjectsProjectionKey(ortRunId), respondAsync) {
             db.transaction { listProjectedRunProjects(ortRunId, parameters, filters) }
+        }
+    }
+
+    /**
+     * Get the distinct processed and unmapped declared licenses of the projects of the ORT run with the given
+     * [ortRunId] from its projection. The projection is requested as in [getForOrtRunId].
+     */
+    suspend fun getLicensesForOrtRunId(ortRunId: Long, respondAsync: Boolean = false): PreparedResult<Licenses> {
+        if (!db.hasAnalyzerRun(ortRunId)) return PreparedResult.Available(Licenses(emptyList(), emptyList()))
+
+        return projectionService.requestPrepared(runProjectsProjectionKey(ortRunId), respondAsync) {
+            db.transaction {
+                Licenses(
+                    processedDeclaredLicenses = queryProjectedProjectProcessedDeclaredLicenses(ortRunId),
+                    unmappedDeclaredLicenses = queryProjectedProjectUnmappedDeclaredLicenses(ortRunId)
+                )
+            }
         }
     }
 

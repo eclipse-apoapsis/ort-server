@@ -31,6 +31,7 @@ import org.eclipse.apoapsis.ortserver.services.utils.toSortOrder
 import org.eclipse.apoapsis.ortserver.shared.apimodel.Identifier
 
 import org.jetbrains.exposed.v1.core.BooleanColumnType
+import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.CustomOperator
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -45,6 +46,7 @@ import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringLiteral
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
@@ -92,6 +94,30 @@ internal fun listProjectedRunProjects(
     query.limit(parameters.limit ?: ListQueryParameters.DEFAULT_LIMIT).offset(parameters.offset ?: 0L)
 
     return ListQueryResult(data = query.map { it.toApiProject() }, params = parameters, totalCount = totalCount)
+}
+
+/** Return the distinct processed declared licenses of the projected projects of the ORT run with [ortRunId]. */
+internal fun queryProjectedProjectProcessedDeclaredLicenses(ortRunId: Long): List<String> {
+    val license = ProjectedRunProjectsTable.processedDeclaredLicense
+
+    return ProjectedRunProjectsTable
+        .select(license)
+        .withDistinct()
+        .where { (ProjectedRunProjectsTable.ortRunId eq ortRunId) and license.isNotNull() }
+        .mapNotNull { it[license] }
+        .sortedWith(String.CASE_INSENSITIVE_ORDER)
+}
+
+/** Return the distinct unmapped declared licenses of the projected projects of the ORT run with [ortRunId]. */
+internal fun queryProjectedProjectUnmappedDeclaredLicenses(ortRunId: Long): List<String> {
+    val license = CustomFunction<String>("unnest", TextColumnType(), ProjectedRunProjectsTable.unmappedDeclaredLicenses)
+
+    return ProjectedRunProjectsTable
+        .select(license)
+        .withDistinct()
+        .where { ProjectedRunProjectsTable.ortRunId eq ortRunId }
+        .map { it[license] }
+        .sortedWith(String.CASE_INSENSITIVE_ORDER)
 }
 
 /** Return an expression for the identifier of a projected project in the format of ORT. */
