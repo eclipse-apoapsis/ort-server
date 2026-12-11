@@ -233,7 +233,8 @@ export function defaultValues(
   // Default values for the form are either taken from "baseDefaults" or,
   // when a rerun action has been taken, fetched from the ORT Run that is
   // being rerun. Whenever a rerun job config parameter is missing, use the
-  // default value.
+  // default value. Options are copied with `??`, so that an option the run
+  // turned off stays off instead of falling back to its default.
   const existingEnvironmentDefinitions =
     ortRun?.jobConfigs.analyzer?.environmentConfig?.environmentDefinitions;
 
@@ -260,10 +261,10 @@ export function defaultValues(
               ortRun.jobConfigs.analyzer?.repositoryConfigPath ||
               baseDefaults.jobConfigs.analyzer.repositoryConfigPath,
             allowDynamicVersions:
-              ortRun.jobConfigs.analyzer?.allowDynamicVersions ||
+              ortRun.jobConfigs.analyzer?.allowDynamicVersions ??
               baseDefaults.jobConfigs.analyzer.allowDynamicVersions,
             skipExcluded:
-              ortRun.jobConfigs.analyzer?.skipExcluded ||
+              ortRun.jobConfigs.analyzer?.skipExcluded ??
               baseDefaults.jobConfigs.analyzer.skipExcluded,
             // The enabled package managers and their configuration are taken from the
             // previous run, falling back to the defaults if they are not set.
@@ -313,7 +314,7 @@ export function defaultValues(
               ortRun.jobConfigs.advisor !== undefined &&
               ortRun.jobConfigs.advisor !== null,
             skipExcluded:
-              ortRun.jobConfigs.advisor?.skipExcluded ||
+              ortRun.jobConfigs.advisor?.skipExcluded ??
               baseDefaults.jobConfigs.advisor.skipExcluded,
             advisors:
               ortRun.jobConfigs.advisor?.advisors ||
@@ -332,10 +333,10 @@ export function defaultValues(
               ortRun.jobConfigs.scanner !== undefined &&
               ortRun.jobConfigs.scanner !== null,
             skipConcluded:
-              ortRun.jobConfigs.scanner?.skipConcluded ||
+              ortRun.jobConfigs.scanner?.skipConcluded ??
               baseDefaults.jobConfigs.scanner.skipConcluded,
             skipExcluded:
-              ortRun.jobConfigs.scanner?.skipExcluded ||
+              ortRun.jobConfigs.scanner?.skipExcluded ??
               baseDefaults.jobConfigs.scanner.skipExcluded,
             keepAliveWorker:
               (ortRun.jobConfigs.scanner?.keepAliveWorker && isSuperuser) ||
