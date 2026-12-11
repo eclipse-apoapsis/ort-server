@@ -19,7 +19,7 @@
 
 // @vitest-environment jsdom
 
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GetRunPackagesData, Package } from '@/api';
@@ -147,6 +147,26 @@ describe('packages view', () => {
       expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
     }
   );
+
+  it('marks excluded packages and filters by the excluded status', async () => {
+    servePackages(
+      { ...createPackage('excluded'), excluded: true },
+      createPackage('included')
+    );
+
+    renderPackages('?excluded=%22true%22');
+
+    const excludedRow = (
+      await screen.findByText('Maven:org.example:excluded:1.0')
+    ).closest('tr')!;
+    const includedRow = (
+      await screen.findByText('Maven:org.example:included:1.0')
+    ).closest('tr')!;
+
+    expect(within(excludedRow).getByText('EXCLUDED')).toBeVisible();
+    expect(within(includedRow).queryByText('EXCLUDED')).not.toBeInTheDocument();
+    expect(lastPackagesQuery()).toMatchObject({ excluded: true });
+  });
 
   it('requests the packages and their licenses asynchronously', async () => {
     servePackages(target);
