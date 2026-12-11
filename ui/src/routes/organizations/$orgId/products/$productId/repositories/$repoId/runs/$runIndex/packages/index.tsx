@@ -44,6 +44,7 @@ import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { MarkItems } from '@/components/data-table/mark-items';
 import { DependencyPaths } from '@/components/dependency-paths';
+import { ExcludedBadge } from '@/components/excluded-badge';
 import { HelpButton } from '@/components/help/help-button';
 import {
   LicensesAccordion,
@@ -98,6 +99,7 @@ import { toastError } from '@/lib/toast';
 import { getRepositoryTypeLabel } from '@/lib/types';
 import {
   declaredLicenseSearchParameterSchema,
+  excludedSearchParameterSchema,
   isDirectDependencySearchParameterSchema,
   markedSearchParameterSchema,
   packageIdentifierSearchParameterSchema,
@@ -225,6 +227,7 @@ const PackageCard = ({ pkg }: { pkg: Package }) => {
       </div>
 
       <div className='flex gap-2'>
+        {pkg.excluded && <ExcludedBadge itemName='package' />}
         {pkg.curations.length > 0 && (
           <Tooltip>
             <TooltipTrigger>
@@ -480,6 +483,8 @@ const PackagesComponent = () => {
     search.isDirectDependency === undefined
       ? undefined
       : search.isDirectDependency === 'true';
+  const excluded =
+    search.excluded === undefined ? undefined : search.excluded === 'true';
   const packageIdType = useUserSettingsStore((state) => state.packageIdType);
   const packageIdFilterType = search.pkgIdType ?? packageIdType;
   const exactIdentifierMatch =
@@ -526,6 +531,7 @@ const PackagesComponent = () => {
         identifierMatchType: exactIdentifierMatch ? 'exact' : undefined,
         declaredLicense: declaredLicense?.join(','),
         isDirectDependency,
+        excluded,
       },
     }),
   });
@@ -601,6 +607,29 @@ const PackagesComponent = () => {
                 ...search,
                 page: 1,
                 isDirectDependency: value,
+              },
+            });
+          },
+        },
+      },
+    }),
+    columnHelper.accessor(() => search.excluded, {
+      id: 'excluded',
+      header: 'Excluded',
+      enableSorting: false,
+      meta: {
+        filter: {
+          filterVariant: 'single-select',
+          selectOptions: [
+            { label: 'Excluded', value: 'true' },
+            { label: 'Not excluded', value: 'false' },
+          ],
+          setSelected: (value: 'true' | 'false' | undefined) => {
+            navigate({
+              search: {
+                ...search,
+                page: 1,
+                excluded: value,
               },
             });
           },
@@ -717,12 +746,14 @@ const PackagesComponent = () => {
         expanded: expanded,
         columnFilters: [
           { id: 'isDirectDependency', value: search.isDirectDependency },
+          { id: 'excluded', value: search.excluded },
           { id: columnId, value: shownPackageId },
           { id: 'processedDeclaredLicense', value: declaredLicense },
         ],
         // Always hide the columns that are used for filtering/sorting only.
         columnVisibility: {
           isDirectDependency: false,
+          excluded: false,
           [columnId]: false,
           processedDeclaredLicense: false,
           publishedAt: false,
@@ -808,6 +839,7 @@ export const Route = createFileRoute(
     ...packageIdMatchTypeSearchParameterSchema.shape,
     ...declaredLicenseSearchParameterSchema.shape,
     ...isDirectDependencySearchParameterSchema.shape,
+    ...excludedSearchParameterSchema.shape,
     ...markedSearchParameterSchema.shape,
   }),
   component: PackagesComponent,
