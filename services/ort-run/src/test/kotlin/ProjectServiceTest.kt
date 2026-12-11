@@ -41,8 +41,11 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.model.AppliedLicenseChoice as ApiAppliedLicenseChoice
+import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseChoiceSource as ApiLicenseChoiceSource
 import org.eclipse.apoapsis.ortserver.api.v1.model.Licenses
 import org.eclipse.apoapsis.ortserver.api.v1.model.Project as ApiProject
+import org.eclipse.apoapsis.ortserver.api.v1.model.ResolvedLicenses as ApiResolvedLicenses
 import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionBuilder
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionConfig
@@ -50,18 +53,23 @@ import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionRegistry
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionService
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProjectLicenses
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.OrtRun
 import org.eclipse.apoapsis.ortserver.model.RepositoryType
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerConfiguration
+import org.eclipse.apoapsis.ortserver.model.runs.AppliedLicenseChoice
 import org.eclipse.apoapsis.ortserver.model.runs.Environment
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
+import org.eclipse.apoapsis.ortserver.model.runs.LicenseChoiceSource
 import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.ProjectFilters
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.VcsInfo
+import org.eclipse.apoapsis.ortserver.model.runs.repository.SpdxLicenseChoice
 import org.eclipse.apoapsis.ortserver.model.util.ComparisonOperator
 import org.eclipse.apoapsis.ortserver.model.util.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.model.util.ListQueryParameters
@@ -408,6 +416,53 @@ class ProjectServiceTest : WordSpec() {
 
                 ascending.data.map { it.identifier.name } should containExactly("first", "second")
                 descending.data.map { it.identifier.name } should containExactly("second", "first")
+            }
+
+            "return the licenses that ORT resolved for the projects" {
+                val ortRunId = createAnalyzerRunWithProjects(
+                    setOf(createProject(identifier("resolved")), createProject(identifier("unresolved")))
+                ).id
+
+                db.transaction {
+                    storeResolvedProjectLicenses(
+                        ortRunId,
+                        listOf(
+                            ResolvedLicenses(
+                                identifier = identifier("resolved"),
+                                concludedLicense = null,
+                                declaredLicense = "MIT OR Apache-2.0",
+                                detectedLicense = "Apache-2.0 AND MIT",
+                                effectiveLicense = "MIT",
+                                appliedLicenseChoices = listOf(
+                                    AppliedLicenseChoice(
+                                        SpdxLicenseChoice("MIT OR Apache-2.0", "MIT", "A comment."),
+                                        LicenseChoiceSource.PACKAGE
+                                    ),
+                                    AppliedLicenseChoice(SpdxLicenseChoice(null, "MIT"), LicenseChoiceSource.REPOSITORY)
+                                )
+                            )
+                        )
+                    )
+                }
+
+                val licenses = listForOrtRunId(ortRunId).data.associate { it.identifier.name to it.resolvedLicenses }
+
+                licenses["resolved"] shouldBe ApiResolvedLicenses(
+                    concludedLicense = null,
+                    declaredLicense = "MIT OR Apache-2.0",
+                    detectedLicense = "Apache-2.0 AND MIT",
+                    effectiveLicense = "MIT",
+                    appliedLicenseChoices = listOf(
+                        ApiAppliedLicenseChoice(
+                            given = "MIT OR Apache-2.0",
+                            choice = "MIT",
+                            comment = "A comment.",
+                            source = ApiLicenseChoiceSource.PACKAGE
+                        ),
+                        ApiAppliedLicenseChoice(null, "MIT", "", ApiLicenseChoiceSource.REPOSITORY)
+                    )
+                )
+                licenses["unresolved"] should beNull()
             }
 
             "return whether projects are excluded" {
