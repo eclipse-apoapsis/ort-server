@@ -46,6 +46,7 @@ import {
 import { BreakableString } from '@/components/breakable-string';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { MarkItems } from '@/components/data-table/mark-items';
+import { ExcludedBadge } from '@/components/excluded-badge';
 import { HelpButton } from '@/components/help/help-button';
 import {
   LicensesAccordion,
@@ -84,6 +85,7 @@ import { getRepositoryTypeLabel } from '@/lib/types';
 import {
   declaredLicenseSearchParameterSchema,
   definitionFilePathSearchParameterSchema,
+  excludedSearchParameterSchema,
   markedSearchParameterSchema,
   paginationSearchParameterSchema,
   projectIdentifierSearchParameterSchema,
@@ -205,6 +207,11 @@ const ProjectCard = ({ project }: { project: Project }) => {
         </div>
       ) : (
         <div className='text-muted-foreground italic'>No declared license</div>
+      )}
+      {project.excluded && (
+        <div className='flex gap-2'>
+          <ExcludedBadge itemName='project' />
+        </div>
       )}
     </div>
   );
@@ -328,6 +335,9 @@ const ProjectsComponent = () => {
   if (declaredLicense) {
     columnFilters.push({ id: 'declaredLicense', value: declaredLicense });
   }
+  if (search.excluded) {
+    columnFilters.push({ id: 'excluded', value: search.excluded });
+  }
 
   // The sorting is used again after the queries below. React Compiler does
   // not memoize it on its own there, so without `useMemo` it would be a new
@@ -391,6 +401,10 @@ const ProjectsComponent = () => {
             : undefined,
         declaredLicense: declaredLicense?.join(','),
         definitionFilePath,
+        excluded:
+          search.excluded === undefined
+            ? undefined
+            : search.excluded === 'true',
       },
     }),
     staleTime: routePrefetchStaleTime,
@@ -519,6 +533,25 @@ const ProjectsComponent = () => {
         },
       },
     }),
+    columnHelper.accessor(() => search.excluded, {
+      id: 'excluded',
+      header: 'Excluded',
+      enableSorting: false,
+      meta: {
+        filter: {
+          filterVariant: 'single-select',
+          selectOptions: [
+            { label: 'Excluded', value: 'true' },
+            { label: 'Not excluded', value: 'false' },
+          ],
+          setSelected: (value: 'true' | 'false' | undefined) => {
+            navigate({
+              search: { ...search, page: 1, excluded: value },
+            });
+          },
+        },
+      },
+    }),
   ]);
 
   const [expanded, setExpanded] = useState<ExpandedState>(
@@ -540,6 +573,7 @@ const ProjectsComponent = () => {
           identifier: false,
           declaredLicense: false,
           definitionFilePath: false,
+          excluded: false,
         },
         sorting: sortBy,
         expanded: expanded,
@@ -619,6 +653,7 @@ export const Route = createFileRoute(
   validateSearch: z.object({
     ...declaredLicenseSearchParameterSchema.shape,
     ...definitionFilePathSearchParameterSchema.shape,
+    ...excludedSearchParameterSchema.shape,
     ...paginationSearchParameterSchema.shape,
     ...projectIdentifierSearchParameterSchema.shape,
     ...projectIdMatchTypeSearchParameterSchema.shape,

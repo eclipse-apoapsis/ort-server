@@ -19,7 +19,7 @@
 
 // @vitest-environment jsdom
 
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GetRunProjectsData, Project } from '@/api';
@@ -140,6 +140,30 @@ describe('projects table', () => {
     renderProjects();
 
     expect(await findDefinitionFile('project-1')).toBeVisible();
+  });
+
+  it('marks excluded projects and filters by the excluded status', async () => {
+    mocks.projects.mockImplementation(
+      async ({ query }: { query?: ProjectsQuery }) =>
+        pageOf(
+          [
+            { ...createProject('excluded'), excluded: true },
+            createProject('included'),
+          ],
+          { limit: query?.limit, offset: query?.offset, totalCount: 2 }
+        )
+    );
+
+    renderProjects('?excluded=%22true%22');
+
+    const excludedRow = (await findDefinitionFile('excluded')).closest('tr')!;
+    const includedRow = (await findDefinitionFile('included')).closest('tr')!;
+
+    expect(within(excludedRow).getByText('EXCLUDED')).toBeVisible();
+    expect(within(includedRow).queryByText('EXCLUDED')).not.toBeInTheDocument();
+    expect(mocks.projects.mock.calls.at(-1)?.[0].query).toMatchObject({
+      excluded: true,
+    });
   });
 
   it('expands a row', async () => {
