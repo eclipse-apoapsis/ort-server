@@ -215,6 +215,7 @@ class ReporterRunner(
             resolvedOrtResult.resolvedConfiguration.packageConfigurations.takeIf { evaluatorConfig == null },
             null,
             resolvedPackageLicenses = resolvedLicenses?.packageLicenses,
+            resolvedProjectLicenses = resolvedLicenses?.projectLicenses,
             issues = issues,
             issuesWithHowToFix = issuesWithHowToFix
         )
@@ -432,8 +433,14 @@ data class ReporterRunnerResult(
     val resolvedPackageLicenses: List<ResolvedLicenses>?,
 
     /**
+     * The license information of the projects as resolved by ORT with the license finding curations and path excludes
+     * of the repository configuration applied, or null if it was already resolved by the evaluator.
+     */
+    val resolvedProjectLicenses: List<ResolvedLicenses>?,
+
+    /**
      * The issues that occurred while generating the reports, calculating how-to-fix texts, or resolving the licenses of
-     * the packages.
+     * the packages and projects.
      */
     val issues: List<Issue> = emptyList(),
 
