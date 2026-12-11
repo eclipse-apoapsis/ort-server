@@ -28,6 +28,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.maps.containExactly as containExactlyEntries
 import io.kotest.matchers.nulls.beNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
@@ -408,6 +409,16 @@ class ProjectServiceTest : WordSpec() {
                 descending.data.map { it.identifier.name } should containExactly("second", "first")
             }
 
+            "return whether projects are excluded" {
+                val ortRunId = createAnalyzerRunWithProjects(
+                    projects = setOf(createProject(identifier("included")), createProject(identifier("excluded"))),
+                    excludedProjectIds = setOf(identifier("excluded"))
+                ).id
+
+                listForOrtRunId(ortRunId).data.associate { it.identifier.name to it.excluded } should
+                    containExactlyEntries("included" to false, "excluded" to true)
+            }
+
             "reject unsupported sort fields" {
                 val ortRunId = createAnalyzerRunWithProjects(setOf(createProject(identifier("project")))).id
 
@@ -581,7 +592,10 @@ class ProjectServiceTest : WordSpec() {
         scopeNames = setOf("Compile")
     )
 
-    private suspend fun createAnalyzerRunWithProjects(projects: Set<Project>): OrtRun {
+    private suspend fun createAnalyzerRunWithProjects(
+        projects: Set<Project>,
+        excludedProjectIds: Set<Identifier> = emptySet()
+    ): OrtRun {
         val ortRun = fixtures.createOrtRun()
         val analyzerJob = fixtures.createAnalyzerJob(ortRun.id)
 
@@ -607,7 +621,8 @@ class ProjectServiceTest : WordSpec() {
             projects = projects,
             packages = emptySet(),
             issues = emptyList(),
-            dependencyGraphs = emptyMap()
+            dependencyGraphs = emptyMap(),
+            excludedProjectIds = excludedProjectIds
         )
 
         return ortRun

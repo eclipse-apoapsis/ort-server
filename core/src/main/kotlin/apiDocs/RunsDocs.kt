@@ -1023,6 +1023,10 @@ val getRunProjects: RouteConfig.() -> Unit = {
         have the same value for the sort fields, projects are sorted by the internal ID of their identifier. The sort
         field 'id' is deprecated: It sorts by the same internal ID and is only supported for existing clients.
 
+        The property 'excluded' tells whether a project is excluded by the excludes of the run. Runs that were analyzed
+        with the analyzer option 'skipExcluded' do not contain excluded projects, so none of their projects is
+        excluded.
+
         The projects are prepared for querying when they are requested for the first time. Usually, the request waits
         until they are prepared. If that takes too long, the response has the status 'Service Unavailable' and a
         'Retry-After' header with the number of seconds after which the request should be repeated. Clients that send
