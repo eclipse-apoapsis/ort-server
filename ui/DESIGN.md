@@ -18,6 +18,7 @@ colors:
   warn-fill: "#ca8504"
   err: "#c4321f"
   err-soft: "#fee4e2"
+  live: "#1f5fd1"
   neutral-soft: "#ededea"
   sev-critical: "#8f1d2c"
   sev-high: "#d4421e"
@@ -44,6 +45,7 @@ colors:
   dark-ok: "#47cd89"
   dark-warn: "#f5b041"
   dark-err: "#f0644f"
+  dark-live: "#6fa0f5"
 typography:
   title:
     fontFamily: "'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif"
@@ -123,7 +125,7 @@ components:
     rounded: "{rounded.xs}"
     height: "20px"
   status-mark-running:
-    backgroundColor: "{colors.brand-crimson}"
+    backgroundColor: "{colors.live}"
     textColor: "{colors.background}"
     rounded: "{rounded.xs}"
     height: "20px"
@@ -185,8 +187,8 @@ block.
 - **Ink** (`foreground`, #16171b; dark #e9e9e6): Text, the primary button fill and the
   avatar fill. Primary actions are ink, not a hue.
 - **Brand Crimson** (`brand`, #a72145; dark #e0577b): The brand and the current position
-  only: the active tab underline, the inset bar on a selected table row, the running
-  status mark, the focus outline, the text caret and the selection tint. In dark mode
+  only: the active tab underline, the inset bar on a selected table row, the focus
+  outline, the text caret and the selection tint. In dark mode
   text on crimson is dark, because white on #e0577b is below 4.5:1.
 
 ### Secondary
@@ -200,11 +202,14 @@ block.
 
 - **Status family**: OK green (#067647 on #dcfae6), Warning amber (#b54708 on #fef0c7),
   Error red (#c4321f on #fee4e2). Text on tint pairs for status marks and badges; solid
-  fills for job status dots. Solid warning fills use a lighter amber (`warn-fill`,
+  fills for job status squares. Solid warning fills use a lighter amber (`warn-fill`,
   #ca8504 in light mode) with ink text, because the warning amber and the error red have
   the same lightness and are hard to tell apart as small fills. Destructive actions use
   Error red. Rule violation and issue severities use the status family: error red,
   warning amber and muted grey for hints.
+- **Live blue** (`live`, #1f5fd1; dark #6fa0f5): Running runs and jobs, as solid fills
+  and as text. It is deeper than the Evaluator blue, so the two are not mistaken for each
+  other. In dark mode text on it is dark, because white on #6fa0f5 is below 4.5:1.
 - **Severity ramp**: Critical oxblood (#8f1d2c), High vermilion (#d4421e), Medium ochre
   (#d99a06), Low grey (#8a8d94). Vulnerability ratings and health metric criticalities
   only. Medium and low are light in both modes, so text on them is ink in both.
@@ -237,8 +242,8 @@ block.
 
 ### Named Rules
 
-**The One Crimson Rule.** Crimson marks the brand, the current position and the live
-state. It never fills a button, never colors a link, never decorates a heading.
+**The One Crimson Rule.** Crimson marks the brand and the current position. It never fills
+a button, never colors a link, never decorates a heading.
 
 **The Owned Color Rule.** Every hue has one owner: job colors mark jobs, the status family
 marks status, the severity ramp marks severity. Ecosystems have their own palette, which
@@ -327,9 +332,9 @@ not float over the page, it is flat.
 ## Shapes
 
 Corners are near square: 2px (`rounded-sm` to `rounded-lg`) on buttons, inputs, cards,
-dialogs and avatars; 1px (`rounded-xs`) on status marks, badges and checkboxes. The `xl`
-(3px) and `2xl` (4px) radius tokens are the ceiling; nothing on a working surface is pill
-shaped. Fully round shapes are left to radio buttons, switches and the job status dots.
+dialogs and avatars; 1px (`rounded-xs`) on status marks, status squares, badges and
+checkboxes. The `xl` (3px) and `2xl` (4px) radius tokens are the ceiling; nothing on a
+working surface is pill shaped. Fully round shapes are left to radio buttons and switches.
 
 Borders are 1px hairlines.
 
@@ -355,7 +360,7 @@ Quiet and ink led; the primary action is the darkest thing on the page.
 - **Status mark:** 20px high, 1px corners, 6px padding, 12px semibold uppercase with
   0.06em tracking, the status written out ("Finished with issues"). Finished is green on
   green tint, finished with issues amber on amber tint, failed red on red tint, created
-  and scheduled on the neutral tint, running crimson. Use `StatusMark`.
+  and scheduled on the neutral tint, running live blue. Use `StatusMark`.
 - **Badge:** 20px, 1px corners, 12px semibold, 0.02em tracking; the destructive badge is
   red on red tint.
 
@@ -366,7 +371,7 @@ Quiet and ink led; the primary action is the darkest thing on the page.
   the page's actions on the right; the actions wrap below the title on narrow screens.
 - **Run header:** a page header titled "Run 12", with the status mark and the favorite
   star beside the title. Under it, a muted line of details (revision, creator, creation
-  time, duration, run ID and the job strip) puts each value in foreground after its
+  time, duration, run ID and the job status squares) puts each value in foreground after its
   term. Its actions always stand on their own line under the details, so that they are in
   the same place on every run page: the run pager first, previous run, "All runs" and next
   run as one group of outline buttons, followed by "Download reports" and Rerun.
@@ -446,7 +451,7 @@ duration stand on 1px ticks in the job's color that reach down to its lane, and 
 tier, 20px each, for every label they would overlap; near the right end they end at their
 segment instead. Failed
 segments are hatched in error red at 135°. Muted time axis ticks run below. While the run
-is active, a 2px crimson marker stands at its end and pulses. Below `md` the positioned
+is active, a 2px live blue marker stands at its end and pulses. Below `md` the positioned
 labels give way to a list of jobs with color squares and durations. In both, a failed job
 says "failed" in error red instead of its duration. Labels are spaced by the width of the
 axis in pixels and by the way they run, so they clear each other on any screen; a job that
@@ -469,8 +474,8 @@ finished yet, will not finish because the run failed, or found nothing unresolve
 
 - **Do** set every page on a white sheet with the ink rail beside it, in both light and
   dark mode.
-- **Do** keep crimson to the brand, the current position (active rail item, active tab,
-  selected row) and live state.
+- **Do** keep crimson to the brand and the current position (active rail item, active
+  tab, selected row).
 - **Do** color jobs only with their ORT job colors, and use the status family and the
   severity ramp only for status and severity.
 - **Do** separate with 1px hairlines.
