@@ -80,6 +80,15 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
         analyzerJobId = dbExtension.fixtures.analyzerJob.id
     }
 
+    /**
+     * Create an analyzer job for a new ORT run and return its ID. As an ORT run has only one analyzer run, tests that
+     * store multiple analyzer runs use a separate ORT run for each.
+     */
+    suspend fun createAnalyzerJobId(): Long {
+        val ortRunId = dbExtension.fixtures.createOrtRun().id
+        return dbExtension.fixtures.createAnalyzerJob(ortRunId).id
+    }
+
     "create should create an entry in the database" {
         val createdAnalyzerRun = analyzerRunRepository.create(analyzerJobId, analyzerRun)
 
@@ -110,15 +119,15 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
 
         val analyzerRunWithEmptyPackage = analyzerRun.copy(packages = setOf(pkg))
 
-        analyzerRunRepository.create(analyzerJobId, analyzerRunWithEmptyPackage)
-        analyzerRunRepository.create(analyzerJobId, analyzerRunWithEmptyPackage)
+        analyzerRunRepository.create(createAnalyzerJobId(), analyzerRunWithEmptyPackage)
+        analyzerRunRepository.create(createAnalyzerJobId(), analyzerRunWithEmptyPackage)
 
         dbExtension.db.transaction { PackagesTable.selectAll().count() } shouldBe 1
     }
 
     "create should deduplicate packages with full metadata" {
-        analyzerRunRepository.create(analyzerJobId, analyzerRun)
-        analyzerRunRepository.create(analyzerJobId, analyzerRun)
+        analyzerRunRepository.create(createAnalyzerJobId(), analyzerRun)
+        analyzerRunRepository.create(createAnalyzerJobId(), analyzerRun)
 
         dbExtension.db.transaction { PackagesTable.selectAll().count() } shouldBe 1
     }
@@ -128,7 +137,7 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
 
         val createdRunIds = concludedLicenses.map { concludedLicense ->
             analyzerRunRepository.create(
-                analyzerJobId,
+                createAnalyzerJobId(),
                 analyzerRun.copy(packages = setOf(pkg.copy(concludedLicense = concludedLicense)))
             ).id
         }
@@ -163,8 +172,8 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
         val publishedAtWithNanos = Instant.parse("2024-05-06T07:08:09.123456789Z")
         val runWithDatedPackage = analyzerRun.copy(packages = setOf(pkg.copy(publishedAt = publishedAtWithNanos)))
 
-        analyzerRunRepository.create(analyzerJobId, runWithDatedPackage)
-        analyzerRunRepository.create(analyzerJobId, runWithDatedPackage)
+        analyzerRunRepository.create(createAnalyzerJobId(), runWithDatedPackage)
+        analyzerRunRepository.create(createAnalyzerJobId(), runWithDatedPackage)
 
         dbExtension.db.transaction {
             PackagesTable.selectAll().map { it[PackagesTable.publishedAt] }
@@ -176,7 +185,7 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
 
         val createdRunIds = publicationDates.map { date ->
             analyzerRunRepository.create(
-                analyzerJobId,
+                createAnalyzerJobId(),
                 analyzerRun.copy(packages = setOf(pkg.copy(publishedAt = date)))
             ).id
         }
@@ -198,7 +207,7 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
 
         val createdRunIds = sourceCodeOrigins.map { origins ->
             analyzerRunRepository.create(
-                analyzerJobId,
+                createAnalyzerJobId(),
                 analyzerRun.copy(packages = setOf(pkg.copy(sourceCodeOrigins = origins)))
             ).id
         }
@@ -220,7 +229,7 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
 
         val createdRunIds = labels.map { packageLabels ->
             analyzerRunRepository.create(
-                analyzerJobId,
+                createAnalyzerJobId(),
                 analyzerRun.copy(packages = setOf(pkg.copy(labels = packageLabels)))
             ).id
         }
@@ -249,26 +258,28 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
 
         val analyzerRunWithEmptyProject = analyzerRun.copy(projects = setOf(project))
 
-        analyzerRunRepository.create(analyzerJobId, analyzerRunWithEmptyProject)
-        analyzerRunRepository.create(analyzerJobId, analyzerRunWithEmptyProject)
+        analyzerRunRepository.create(createAnalyzerJobId(), analyzerRunWithEmptyProject)
+        analyzerRunRepository.create(createAnalyzerJobId(), analyzerRunWithEmptyProject)
 
         dbExtension.db.transaction { ProjectsTable.selectAll().count() } shouldBe 1
     }
 
     "create should deduplicate projects with full metadata" {
-        analyzerRunRepository.create(analyzerJobId, analyzerRun)
-        analyzerRunRepository.create(analyzerJobId, analyzerRun)
+        analyzerRunRepository.create(createAnalyzerJobId(), analyzerRun)
+        analyzerRunRepository.create(createAnalyzerJobId(), analyzerRun)
 
         dbExtension.db.transaction { ProjectsTable.selectAll().count() } shouldBe 1
     }
 
     "create should handle unique constraint violations" {
         val txCount = 64
+        val analyzerJobIds = List(txCount) { createAnalyzerJobId() }
+
         withContext(Dispatchers.Virtual) {
-            (1..txCount).map {
+            analyzerJobIds.mapIndexed { index, jobId ->
                 async {
-                    val run = analyzerRun.copy(packages = setOf(createPackage(it)))
-                    analyzerRunRepository.create(analyzerJobId, run)
+                    val run = analyzerRun.copy(packages = setOf(createPackage(index + 1)))
+                    analyzerRunRepository.create(jobId, run)
                 }
             }
         }.awaitAll()
@@ -366,10 +377,8 @@ class DaoAnalyzerRunRepositoryTest : StringSpec({
 
     "create should deduplicate curated packages across ORT runs" {
         val curatedPkg = pkg.copy(labels = mapOf("curated" to "true"))
-        val otherAnalyzerJobId = dbExtension.fixtures.createAnalyzerJob(dbExtension.fixtures.createOrtRun().id).id
-
         analyzerRunRepository.create(analyzerJobId, analyzerRun, curatedPackages = setOf(curatedPkg))
-        analyzerRunRepository.create(otherAnalyzerJobId, analyzerRun, curatedPackages = setOf(curatedPkg))
+        analyzerRunRepository.create(createAnalyzerJobId(), analyzerRun, curatedPackages = setOf(curatedPkg))
 
         dbExtension.db.transaction {
             PackagesTable.selectAll().count() shouldBe 2
