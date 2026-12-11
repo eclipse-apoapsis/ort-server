@@ -102,6 +102,23 @@ describe('analyzedRunProjectsOptions', () => {
     );
   });
 
+  it('repeats the request while the projects are being prepared', async () => {
+    mockRuns(run(9, 'FINISHED'));
+    mockProjects(1);
+    vi.mocked(getRunProjects).mockResolvedValueOnce({
+      status: 202,
+      headers: { 'retry-after': '0.01' },
+    } as unknown as Awaited<ReturnType<typeof getRunProjects>>);
+
+    const result = (await load()) as { projects: unknown[] };
+
+    expect(result.projects).toHaveLength(1);
+    expect(getRunProjects).toHaveBeenCalledTimes(2);
+    expect(getRunProjects).toHaveBeenCalledWith(
+      expect.objectContaining({ headers: { Prefer: 'respond-async' } })
+    );
+  });
+
   it('returns null without a run whose analyzer finished', async () => {
     mockRuns(run(9, 'RUNNING'));
 
