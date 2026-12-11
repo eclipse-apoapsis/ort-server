@@ -29,7 +29,7 @@ import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsR
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
-import org.eclipse.apoapsis.ortserver.services.ortrun.resolvePackageLicenses
+import org.eclipse.apoapsis.ortserver.services.ortrun.resolveLicenses
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
 import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
 import org.eclipse.apoapsis.ortserver.workers.common.readConfigFileValueWithDefault
@@ -141,7 +141,7 @@ class EvaluatorRunner(
         )
 
         val evaluatorRun = evaluator.runScript(script)
-        val resolvedLicenses = resolvedOrtResult.resolvePackageLicenses(licenseInfoResolver, issueSource = "Evaluator")
+        val resolvedLicenses = resolvedOrtResult.resolveLicenses(licenseInfoResolver, issueSource = "Evaluator")
 
         val resolvedItems = resolutionProvider.matchResolutions(
             issuesByIdentifier = resolvedLicenses.issues.groupBy(
