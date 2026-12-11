@@ -50,7 +50,13 @@ data class Package(
     val publishedAt: Instant? = null,
 
     /** Whether the package is excluded by the excludes of the ORT run. */
-    val excluded: Boolean = false
+    val excluded: Boolean = false,
+
+    /**
+     * The license information that ORT resolved for the package, or null if it was not resolved for the ORT run, for
+     * example because neither an evaluator nor a reporter job has run yet.
+     */
+    val resolvedLicenses: ResolvedLicenses? = null
 )
 
 /** Object containing values to filter a packages listing with. */
