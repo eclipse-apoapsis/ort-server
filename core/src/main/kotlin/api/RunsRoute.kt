@@ -622,7 +622,8 @@ private fun ApplicationCall.projectFilters(): ProjectFilters =
         declaredLicense = stringSetFilter("declaredLicense"),
         definitionFilePath = parameters["definitionFilePath"]?.let {
             FilterOperatorAndValue(ComparisonOperator.ILIKE, it)
-        }
+        },
+        excluded = parameters["excluded"]?.lowercase()?.toBooleanStrictOrNull()
     )
 
 /** Extract the rule violation filters from this [ApplicationCall]. */

@@ -24,6 +24,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.WordSpec
 import io.kotest.matchers.collections.beEmpty
 import io.kotest.matchers.collections.containExactly
+import io.kotest.matchers.collections.containExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.collections.shouldContainExactly
@@ -417,6 +418,21 @@ class ProjectServiceTest : WordSpec() {
 
                 listForOrtRunId(ortRunId).data.associate { it.identifier.name to it.excluded } should
                     containExactlyEntries("included" to false, "excluded" to true)
+            }
+
+            "filter projects by their excluded status" {
+                val ortRunId = createAnalyzerRunWithProjects(
+                    projects = setOf(createProject(identifier("included")), createProject(identifier("excluded"))),
+                    excludedProjectIds = setOf(identifier("excluded"))
+                ).id
+
+                suspend fun names(excluded: Boolean?) =
+                    listForOrtRunId(ortRunId, filters = ProjectFilters(excluded = excluded))
+                        .data.map { it.identifier.name }
+
+                names(excluded = true) should containExactly("excluded")
+                names(excluded = false) should containExactly("included")
+                names(excluded = null) should containExactlyInAnyOrder("included", "excluded")
             }
 
             "reject unsupported sort fields" {

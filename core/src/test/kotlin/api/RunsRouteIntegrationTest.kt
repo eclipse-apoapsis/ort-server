@@ -274,7 +274,10 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
         return ortRun
     }
 
-    suspend fun createRunWithProjects(projects: Set<Project>): OrtRun {
+    suspend fun createRunWithProjects(
+        projects: Set<Project>,
+        excludedProjectIds: Set<Identifier> = emptySet()
+    ): OrtRun {
         val ortRun = dbExtension.fixtures.createOrtRun(
             repositoryId = repositoryId,
             revision = "revision",
@@ -285,7 +288,11 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
             configuration = AnalyzerJobConfiguration()
         )
 
-        dbExtension.fixtures.createAnalyzerRun(analyzerJob.id, projects = projects)
+        dbExtension.fixtures.createAnalyzerRun(
+            analyzerJob.id,
+            projects = projects,
+            excludedProjectIds = excludedProjectIds
+        )
 
         return ortRun
     }
@@ -3090,6 +3097,34 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                 filteredPage shouldHaveStatus HttpStatusCode.OK
                 filteredPage.body<PagedSearchResponse<ApiProject, ProjectFilters>>().data
                     .map { it.identifier.name } should containExactly("middle")
+            }
+        }
+
+        "return and filter by the excluded status of projects" {
+            integrationTestApplication {
+                val included = Identifier("Maven", "com.example", "included", "1.0")
+                val excluded = Identifier("Maven", "com.example", "excluded", "1.0")
+                val ortRun = createRunWithProjects(
+                    projects = setOf(
+                        dbExtension.fixtures.getProject(included),
+                        dbExtension.fixtures.getProject(excluded)
+                    ),
+                    excludedProjectIds = setOf(excluded)
+                )
+
+                val allProjects = superuserClient.get("/api/v1/runs/${ortRun.id}/projects?sort=identifier")
+                    .body<PagedSearchResponse<ApiProject, ProjectFilters>>()
+
+                allProjects.data.map { it.identifier.name to it.excluded } should
+                    containExactly("excluded" to true, "included" to false)
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/projects?excluded=true")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val projects = response.body<PagedSearchResponse<ApiProject, ProjectFilters>>()
+
+                projects.data.map { it.identifier } should containExactly(excluded.mapToApi())
+                projects.filters shouldBe ProjectFilters(excluded = true)
             }
         }
 

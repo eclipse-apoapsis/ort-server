@@ -1067,6 +1067,11 @@ val getRunProjects: RouteConfig.() -> Unit = {
                     "substring match."
         }
 
+        queryParameter<Boolean>("excluded") {
+            description = "Filter projects by excluded status. true = excluded, false = not excluded, omit for all."
+            required = false
+        }
+
         standardListQueryParameters()
     }
 
