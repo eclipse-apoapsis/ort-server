@@ -722,3 +722,21 @@ it('takes the rule set from reruns', () => {
 
   expect(defaults.jobConfigs.ruleSet).toBe('strict');
 });
+
+it('keeps the options that reruns turned off', () => {
+  const ortRun = createOrtRun({
+    jobConfigs: {
+      analyzer: { allowDynamicVersions: false, skipExcluded: false },
+      advisor: { skipExcluded: false },
+      scanner: { skipConcluded: false, skipExcluded: false },
+    },
+  });
+
+  const { jobConfigs } = createFormDefaultValues({ ortRun });
+
+  expect(jobConfigs.analyzer.allowDynamicVersions).toBe(false);
+  expect(jobConfigs.analyzer.skipExcluded).toBe(false);
+  expect(jobConfigs.advisor.skipExcluded).toBe(false);
+  expect(jobConfigs.scanner.skipConcluded).toBe(false);
+  expect(jobConfigs.scanner.skipExcluded).toBe(false);
+});
