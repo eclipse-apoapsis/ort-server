@@ -51,7 +51,7 @@ const STATUS_LABELS: Record<OrtRunStatus, string> = {
 
 const STATUS_TEXT: Record<OrtRunStatus, string> = {
   CREATED: 'text-muted-foreground',
-  ACTIVE: 'text-brand',
+  ACTIVE: 'text-live',
   FINISHED: 'text-ok',
   FINISHED_WITH_ISSUES: 'text-warn',
   FAILED: 'text-err',
@@ -186,7 +186,7 @@ export const RunTimeline = ({
             </span>
             {STATUS_LABELS[status]}
             {isActive && (
-              <span aria-hidden className='bg-brand h-3 w-0.5 animate-pulse' />
+              <span aria-hidden className='bg-live h-3 w-0.5 animate-pulse' />
             )}
           </span>
         </div>
@@ -298,7 +298,7 @@ export const RunTimeline = ({
           {isActive && (
             <div
               aria-hidden
-              className='bg-brand absolute -top-3 -bottom-3 w-0.5 -translate-x-full'
+              className='bg-live absolute -top-3 -bottom-3 w-0.5 -translate-x-full'
               style={{ left: '100%' }}
             />
           )}
