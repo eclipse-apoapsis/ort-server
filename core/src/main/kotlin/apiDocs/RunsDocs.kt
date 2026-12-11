@@ -1025,9 +1025,11 @@ val getRunProjects: RouteConfig.() -> Unit = {
     operationId = "getRunProjects"
     summary = "Get the projects found in an ORT run"
     description = """
-        Supported sort fields are 'identifier', 'declaredLicense', and 'definitionFilePath'. By default, and if they
-        have the same value for the sort fields, projects are sorted by the internal ID of their identifier. The sort
-        field 'id' is deprecated: It sorts by the same internal ID and is only supported for existing clients.
+        Supported sort fields are 'identifier', 'declaredLicense', 'effectiveLicense', and 'definitionFilePath'. When
+        sorting by 'effectiveLicense', projects without an effective license come last in both directions. By default,
+        and if they have the same value for the sort fields, projects are sorted by the internal ID of their
+        identifier. The sort field 'id' is deprecated: It sorts by the same internal ID and is only supported for
+        existing clients.
 
         The property 'excluded' tells whether a project is excluded by the excludes of the run. Runs that were analyzed
         with the analyzer option 'skipExcluded' do not contain excluded projects, so none of their projects is

@@ -465,6 +465,36 @@ class ProjectServiceTest : WordSpec() {
                 licenses["unresolved"] should beNull()
             }
 
+            "sort projects by their effective license with projects without one last" {
+                val ortRunId = createAnalyzerRunWithProjects(
+                    listOf("apache", "mit", "none", "unresolved").mapTo(mutableSetOf()) {
+                        createProject(identifier(it))
+                    }
+                ).id
+
+                fun licenses(name: String, effectiveLicense: String?) = ResolvedLicenses(
+                    identifier = identifier(name),
+                    concludedLicense = null,
+                    declaredLicense = effectiveLicense,
+                    detectedLicense = null,
+                    effectiveLicense = effectiveLicense,
+                    appliedLicenseChoices = emptyList()
+                )
+
+                db.transaction {
+                    storeResolvedProjectLicenses(
+                        ortRunId,
+                        listOf(licenses("apache", "Apache-2.0"), licenses("mit", "MIT"), licenses("none", null))
+                    )
+                }
+
+                suspend fun sortedNames(direction: OrderDirection) =
+                    listForOrtRunId(ortRunId, sortedBy("effectiveLicense", direction)).data.map { it.identifier.name }
+
+                sortedNames(OrderDirection.ASCENDING) should containExactly("apache", "mit", "none", "unresolved")
+                sortedNames(OrderDirection.DESCENDING) should containExactly("mit", "apache", "none", "unresolved")
+            }
+
             "return whether projects are excluded" {
                 val ortRunId = createAnalyzerRunWithProjects(
                     projects = setOf(createProject(identifier("included")), createProject(identifier("excluded"))),
