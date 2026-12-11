@@ -37,7 +37,6 @@ import org.eclipse.apoapsis.ortserver.model.util.ListQueryParameters
 import org.eclipse.apoapsis.ortserver.model.util.ListQueryResult
 
 import org.jetbrains.exposed.v1.core.Count
-import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.select
@@ -127,19 +126,6 @@ class PackageService(private val db: Database, private val projectionService: Pr
 
 /** Return the key of the projection of the packages of the ORT run with the given [ortRunId]. */
 private fun runPackagesProjectionKey(ortRunId: Long) = ProjectionKey(ortRunId, RunPackagesProjectionBuilder.TYPE)
-
-/**
- * Return whether the analyzer has stored its run for the ORT run with the given [ortRunId]. The analyzer stores its
- * run together with the resolved packages and the applied curations in a single transaction, so the data needed for
- * the projection is complete once the run exists.
- */
-private suspend fun Database.hasAnalyzerRun(ortRunId: Long): Boolean = transaction {
-    AnalyzerRunsTable.innerJoin(AnalyzerJobsTable)
-        .select(AnalyzerRunsTable.id)
-        .where { AnalyzerJobsTable.ortRunId eq ortRunId }
-        .limit(1)
-        .any()
-}
 
 private fun PackagesTable.joinAnalyzerTables() =
     innerJoin(PackagesAnalyzerRunsTable)

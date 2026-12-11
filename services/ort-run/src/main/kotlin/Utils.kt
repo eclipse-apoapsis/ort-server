@@ -24,7 +24,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 
+import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerjob.AnalyzerJobsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunsTable
+import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.shared.coroutines.Virtual
+
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.select
 
 import org.ossreviewtoolkit.model.FileList
 import org.ossreviewtoolkit.model.KnownProvenance
@@ -47,3 +54,16 @@ internal suspend fun getFileLists(fileListResolver: FileListResolver, provenance
             }
         }.awaitAll().filterNotNull()
     }
+
+/**
+ * Return whether the analyzer has stored its run for the ORT run with the given [ortRunId]. The analyzer stores its
+ * run together with the resolved packages and the applied curations in a single transaction, so the data needed for
+ * the projections built from it is complete once the run exists.
+ */
+internal suspend fun Database.hasAnalyzerRun(ortRunId: Long): Boolean = transaction {
+    AnalyzerRunsTable.innerJoin(AnalyzerJobsTable)
+        .select(AnalyzerRunsTable.id)
+        .where { AnalyzerJobsTable.ortRunId eq ortRunId }
+        .limit(1)
+        .any()
+}
