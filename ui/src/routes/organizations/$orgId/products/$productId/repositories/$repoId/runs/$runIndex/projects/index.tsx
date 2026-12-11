@@ -17,18 +17,31 @@
  * License-Filename: LICENSE
  */
 
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { ExpandedState } from '@tanstack/react-table';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import z from 'zod';
 
-import { Project } from '@/api';
+import {
+  getRunProjectLicenses,
+  getRunProjects,
+  type GetRunProjectLicensesData,
+  type GetRunProjectsData,
+  type Licenses,
+  type Options,
+  type PagedSearchResponseProjectProjectFilters,
+  type Project,
+} from '@/api';
 import {
   getRepositoryRunOptions,
-  getRunProjectLicensesOptions,
-  getRunProjectsOptions,
+  getRunProjectLicensesQueryKey,
+  getRunProjectsQueryKey,
 } from '@/api/@tanstack/react-query.gen';
 import { BreakableString } from '@/components/breakable-string';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
@@ -61,6 +74,10 @@ import {
 } from '@/hooks/use-app-table';
 import type { AppRow } from '@/hooks/use-app-table';
 import { ACTION_COLUMN_SIZE } from '@/lib/constants';
+import {
+  preparedDataRetryOptions,
+  requestPreparedData,
+} from '@/lib/prepared-data';
 import { routePrefetchStaleTime } from '@/lib/query-client';
 import { toastError } from '@/lib/toast';
 import { getRepositoryTypeLabel } from '@/lib/types';
@@ -81,6 +98,56 @@ const supportedSortColumns = new Set([
   'declaredLicense',
   'definitionFilePath',
 ]);
+
+/**
+ * Query options for the projects of a run. The server prepares the projects when they are requested for the first
+ * time. With the `Prefer: respond-async` header, it answers with `202 Accepted` until they are ready instead of
+ * keeping the request open for a long time, so the request is repeated until then.
+ */
+const getPreparedRunProjectsOptions = (options: Options<GetRunProjectsData>) =>
+  queryOptions({
+    queryKey: getRunProjectsQueryKey(options),
+    queryFn: async ({ queryKey, signal }) => {
+      const response = await requestPreparedData(
+        () =>
+          getRunProjects({
+            ...options,
+            ...queryKey[0],
+            headers: { Prefer: 'respond-async' },
+            signal,
+            throwOnError: true,
+          }),
+        signal
+      );
+      return response.data as PagedSearchResponseProjectProjectFilters;
+    },
+    ...preparedDataRetryOptions,
+  });
+
+/**
+ * Query options for the declared licenses of the projects of a run, which are prepared together with the projects.
+ */
+const getPreparedRunProjectLicensesOptions = (
+  options: Options<GetRunProjectLicensesData>
+) =>
+  queryOptions({
+    queryKey: getRunProjectLicensesQueryKey(options),
+    queryFn: async ({ queryKey, signal }) => {
+      const response = await requestPreparedData(
+        () =>
+          getRunProjectLicenses({
+            ...options,
+            ...queryKey[0],
+            headers: { Prefer: 'respond-async' },
+            signal,
+            throwOnError: true,
+          }),
+        signal
+      );
+      return response.data as Licenses;
+    },
+    ...preparedDataRetryOptions,
+  });
 
 const columnHelper = createAppColumnHelper<Project>();
 
@@ -287,7 +354,7 @@ const ProjectsComponent = () => {
     isError: totalIsError,
     error: totalError,
   } = useQuery({
-    ...getRunProjectsOptions({
+    ...getPreparedRunProjectsOptions({
       path: { runId: ortRun.id },
       query: { limit: 1 },
     }),
@@ -299,7 +366,7 @@ const ProjectsComponent = () => {
     isError: licensesIsError,
     error: licensesError,
   } = useQuery({
-    ...getRunProjectLicensesOptions({
+    ...getPreparedRunProjectLicensesOptions({
       path: { runId: ortRun.id },
     }),
     staleTime: routePrefetchStaleTime,
@@ -311,7 +378,7 @@ const ProjectsComponent = () => {
     isError,
     error,
   } = useQuery({
-    ...getRunProjectsOptions({
+    ...getPreparedRunProjectsOptions({
       path: { runId: ortRun.id },
       query: {
         limit: pageSize,
@@ -570,14 +637,14 @@ export const Route = createFileRoute(
 
     await Promise.all([
       queryClient.prefetchQuery({
-        ...getRunProjectsOptions({
+        ...getPreparedRunProjectsOptions({
           path: { runId: ortRun.id },
           query: { limit: defaultPageSize, offset: 0 },
         }),
         staleTime: routePrefetchStaleTime,
       }),
       queryClient.prefetchQuery({
-        ...getRunProjectLicensesOptions({
+        ...getPreparedRunProjectLicensesOptions({
           path: { runId: ortRun.id },
         }),
         staleTime: routePrefetchStaleTime,
