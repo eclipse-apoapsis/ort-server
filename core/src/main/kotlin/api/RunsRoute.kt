@@ -592,7 +592,8 @@ private fun ApplicationCall.packageFilters(): PackageFilters =
         identifier = identifierFilter(),
         purl = parameters["purl"]?.let { FilterOperatorAndValue(ComparisonOperator.ILIKE, it) },
         declaredLicense = declaredLicense(),
-        isDirectDependency = parameters["isDirectDependency"]?.lowercase()?.toBooleanStrictOrNull()
+        isDirectDependency = parameters["isDirectDependency"]?.lowercase()?.toBooleanStrictOrNull(),
+        excluded = parameters["excluded"]?.lowercase()?.toBooleanStrictOrNull()
     )
 
 /**

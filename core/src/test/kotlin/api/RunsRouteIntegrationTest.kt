@@ -251,7 +251,10 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
     val reportData = "Data of the report to download".toByteArray()
 
     /** Create an [OrtRun] containing the given [projects]. */
-    suspend fun createRunWithPackages(packages: Set<Package>): OrtRun {
+    suspend fun createRunWithPackages(
+        packages: Set<Package>,
+        excludedPackageIds: Set<Identifier> = emptySet()
+    ): OrtRun {
         val ortRun = dbExtension.fixtures.createOrtRun(
             repositoryId = repositoryId,
             revision = "revision",
@@ -262,7 +265,11 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
             configuration = AnalyzerJobConfiguration()
         )
 
-        dbExtension.fixtures.createAnalyzerRun(analyzerJob.id, packages = packages)
+        dbExtension.fixtures.createAnalyzerRun(
+            analyzerJob.id,
+            packages = packages,
+            excludedPackageIds = excludedPackageIds
+        )
 
         return ortRun
     }
@@ -2765,6 +2772,34 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                 superuserClient.get(
                     "/api/v1/runs/${ortRun.id}/packages?identifier=core&identifierMatchType=regex"
                 ) shouldHaveStatus HttpStatusCode.BadRequest
+            }
+        }
+
+        "return and filter by the excluded status of packages" {
+            integrationTestApplication {
+                val included = Identifier("Maven", "com.example", "included", "1.0")
+                val excluded = Identifier("Maven", "com.example", "excluded", "1.0")
+                val ortRun = createRunWithPackages(
+                    packages = setOf(
+                        dbExtension.fixtures.generatePackage(included),
+                        dbExtension.fixtures.generatePackage(excluded)
+                    ),
+                    excludedPackageIds = setOf(excluded)
+                )
+
+                val allPackages = superuserClient.get("/api/v1/runs/${ortRun.id}/packages?sort=identifier")
+                    .body<PagedSearchResponse<ApiPackage, PackageFilters>>()
+
+                allPackages.data.map { it.identifier.name to it.excluded } should
+                    containExactly("excluded" to true, "included" to false)
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/packages?excluded=true")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val packages = response.body<PagedSearchResponse<ApiPackage, PackageFilters>>()
+
+                packages.data.map { it.identifier } should containExactly(excluded.mapToApi())
+                packages.filters shouldBe PackageFilters(excluded = true)
             }
         }
 

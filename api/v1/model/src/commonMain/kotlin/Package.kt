@@ -66,5 +66,8 @@ data class PackageFilters(
     val declaredLicense: FilterOperatorAndValue<Set<String>>? = null,
 
     /** Filter by dependency type. True = direct, false = transitive, null = all. */
-    val isDirectDependency: Boolean? = null
+    val isDirectDependency: Boolean? = null,
+
+    /** Filter by excluded status. True = excluded, false = not excluded, null = all. */
+    val excluded: Boolean? = null
 )
