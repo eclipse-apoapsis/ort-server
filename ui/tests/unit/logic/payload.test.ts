@@ -35,6 +35,20 @@ function createFormValues(): CreateRunFormValues {
 }
 
 describe('formValuesToPayload', () => {
+  it('sends the rule set entered in the form', () => {
+    const values = createFormValues();
+    values.jobConfigs.ruleSet = 'strict';
+
+    expect(formValuesToPayload(values, []).jobConfigs.ruleSet).toBe('strict');
+  });
+
+  it('sends no rule set when the field is empty', () => {
+    const values = createFormValues();
+    values.jobConfigs.ruleSet = '';
+
+    expect(formValuesToPayload(values, []).jobConfigs.ruleSet).toBeUndefined();
+  });
+
   it('adds selected evaluator package configuration providers', () => {
     const values = createFormValues();
     values.jobConfigs.evaluator.packageConfigurationProviders = ['OrtConfig'];

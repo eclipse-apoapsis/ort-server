@@ -407,7 +407,7 @@ export function defaultValues(
               baseDefaults.jobConfigs.notifier.keepAliveWorker,
           },
           parameters: convertMapToArray(ortRun.jobConfigs.parameters || {}),
-          ruleSet: baseDefaults.jobConfigs.ruleSet,
+          ruleSet: ortRun.jobConfigs.ruleSet ?? baseDefaults.jobConfigs.ruleSet,
         },
         labels: convertMapToArray(ortRun.labels),
         jobConfigContext:
