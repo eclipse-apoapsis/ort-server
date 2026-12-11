@@ -81,13 +81,13 @@ const STATUS_FONT_COLOR: { [K in Exclude<Status, undefined>]: string } = {
 const STATUS_CLASS: {
   [K in Exclude<Status, undefined>]: string;
 } = {
-  CREATED: 'w-3 h-3 rounded-full',
-  SCHEDULED: 'w-3 h-3 rounded-full',
-  RUNNING: 'w-3 h-3 rounded-full animate-pulse',
-  ACTIVE: 'w-3 h-3 rounded-full animate-pulse',
-  FAILED: 'w-3 h-3 rounded-full',
-  FINISHED: 'w-3 h-3 rounded-full',
-  FINISHED_WITH_ISSUES: 'w-3 h-3 rounded-full',
+  CREATED: 'w-2.5 h-2.5 rounded-xs',
+  SCHEDULED: 'w-2.5 h-2.5 rounded-xs',
+  RUNNING: 'w-2.5 h-2.5 rounded-xs animate-pulse',
+  ACTIVE: 'w-2.5 h-2.5 rounded-xs animate-pulse',
+  FAILED: 'w-2.5 h-2.5 rounded-xs',
+  FINISHED: 'w-2.5 h-2.5 rounded-xs',
+  FINISHED_WITH_ISSUES: 'w-2.5 h-2.5 rounded-xs',
 } as const;
 
 const RULE_VIOLATION_SEVERITY_BG_COLOR: {
@@ -140,7 +140,7 @@ export function getStatusFontColor(status: Status): string {
 // Get the general class for the elements
 export function getStatusClass(status: Status): string {
   if (status === undefined) {
-    return 'w-3 h-3 rounded-full';
+    return 'w-2.5 h-2.5 rounded-xs';
   }
   return STATUS_CLASS[status];
 }
