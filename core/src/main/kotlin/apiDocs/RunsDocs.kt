@@ -883,6 +883,11 @@ val getRunPackages: RouteConfig.() -> Unit = {
             required = false
         }
 
+        queryParameter<Boolean>("excluded") {
+            description = "Filter packages by excluded status. true = excluded, false = not excluded, omit for all."
+            required = false
+        }
+
         standardListQueryParameters()
     }
 

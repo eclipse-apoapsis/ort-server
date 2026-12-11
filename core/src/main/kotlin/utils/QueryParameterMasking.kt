@@ -32,6 +32,7 @@ internal val LOGGED_QUERY_PARAMETERS = setOf(
     "configContext",
     "declaredLicense",
     "definitionFilePath",
+    "excluded",
     "externalId",
     "fixAvailable",
     "identifier",

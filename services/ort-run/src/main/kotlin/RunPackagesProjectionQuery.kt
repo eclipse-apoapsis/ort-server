@@ -172,6 +172,8 @@ private fun PackageFilters.toCondition(): Op<Boolean> {
 
     isDirectDependency?.also { condition = condition and (table.isDirectDependency eq it) }
 
+    excluded?.also { condition = condition and (table.excluded eq it) }
+
     return condition
 }
 
