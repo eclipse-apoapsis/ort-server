@@ -113,6 +113,8 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityWithDetails
 import org.eclipse.apoapsis.ortserver.components.authorization.rights.RepositoryRole
 import org.eclipse.apoapsis.ortserver.config.ConfigManager
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.logaccess.LogFileCriteria
 import org.eclipse.apoapsis.ortserver.logaccess.LogFileProviderFactoryForTesting
@@ -151,6 +153,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.Package
 import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.RemoteArtifact
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.RuleViolation
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.VcsInfo
@@ -253,7 +256,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
     /** Create an [OrtRun] containing the given [projects]. */
     suspend fun createRunWithPackages(
         packages: Set<Package>,
-        excludedPackageIds: Set<Identifier> = emptySet()
+        excludedPackageIds: Set<Identifier> = emptySet(),
+        curatedPackageIds: Set<Identifier> = emptySet()
     ): OrtRun {
         val ortRun = dbExtension.fixtures.createOrtRun(
             repositoryId = repositoryId,
@@ -268,7 +272,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
         dbExtension.fixtures.createAnalyzerRun(
             analyzerJob.id,
             packages = packages,
-            excludedPackageIds = excludedPackageIds
+            excludedPackageIds = excludedPackageIds,
+            // Only packages with a curated package have a resolved package.
+            curatedPackages = packages.filterTo(mutableSetOf()) { it.identifier in curatedPackageIds }
         )
 
         return ortRun
@@ -2779,6 +2785,44 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                 superuserClient.get(
                     "/api/v1/runs/${ortRun.id}/packages?identifier=core&identifierMatchType=regex"
                 ) shouldHaveStatus HttpStatusCode.BadRequest
+            }
+        }
+
+        "return and sort by the licenses that ORT resolved for the packages" {
+            integrationTestApplication {
+                val apache = Identifier("Maven", "com.example", "apache", "1.0")
+                val mit = Identifier("Maven", "com.example", "mit", "1.0")
+                val ortRun = createRunWithPackages(
+                    packages = setOf(
+                        dbExtension.fixtures.generatePackage(apache),
+                        dbExtension.fixtures.generatePackage(mit)
+                    ),
+                    curatedPackageIds = setOf(apache, mit)
+                )
+
+                fun licenses(identifier: Identifier, license: String) = ResolvedLicenses(
+                    identifier = identifier,
+                    concludedLicense = null,
+                    declaredLicense = license,
+                    detectedLicense = null,
+                    effectiveLicense = license,
+                    appliedLicenseChoices = emptyList()
+                )
+
+                dbExtension.db.transaction {
+                    storeResolvedPackageLicenses(
+                        ortRun.id,
+                        listOf(licenses(apache, "Apache-2.0"), licenses(mit, "MIT"))
+                    )
+                }
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/packages?sort=-effectiveLicense")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val packages = response.body<PagedSearchResponse<ApiPackage, PackageFilters>>()
+
+                packages.data.map { it.identifier.name to it.resolvedLicenses?.effectiveLicense } should
+                    containExactly("mit" to "MIT", "apache" to "Apache-2.0")
             }
         }
 

@@ -23,6 +23,7 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseChoiceSource as ApiLic
 import org.eclipse.apoapsis.ortserver.api.v1.model.ResolvedLicenses as ApiResolvedLicenses
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedLicenseChoicesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedLicensesTable
+import org.eclipse.apoapsis.ortserver.model.util.OrderDirection
 
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ColumnSet
@@ -93,3 +94,10 @@ internal fun List<ResultRow>.toApiResolvedLicenses(
         }
     }
 }
+
+/** Return the [SortOrder] for this direction that sorts null values last. */
+internal fun OrderDirection.toNullsLastSortOrder(): SortOrder =
+    when (this) {
+        OrderDirection.ASCENDING -> SortOrder.ASC_NULLS_LAST
+        OrderDirection.DESCENDING -> SortOrder.DESC_NULLS_LAST
+    }
