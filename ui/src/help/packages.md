@@ -8,6 +8,8 @@ package manager provides: its licenses, its source code, its authors and more.
 Expand a package to see its details. The badges under a package mean:
 
 - **CURATED**: [curations](packages.md#curations) have corrected the metadata of the package.
+- **EXCLUDED**: only excluded projects or scopes depend on the package. See
+  [Excluded Packages](packages.md#excluded-packages).
 - **METADATA ONLY**: the package has no source code of its own, for example a Maven BOM that only
   lists other packages. It is not scanned.
 - **MODIFIED**: the package was changed compared to the original package, for example in a fork
@@ -83,6 +85,9 @@ dependencies of tests, if you have excluded them with
 [includes and excludes](runs.md#includes-excludes) or in the `.ort.yml` file. Rules usually
 ignore them, and the reports list them separately. If the analyzer is configured to skip excluded
 projects and scopes, their packages are not listed at all.
+
+Excluded packages have the **EXCLUDED** badge. Use the **Excluded** filter to show only excluded
+packages or to hide them.
 
 ## Search Package {#search}
 
