@@ -204,5 +204,6 @@ private fun ResultRow.toApiProject() = ApiProject(
     vcsProcessed = this[ProjectedRunProjectsTable.vcsProcessed],
     description = this[ProjectedRunProjectsTable.description],
     homepageUrl = this[ProjectedRunProjectsTable.homepageUrl],
-    scopeNames = this[ProjectedRunProjectsTable.scopeNames]
+    scopeNames = this[ProjectedRunProjectsTable.scopeNames],
+    excluded = this[ProjectedRunProjectsTable.excluded]
 )
