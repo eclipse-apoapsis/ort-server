@@ -47,7 +47,10 @@ data class Package(
     val labels: Map<String, String> = emptyMap(),
 
     /** The time when the package was published, or null if it is unknown. */
-    val publishedAt: Instant? = null
+    val publishedAt: Instant? = null,
+
+    /** Whether the package is excluded by the excludes of the ORT run. */
+    val excluded: Boolean = false
 )
 
 /** Object containing values to filter a packages listing with. */

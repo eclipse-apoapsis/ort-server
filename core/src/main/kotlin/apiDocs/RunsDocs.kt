@@ -834,6 +834,10 @@ val getRunPackages: RouteConfig.() -> Unit = {
         as 'ClearlyDefined' or 'OpenSourceInsights', which must be enabled in the analyzer job configuration of the
         run. Dates are not known for every package.
 
+        The property 'excluded' tells whether a package is excluded by the excludes of the run. Runs that were analyzed
+        with the analyzer option 'skipExcluded' do not contain excluded packages, so none of their packages is
+        excluded.
+
         The packages are prepared for querying when they are requested for the first time. Usually, the request waits
         until they are prepared. If that takes too long, the response has the status 'Service Unavailable' and a
         'Retry-After' header with the number of seconds after which the request should be repeated. Clients that send
