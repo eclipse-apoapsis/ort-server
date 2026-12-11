@@ -114,10 +114,12 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
     return location.searchStr ? `${pathname}${location.searchStr}` : pathname;
   };
 
-  // The overview shows the jobs on the run timeline, so the header leaves them out there.
+  // While the run is active, the overview shows its jobs on the run timeline, so the header
+  // leaves them out there until the run has finished.
   const isOverview = location.pathname
     .replace(/\/$/, '')
     .endsWith(`/runs/${params.runIndex}`);
+  const showJobs = !isOverview || isRunFinished(ortRun.status);
 
   const repoParams = {
     orgId: params.orgId,
@@ -189,7 +191,7 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
           <Detail term='Run ID'>
             <span className='font-medium'>{ortRun.id}</span>
           </Detail>
-          {!isOverview && (
+          {showJobs && (
             <Detail term='Jobs' hideTerm>
               <OrtRunJobStatus
                 jobs={ortRun.jobs}
