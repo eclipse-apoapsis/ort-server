@@ -925,6 +925,27 @@ class PackageServiceTest : WordSpec() {
                     containExactlyEntries("included" to false, "excluded" to true)
             }
 
+            "filter packages by their excluded status" {
+                val includedIdentifier = Identifier("Maven", "com.example", "included", "1.0")
+                val excludedIdentifier = Identifier("Maven", "com.example", "excluded", "1.0")
+
+                val ortRunId = createAnalyzerRunWithPackages(
+                    packages = setOf(
+                        fixtures.generatePackage(includedIdentifier),
+                        fixtures.generatePackage(excludedIdentifier)
+                    ),
+                    excludedPackageIds = setOf(excludedIdentifier)
+                ).id
+
+                suspend fun names(excluded: Boolean?) =
+                    listForOrtRunId(ortRunId, filters = PackageFilters(excluded = excluded))
+                        .data.map { it.identifier.name }
+
+                names(excluded = true) should containExactly("excluded")
+                names(excluded = false) should containExactly("included")
+                names(excluded = null) should containExactlyInAnyOrder("included", "excluded")
+            }
+
             "not change results when isDirectDependency is null" {
                 val project = fixtures.getProject()
                 val directIdentifier = Identifier("Maven", "com.example", "direct", "1.0")

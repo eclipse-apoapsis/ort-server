@@ -933,7 +933,8 @@ fun ApiPackageFilters.mapToModel(): PackageFilters =
         identifier = identifier?.mapToModel { it },
         purl = purl?.mapToModel { it },
         declaredLicense = declaredLicense?.mapToModel { it },
-        isDirectDependency = isDirectDependency
+        isDirectDependency = isDirectDependency,
+        excluded = excluded
     )
 
 fun ApiRuleViolationFilters.mapToModel(): RuleViolationFilters = RuleViolationFilters(
