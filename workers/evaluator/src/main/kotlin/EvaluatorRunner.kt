@@ -157,6 +157,7 @@ class EvaluatorRunner(
             resolvedOrtResult.resolvedConfiguration.packageConfigurations.orEmpty(),
             resolvedItems,
             resolvedLicenses.packageLicenses,
+            resolvedLicenses.projectLicenses,
             resolvedLicenses.issues
         )
     }
@@ -177,6 +178,12 @@ data class EvaluatorRunnerResult(
 
     /** The license information of the packages as resolved by ORT with the package configurations applied. */
     val resolvedPackageLicenses: List<ResolvedLicenses>,
+
+    /**
+     * The license information of the projects as resolved by ORT with the license finding curations and path excludes
+     * of the repository configuration applied.
+     */
+    val resolvedProjectLicenses: List<ResolvedLicenses>,
 
     /**
      * The issues that occurred during the evaluation, in addition to the rule violations found by the rules. Rules
