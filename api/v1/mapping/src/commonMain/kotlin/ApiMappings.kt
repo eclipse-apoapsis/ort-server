@@ -966,7 +966,8 @@ fun ApiHealthMetricFilters.mapToModel() = HealthMetricFilters(
 fun ApiProjectFilters.mapToModel(): ProjectFilters = ProjectFilters(
     identifier = identifier?.mapToModel { it },
     declaredLicense = declaredLicense?.mapToModel { it },
-    definitionFilePath = definitionFilePath?.mapToModel { it }
+    definitionFilePath = definitionFilePath?.mapToModel { it },
+    excluded = excluded
 )
 
 fun Project.mapToApi() = ApiProject(
