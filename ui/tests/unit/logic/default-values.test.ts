@@ -714,3 +714,11 @@ it('takes the includes and excludes from reruns, excludes first', () => {
     },
   ]);
 });
+
+it('takes the rule set from reruns', () => {
+  const ortRun = createOrtRun({ jobConfigs: { ruleSet: 'strict' } });
+
+  const defaults = createFormDefaultValues({ ortRun });
+
+  expect(defaults.jobConfigs.ruleSet).toBe('strict');
+});
