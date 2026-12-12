@@ -19,3 +19,4 @@
 
 export { LicensesAccordion } from '@/components/licenses/licenses-accordion';
 export { SpdxExpressionBadgeGroup } from '@/components/licenses/spdx-expression-badge-group';
+export { EffectiveLicense } from '@/components/licenses/resolved-licenses';
