@@ -49,6 +49,7 @@ import { MarkItems } from '@/components/data-table/mark-items';
 import { ExcludedBadge } from '@/components/excluded-badge';
 import { HelpButton } from '@/components/help/help-button';
 import {
+  EffectiveLicense,
   LicensesAccordion,
   SpdxExpressionBadgeGroup,
 } from '@/components/licenses';
@@ -98,6 +99,7 @@ const defaultPageSize = 10;
 const supportedSortColumns = new Set([
   'identifier',
   'declaredLicense',
+  'effectiveLicense',
   'definitionFilePath',
 ]);
 
@@ -197,7 +199,9 @@ const ProjectCard = ({ project }: { project: Project }) => {
       ) : (
         <div className='text-muted-foreground italic'>No definition file</div>
       )}
-      {declaredLicenses.length > 0 ? (
+      {project.resolvedLicenses ? (
+        <EffectiveLicense license={project.resolvedLicenses.effectiveLicense} />
+      ) : declaredLicenses.length > 0 ? (
         <div className='flex items-center gap-2 text-sm'>
           <div className='flex items-center gap-1'>
             <div className='font-semibold'>Declared License:</div>
@@ -238,11 +242,15 @@ const renderSubComponent = ({
         runId={runId}
         identifier={project.identifier}
         declaredLicenses={[
-          ...(project.processedDeclaredLicense.spdxExpression
-            ? [project.processedDeclaredLicense.spdxExpression]
-            : []),
+          // Prefer the declared license that ORT resolved, which is the one the effective license is based on.
+          ...[
+            project.resolvedLicenses
+              ? project.resolvedLicenses.declaredLicense
+              : project.processedDeclaredLicense.spdxExpression,
+          ].filter((license) => license != null),
           ...project.processedDeclaredLicense.unmappedLicenses,
         ]}
+        resolvedLicenses={project.resolvedLicenses}
       />
       <RenderProperty label='Homepage' value={project.homepageUrl} type='url' />
       <RenderProperty label='CPE' value={project.cpe} />
@@ -519,6 +527,14 @@ const ProjectsComponent = () => {
         },
       },
     }),
+    columnHelper.accessor(
+      (project) => project.resolvedLicenses?.effectiveLicense,
+      {
+        id: 'effectiveLicense',
+        header: 'Effective License',
+        enableColumnFilter: false,
+      }
+    ),
     columnHelper.accessor('definitionFilePath', {
       id: 'definitionFilePath',
       header: 'Definition File',
@@ -572,6 +588,7 @@ const ProjectsComponent = () => {
         columnVisibility: {
           identifier: false,
           declaredLicense: false,
+          effectiveLicense: false,
           definitionFilePath: false,
           excluded: false,
         },
