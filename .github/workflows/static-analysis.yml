@@ -19,7 +19,7 @@ jobs:
       with:
         fetch-depth: 0
 
-    - uses: coco-tools/cococheck-action@f29cc0ee9ab465d30fd972b03f0740de844ba9d0 # v1.1.0
+    - uses: coco-tools/cococheck-action@fa47bca7efb337962d22df256ad8555744118b6b # v1.1.1
 
   completions:
     runs-on: ubuntu-26.04
