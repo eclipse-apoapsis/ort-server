@@ -148,6 +148,46 @@ describe('packages view', () => {
     }
   );
 
+  it('shows the resolved licenses of a package, or its declared license without them', async () => {
+    servePackages(
+      {
+        ...createPackage('resolved'),
+        resolvedLicenses: {
+          effectiveLicense: 'MIT',
+          declaredLicense: 'MIT OR Apache-2.0',
+          detectedLicense: 'MIT',
+        },
+      },
+      {
+        ...createPackage('unresolved'),
+        processedDeclaredLicense: {
+          spdxExpression: 'BSD-3-Clause',
+          mappedLicenses: {},
+          unmappedLicenses: [],
+        },
+      }
+    );
+
+    renderPackages();
+
+    const resolvedRow = (
+      await screen.findByText('Maven:org.example:resolved:1.0')
+    ).closest('tr')!;
+    const unresolvedRow = (
+      await screen.findByText('Maven:org.example:unresolved:1.0')
+    ).closest('tr')!;
+
+    expect(within(resolvedRow).getByText('Effective License:')).toBeVisible();
+    expect(within(resolvedRow).getByText('MIT')).toBeVisible();
+    expect(
+      within(resolvedRow).queryByText('MIT OR Apache-2.0')
+    ).not.toBeInTheDocument();
+    expect(
+      within(unresolvedRow).queryByText('Effective License:')
+    ).not.toBeInTheDocument();
+    expect(within(unresolvedRow).getByText('Declared License:')).toBeVisible();
+  });
+
   it('marks excluded packages and filters by the excluded status', async () => {
     servePackages(
       { ...createPackage('excluded'), excluded: true },
