@@ -142,6 +142,50 @@ describe('projects table', () => {
     expect(await findDefinitionFile('project-1')).toBeVisible();
   });
 
+  it('shows the resolved licenses of a project, or its declared license without them', async () => {
+    mocks.projects.mockImplementation(
+      async ({ query }: { query?: ProjectsQuery }) =>
+        pageOf(
+          [
+            {
+              ...createProject('resolved'),
+              resolvedLicenses: {
+                effectiveLicense: 'MIT',
+                declaredLicense: 'MIT OR Apache-2.0',
+                detectedLicense: 'MIT',
+              },
+            },
+            {
+              ...createProject('unresolved'),
+              processedDeclaredLicense: {
+                spdxExpression: 'BSD-3-Clause',
+                mappedLicenses: {},
+                unmappedLicenses: [],
+              },
+            },
+          ],
+          { limit: query?.limit, offset: query?.offset, totalCount: 2 }
+        )
+    );
+
+    renderProjects();
+
+    const resolvedRow = (await findDefinitionFile('resolved')).closest('tr')!;
+    const unresolvedRow = (await findDefinitionFile('unresolved')).closest(
+      'tr'
+    )!;
+
+    expect(within(resolvedRow).getByText('Effective License:')).toBeVisible();
+    expect(within(resolvedRow).getByText('MIT')).toBeVisible();
+    expect(
+      within(resolvedRow).queryByText('MIT OR Apache-2.0')
+    ).not.toBeInTheDocument();
+    expect(
+      within(unresolvedRow).queryByText('Effective License:')
+    ).not.toBeInTheDocument();
+    expect(within(unresolvedRow).getByText('Declared License:')).toBeVisible();
+  });
+
   it('marks excluded projects and filters by the excluded status', async () => {
     mocks.projects.mockImplementation(
       async ({ query }: { query?: ProjectsQuery }) =>
