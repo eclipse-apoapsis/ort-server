@@ -282,6 +282,7 @@ class Fixtures(private val db: Database) {
         dependencyGraphs: Map<String, DependencyGraph> = emptyMap(),
         shortestDependencyPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap(),
         excludedPackageIds: Set<Identifier> = emptySet(),
+        excludedProjectIds: Set<Identifier> = emptySet(),
         curatedPackages: Set<Package> = emptySet()
     ) = analyzerRunRepository.create(
         analyzerJobId = analyzerJobId,
@@ -308,6 +309,7 @@ class Fixtures(private val db: Database) {
         dependencyGraphs = dependencyGraphs,
         shortestDependencyPaths = shortestDependencyPaths,
         excludedPackageIds = excludedPackageIds,
+        excludedProjectIds = excludedProjectIds,
         curatedPackages = curatedPackages
     )
 

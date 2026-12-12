@@ -19,8 +19,17 @@
 
 import { queryOptions } from '@tanstack/react-query';
 
-import type { JobStatus, OrtRun, Project } from '@/api';
+import type {
+  JobStatus,
+  OrtRun,
+  PagedSearchResponseProjectProjectFilters,
+  Project,
+} from '@/api';
 import { getRepositoryRuns, getRunProjects } from '@/api/sdk.gen';
+import {
+  preparedDataRetryOptions,
+  requestPreparedData,
+} from '@/lib/prepared-data';
 
 /** The projects found by the analyzer in a run. */
 export type AnalyzedRunProjects = {
@@ -62,12 +71,21 @@ const readProjects = async (runId: number, signal: AbortSignal) => {
   let totalCount = Infinity;
 
   while (projects.length < Math.min(totalCount, MAX_PROJECTS)) {
-    const { data } = await getRunProjects({
-      path: { runId },
-      query: { limit: PROJECTS_PAGE_SIZE, offset: projects.length },
-      signal,
-      throwOnError: true,
-    });
+    // The server prepares the projects when they are requested for the first time, and answers with `202 Accepted`
+    // until they are ready, so the request is repeated until then.
+    const offset = projects.length;
+    const response = await requestPreparedData(
+      () =>
+        getRunProjects({
+          path: { runId },
+          query: { limit: PROJECTS_PAGE_SIZE, offset },
+          headers: { Prefer: 'respond-async' },
+          signal,
+          throwOnError: true,
+        }),
+      signal
+    );
+    const data = response.data as PagedSearchResponseProjectProjectFilters;
     projects.push(...data.data);
     totalCount = data.pagination.totalCount;
     if (data.data.length === 0) break;
@@ -97,4 +115,5 @@ export const analyzedRunProjectsOptions = (
 
       return { runIndex: run.index, ...(await readProjects(run.id, signal)) };
     },
+    ...preparedDataRetryOptions,
   });
