@@ -58,6 +58,8 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.UnmappedDecla
 import org.eclipse.apoapsis.ortserver.dao.repositories.organization.OrganizationsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedProjectLicenseChoicesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedProjectsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.product.ProductsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repository.RepositoriesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PackageCurationDataAuthors
@@ -269,6 +271,59 @@ class OrphanRemovalServiceTest : WordSpec() {
                     }
                     ProcessedDeclaredLicensesTable.selectAll().count() shouldBe 0
                     UnmappedDeclaredLicensesTable.selectAll().count() shouldBe 1
+                }
+            }
+
+            "keep projects with a resolved project until their ORT run is deleted" {
+                val ortRunId = db.transaction {
+                    val projectId = createProjectsTableEntry(homepageUrl = "resolved")
+                    val analyzerJobId = createAnalyzerJobTableEntry()
+                    val ortRunId = AnalyzerJobsTable.selectAll()
+                        .where { AnalyzerJobsTable.id eq analyzerJobId }
+                        .single()[AnalyzerJobsTable.ortRunId]
+
+                    val analyzerRunId = AnalyzerRunsTable.insert {
+                        it[this.analyzerJobId] = analyzerJobId
+                        it[this.environmentId] = createEnvironmentTableEntry()
+                        it[this.startTime] = Clock.System.now()
+                        it[this.endTime] = Clock.System.now()
+                        it[this.dependencyGraphs] = DependencyGraphsWrapper(emptyMap())
+                    } get AnalyzerRunsTable.id
+
+                    createProjectsAnalyzerRunsTableEntry(projectId.value, analyzerRunId.value)
+
+                    val resolvedProjectId = ResolvedProjectsTable.insert {
+                        it[this.ortRunId] = ortRunId
+                        it[identifierId] = createIdentifierTableEntry()
+                        it[this.projectId] = projectId
+                    } get ResolvedProjectsTable.id
+
+                    ResolvedProjectLicenseChoicesTable.insert {
+                        it[resolvedId] = resolvedProjectId
+                        it[position] = 0
+                        it[choice] = "MIT"
+                        it[comment] = ""
+                        it[choiceSource] = "REPOSITORY"
+                    }
+
+                    ortRunId
+                }
+
+                service.deleteRunsOrphanedEntities(createConfigManager())
+
+                db.transaction {
+                    ProjectsTable.selectAll().map { it[ProjectsTable.homepageUrl] } should containExactly("resolved")
+                    ResolvedProjectsTable.selectAll().count() shouldBe 1
+
+                    OrtRunsTable.deleteWhere { id eq ortRunId }
+                }
+
+                service.deleteRunsOrphanedEntities(createConfigManager())
+
+                db.transaction {
+                    ProjectsTable.selectAll().count() shouldBe 0
+                    ResolvedProjectsTable.selectAll().count() shouldBe 0
+                    ResolvedProjectLicenseChoicesTable.selectAll().count() shouldBe 0
                 }
             }
 

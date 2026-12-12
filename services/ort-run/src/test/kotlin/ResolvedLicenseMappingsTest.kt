@@ -43,13 +43,18 @@ import org.ossreviewtoolkit.model.Package
 import org.ossreviewtoolkit.model.Project
 import org.ossreviewtoolkit.model.ProvenanceResolutionResult
 import org.ossreviewtoolkit.model.RemoteArtifact
+import org.ossreviewtoolkit.model.Repository
+import org.ossreviewtoolkit.model.RepositoryProvenance
 import org.ossreviewtoolkit.model.ResolvedConfiguration
 import org.ossreviewtoolkit.model.ScanResult
 import org.ossreviewtoolkit.model.ScanSummary
 import org.ossreviewtoolkit.model.ScannerDetails
 import org.ossreviewtoolkit.model.ScannerRun
 import org.ossreviewtoolkit.model.TextLocation
+import org.ossreviewtoolkit.model.VcsInfo
+import org.ossreviewtoolkit.model.VcsType
 import org.ossreviewtoolkit.model.config.CopyrightGarbage
+import org.ossreviewtoolkit.model.config.Excludes
 import org.ossreviewtoolkit.model.config.LicenseChoices
 import org.ossreviewtoolkit.model.config.LicenseFindingCuration
 import org.ossreviewtoolkit.model.config.LicenseFindingCurationReason
@@ -57,6 +62,7 @@ import org.ossreviewtoolkit.model.config.PackageConfiguration
 import org.ossreviewtoolkit.model.config.PackageLicenseChoice
 import org.ossreviewtoolkit.model.config.PathExclude
 import org.ossreviewtoolkit.model.config.PathExcludeReason
+import org.ossreviewtoolkit.model.config.RepositoryConfiguration
 import org.ossreviewtoolkit.model.licenses.DefaultLicenseInfoProvider
 import org.ossreviewtoolkit.model.licenses.LicenseInfoResolver
 import org.ossreviewtoolkit.utils.ort.DeclaredLicenseProcessor
@@ -64,7 +70,7 @@ import org.ossreviewtoolkit.utils.spdxexpression.SpdxLicenseChoice
 import org.ossreviewtoolkit.utils.spdxexpression.toSpdx
 
 class ResolvedLicenseMappingsTest : WordSpec({
-    "resolvePackageLicenses" should {
+    "resolveLicenses" should {
         "use the declared licenses of a package without scan results" {
             val result = resolve(createOrtResult(createPackage(declaredLicenses = setOf("Apache-2.0"))))
 
@@ -272,11 +278,115 @@ class ResolvedLicenseMappingsTest : WordSpec({
             }
         }
 
-        "not resolve the licenses of projects" {
-            val project = Project.EMPTY.copy(id = Identifier("Maven:com.example:project:1.0"))
-            val ortResult = createOrtResult(createPackage(declaredLicenses = setOf("MIT")), projects = setOf(project))
+        "resolve the licenses of packages and projects separately" {
+            val ortResult = createOrtResult(
+                pkg = createPackage(declaredLicenses = setOf("MIT")),
+                projects = setOf(createProject(declaredLicenses = setOf("Apache-2.0")))
+            )
 
-            resolve(ortResult).map { it.identifier } should containExactly(pkgId.mapToModel())
+            val result = resolveWithIssues(ortResult)
+
+            result.packageLicenses.map { it.identifier to it.effectiveLicense } should
+                containExactly(pkgId.mapToModel() to "MIT")
+            result.projectLicenses.map { it.identifier to it.effectiveLicense } should
+                containExactly(projectId.mapToModel() to "Apache-2.0")
+        }
+
+        "use the declared licenses of a project without scan results" {
+            val ortResult = createProjectOrtResult(createProject(declaredLicenses = setOf("Apache-2.0")))
+
+            with(resolveProjects(ortResult).single()) {
+                identifier shouldBe projectId.mapToModel()
+                concludedLicense should beNull()
+                declaredLicense shouldBe "Apache-2.0"
+                detectedLicense should beNull()
+                effectiveLicense shouldBe "Apache-2.0"
+                appliedLicenseChoices should beEmpty()
+            }
+        }
+
+        "combine the declared and detected licenses of a project" {
+            val ortResult = createProjectOrtResult(
+                project = createProject(declaredLicenses = setOf("Apache-2.0")),
+                licenseFindings = setOf(LicenseFinding("MIT".toSpdx(), TextLocation("LICENSE", 1)))
+            )
+
+            with(resolveProjects(ortResult).single()) {
+                concludedLicense should beNull()
+                declaredLicense shouldBe "Apache-2.0"
+                detectedLicense shouldBe "MIT"
+                effectiveLicense shouldBe "Apache-2.0 AND MIT"
+            }
+        }
+
+        "remove licenses of a project that are only detected in paths excluded by the repository configuration" {
+            val ortResult = createProjectOrtResult(
+                project = createProject(declaredLicenses = setOf("Apache-2.0")),
+                licenseFindings = setOf(LicenseFinding("GPL-2.0-only".toSpdx(), TextLocation("test/data.txt", 1))),
+                repositoryConfig = RepositoryConfiguration(
+                    excludes = Excludes(paths = listOf(PathExclude("test/**", PathExcludeReason.TEST_OF)))
+                )
+            )
+
+            with(resolveProjects(ortResult).single()) {
+                detectedLicense should beNull()
+                effectiveLicense shouldBe "Apache-2.0"
+            }
+        }
+
+        "apply the license choices for a project before the repository license choices" {
+            val projectChoice = SpdxLicenseChoice("Apache-2.0 OR MIT".toSpdx(), "MIT".toSpdx(), "Project choice.")
+            val repositoryChoice = SpdxLicenseChoice("BSD-2-Clause OR BSD-3-Clause".toSpdx(), "BSD-3-Clause".toSpdx())
+            val ortResult = createProjectOrtResult(
+                project = createProject(
+                    declaredLicenses = setOf("(Apache-2.0 OR MIT) AND (BSD-2-Clause OR BSD-3-Clause)")
+                ),
+                licenseChoices = LicenseChoices(
+                    repositoryLicenseChoices = listOf(repositoryChoice),
+                    packageLicenseChoices = listOf(PackageLicenseChoice(projectId, listOf(projectChoice)))
+                )
+            )
+
+            with(resolveProjects(ortResult).single()) {
+                effectiveLicense shouldBe "BSD-3-Clause AND MIT"
+                appliedLicenseChoices should containExactly(
+                    AppliedLicenseChoice(
+                        ModelSpdxLicenseChoice("Apache-2.0 OR MIT", "MIT", "Project choice."),
+                        LicenseChoiceSource.PACKAGE
+                    ),
+                    AppliedLicenseChoice(
+                        ModelSpdxLicenseChoice("BSD-2-Clause OR BSD-3-Clause", "BSD-3-Clause"),
+                        LicenseChoiceSource.REPOSITORY
+                    )
+                )
+            }
+        }
+
+        "not determine the effective license of a project if there are too many choices" {
+            val ortResult = createProjectOrtResult(
+                project = createProject(),
+                licenseFindings = manyChoicesFindings,
+                licenseChoices = LicenseChoices(
+                    repositoryLicenseChoices = listOf(
+                        SpdxLicenseChoice("BSD-2-Clause OR BSD-3-Clause".toSpdx(), "BSD-3-Clause".toSpdx())
+                    )
+                )
+            )
+
+            val result = resolveWithIssues(ortResult)
+
+            with(result.projectLicenses.single()) {
+                detectedLicense shouldBe sortedManyChoices
+                effectiveLicense should beNull()
+                appliedLicenseChoices should beEmpty()
+            }
+
+            result.issues.shouldBeSingleton {
+                it.source shouldBe ISSUE_SOURCE
+                it.severity shouldBe Severity.WARNING
+                it.identifier shouldBe projectId.mapToModel()
+                it.message shouldContain "license of the project"
+            }
         }
     }
 
@@ -319,6 +429,49 @@ private fun createPackage(declaredLicenses: Set<String> = emptySet(), concludedL
         concludedLicense = concludedLicense?.toSpdx()
     )
 
+private val projectId = Identifier("Gradle:com.example:project:1.0")
+private const val PROJECT_REVISION = "0123456789abcdef0123456789abcdef01234567"
+private val projectVcs = VcsInfo(VcsType.GIT, "https://example.org/project.git", PROJECT_REVISION)
+private val projectProvenance = RepositoryProvenance(projectVcs, PROJECT_REVISION)
+
+private fun createProject(declaredLicenses: Set<String> = emptySet()) =
+    Project.EMPTY.copy(
+        id = projectId,
+        vcsProcessed = projectVcs,
+        declaredLicenses = declaredLicenses,
+        declaredLicensesProcessed = DeclaredLicenseProcessor.process(declaredLicenses)
+    )
+
+/**
+ * Create an [OrtResult] with the given [project] and no packages, for a repository with the given [repositoryConfig].
+ * If there are [licenseFindings], the project gets a scan result with them for its repository.
+ */
+private fun createProjectOrtResult(
+    project: Project,
+    licenseFindings: Set<LicenseFinding> = emptySet(),
+    licenseChoices: LicenseChoices = LicenseChoices(),
+    repositoryConfig: RepositoryConfiguration = RepositoryConfiguration()
+): OrtResult {
+    val scannerRun = ScannerRun.EMPTY.copy(
+        provenances = setOf(ProvenanceResolutionResult(project.id, packageProvenance = projectProvenance)),
+        scanResults = setOf(
+            ScanResult(
+                provenance = projectProvenance,
+                scanner = ScannerDetails("scanner", "1.0", ""),
+                summary = ScanSummary.EMPTY.copy(licenseFindings = licenseFindings)
+            )
+        ),
+        scanners = mapOf(project.id to setOf("scanner"))
+    ).takeIf { licenseFindings.isNotEmpty() }
+
+    return OrtResult.EMPTY.copy(
+        repository = Repository.EMPTY.copy(vcs = projectVcs, vcsProcessed = projectVcs, config = repositoryConfig),
+        analyzer = AnalyzerRun.EMPTY.copy(result = AnalyzerResult.EMPTY.copy(projects = setOf(project))),
+        scanner = scannerRun,
+        resolvedConfiguration = ResolvedConfiguration(licenseChoices = licenseChoices)
+    )
+}
+
 /**
  * Create an [OrtResult] with the given [pkg] and [projects]. If there are [licenseFindings], the package gets a scan
  * result with them for its source artifact.
@@ -345,6 +498,7 @@ private fun createOrtResult(
     ).takeIf { licenseFindings.isNotEmpty() }
 
     return OrtResult.EMPTY.copy(
+        repository = Repository.EMPTY.copy(vcs = projectVcs, vcsProcessed = projectVcs),
         analyzer = AnalyzerRun.EMPTY.copy(
             result = AnalyzerResult.EMPTY.copy(projects = projects, packages = setOf(pkg))
         ),
@@ -360,8 +514,10 @@ private const val ISSUE_SOURCE = "Test"
 
 private fun resolve(ortResult: OrtResult) = resolveWithIssues(ortResult).packageLicenses
 
+private fun resolveProjects(ortResult: OrtResult) = resolveWithIssues(ortResult).projectLicenses
+
 private fun resolveWithIssues(ortResult: OrtResult) =
-    ortResult.resolvePackageLicenses(
+    ortResult.resolveLicenses(
         LicenseInfoResolver(
             provider = DefaultLicenseInfoProvider(ortResult),
             copyrightGarbage = CopyrightGarbage(),

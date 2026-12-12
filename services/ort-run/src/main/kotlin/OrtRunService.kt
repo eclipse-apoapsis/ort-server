@@ -27,6 +27,7 @@ import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportStorageServ
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses as storeResolvedPackageLicensesInDb
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProjectLicenses as storeResolvedProjectLicensesInDb
 import org.eclipse.apoapsis.ortserver.dao.tables.NestedRepositoriesTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.VcsInfoDao
 import org.eclipse.apoapsis.ortserver.dao.transaction
@@ -63,7 +64,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.Package
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.notifier.NotifierRun
@@ -562,8 +563,16 @@ class OrtRunService(
      * Store the license information [packageLicenses] that ORT resolved for the packages of the ORT run with the given
      * [ortRunId] with the resolved packages of the run.
      */
-    suspend fun storeResolvedPackageLicenses(ortRunId: Long, packageLicenses: List<ResolvedPackageLicenses>) {
+    suspend fun storeResolvedPackageLicenses(ortRunId: Long, packageLicenses: List<ResolvedLicenses>) {
         db.transaction { storeResolvedPackageLicensesInDb(ortRunId, packageLicenses) }
+    }
+
+    /**
+     * Store the license information [projectLicenses] that ORT resolved for the projects of the ORT run with the given
+     * [ortRunId] with the resolved projects of the run.
+     */
+    suspend fun storeResolvedProjectLicenses(ortRunId: Long, projectLicenses: List<ResolvedLicenses>) {
+        db.transaction { storeResolvedProjectLicensesInDb(ortRunId, projectLicenses) }
     }
 
     /** Store the provided resolved [packageCurations] associated with the [ortRunId]. */

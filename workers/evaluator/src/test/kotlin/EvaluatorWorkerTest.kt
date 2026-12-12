@@ -54,7 +54,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.repository.IssueResolution
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
@@ -125,6 +125,7 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { storeEvaluatorRun(any()) } returns mockk()
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
             coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+            coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
 
@@ -154,7 +155,7 @@ class EvaluatorWorkerTest : StringSpec({
         )
         val resolvedItems = ResolvedItemsResult.EMPTY
         val resolvedPackageLicenses = listOf(
-            ResolvedPackageLicenses(
+            ResolvedLicenses(
                 identifier = Identifier("Maven", "com.example", "package", "1.0"),
                 concludedLicense = null,
                 declaredLicense = "MIT",
@@ -163,11 +164,22 @@ class EvaluatorWorkerTest : StringSpec({
                 appliedLicenseChoices = emptyList()
             )
         )
+        val resolvedProjectLicenses = listOf(
+            ResolvedLicenses(
+                identifier = Identifier("Gradle", "com.example", "project", "1.0"),
+                concludedLicense = null,
+                declaredLicense = "Apache-2.0",
+                detectedLicense = null,
+                effectiveLicense = "Apache-2.0",
+                appliedLicenseChoices = emptyList()
+            )
+        )
         val evaluatorResult = EvaluatorRunnerResult(
             evaluatorRun = ortEvaluatorRun,
             packageConfigurations = listOf(mockk()),
             resolvedItems = resolvedItems,
-            resolvedPackageLicenses = resolvedPackageLicenses
+            resolvedPackageLicenses = resolvedPackageLicenses,
+            resolvedProjectLicenses = resolvedProjectLicenses
         )
         val runner = mockk<EvaluatorRunner>()
         coEvery { runner.run(any(), any(), any()) } returns evaluatorResult
@@ -189,6 +201,7 @@ class EvaluatorWorkerTest : StringSpec({
                 ortRunService.storeEvaluatorRun(evaluatorRun)
                 ortRunService.storeResolvedItems(ORT_RUN_ID, resolvedItems)
                 ortRunService.storeResolvedPackageLicenses(ORT_RUN_ID, resolvedPackageLicenses)
+                ortRunService.storeResolvedProjectLicenses(ORT_RUN_ID, resolvedProjectLicenses)
             }
         }
     }
@@ -248,6 +261,7 @@ class EvaluatorWorkerTest : StringSpec({
             coVerify(exactly = 0) {
                 ortRunService.storeEvaluatorRun(any())
                 ortRunService.storeResolvedPackageLicenses(any(), any())
+                ortRunService.storeResolvedProjectLicenses(any(), any())
             }
         }
     }
@@ -278,6 +292,7 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { storeEvaluatorRun(any()) } returns mockk()
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
             coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+            coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
 
@@ -293,7 +308,7 @@ class EvaluatorWorkerTest : StringSpec({
 
         val runner = spyk(EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>(), mockk()))
         coEvery { runner.run(any(), any(), any()) } returns EvaluatorRunnerResult(
-            OrtTestData.evaluatorRun, emptyList(), ResolvedItemsResult.EMPTY, emptyList()
+            OrtTestData.evaluatorRun, emptyList(), ResolvedItemsResult.EMPTY, emptyList(), emptyList()
         )
         val worker = EvaluatorWorker(
             mockk(),
@@ -340,6 +355,7 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { storeEvaluatorRun(any()) } returns mockk()
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
             coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+            coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
 
@@ -368,6 +384,7 @@ class EvaluatorWorkerTest : StringSpec({
             OrtTestData.evaluatorRun,
             emptyList(),
             ResolvedItemsResult(ruleViolations = resolvedViolations),
+            emptyList(),
             emptyList()
         )
         val worker = EvaluatorWorker(
@@ -400,6 +417,7 @@ class EvaluatorWorkerTest : StringSpec({
                 packageConfigurations = emptyList(),
                 resolvedItems = ResolvedItemsResult.EMPTY,
                 resolvedPackageLicenses = emptyList(),
+                resolvedProjectLicenses = emptyList(),
                 issues = listOf(issue)
             )
         )
@@ -423,6 +441,7 @@ class EvaluatorWorkerTest : StringSpec({
                 packageConfigurations = emptyList(),
                 resolvedItems = resolvedItems,
                 resolvedPackageLicenses = emptyList(),
+                resolvedProjectLicenses = emptyList(),
                 issues = listOf(issue)
             )
         )
@@ -491,6 +510,7 @@ private fun mockOrtRunService() = mockk<OrtRunService> {
     coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
     coEvery { storeResolvedItems(any(), any()) } just runs
     coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+    coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
     coEvery { storeIssues(any(), any()) } just runs
 }
 

@@ -59,7 +59,7 @@ import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsR
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.reporter.Report
 import org.eclipse.apoapsis.ortserver.model.runs.reporter.ReporterRun
@@ -185,6 +185,7 @@ class ReporterWorkerTest : StringSpec({
             resolvedPackageConfigurations = null,
             resolvedItems = null,
             resolvedPackageLicenses = null,
+            resolvedProjectLicenses = null,
             issues = listOf(Issue(Clock.System.now(), "Test issue", "Test message", Severity.HINT)),
             issuesWithHowToFix = listOf(
                 OrtTestData.issue.mapToModel().copy(howToFix = "Test guidance"),
@@ -231,6 +232,7 @@ class ReporterWorkerTest : StringSpec({
 
         coVerify(exactly = 0) {
             ortRunService.storeResolvedPackageLicenses(any(), any())
+            ortRunService.storeResolvedProjectLicenses(any(), any())
         }
 
         slotReporterRun.captured.reports should containExactlyInAnyOrder(
@@ -318,6 +320,7 @@ class ReporterWorkerTest : StringSpec({
             resolvedPackageConfigurations = null,
             resolvedItems = null,
             resolvedPackageLicenses = null,
+            resolvedProjectLicenses = null,
             issues = listOf(OrtTestData.issue.mapToModel())
         )
         coEvery { ortRunService.updateIssueHowToFixTexts(any(), any()) } returns 0
@@ -417,6 +420,7 @@ class ReporterWorkerTest : StringSpec({
             resolvedPackageConfigurations = null,
             resolvedItems = null,
             resolvedPackageLicenses = null,
+            resolvedProjectLicenses = null,
             issues = listOf(Issue(Clock.System.now(), "Test issue", "Test message", Severity.ERROR))
         )
         coEvery { ortRunService.updateIssueHowToFixTexts(any(), any()) } returns 0
@@ -514,6 +518,7 @@ class ReporterWorkerTest : StringSpec({
             resolvedPackageConfigurations = emptyList(),
             resolvedItems = resolvedItems,
             resolvedPackageLicenses = null,
+            resolvedProjectLicenses = null,
             issues = emptyList()
         )
         coEvery { ortRunService.updateIssueHowToFixTexts(any(), any()) } returns 0
@@ -551,7 +556,7 @@ class ReporterWorkerTest : StringSpec({
         }
     }
 
-    "The resolved package licenses should be stored if no evaluator job is configured" {
+    "The resolved package and project licenses should be stored if no evaluator job is configured" {
         val analyzerRun = mockk<AnalyzerRun>()
         val advisorRun = mockk<AdvisorRun>()
         val scannerRun = mockk<ScannerRun>()
@@ -587,6 +592,7 @@ class ReporterWorkerTest : StringSpec({
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
             coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+            coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
         }
 
         val context = mockk<WorkerContext> {
@@ -600,7 +606,7 @@ class ReporterWorkerTest : StringSpec({
         }
 
         val resolvedPackageLicenses = listOf(
-            ResolvedPackageLicenses(
+            ResolvedLicenses(
                 identifier = OrtTestData.pkgIdentifier.mapToModel(),
                 concludedLicense = null,
                 declaredLicense = "MIT",
@@ -609,11 +615,22 @@ class ReporterWorkerTest : StringSpec({
                 appliedLicenseChoices = emptyList()
             )
         )
+        val resolvedProjectLicenses = listOf(
+            ResolvedLicenses(
+                identifier = OrtTestData.project.id.mapToModel(),
+                concludedLicense = null,
+                declaredLicense = "Apache-2.0",
+                detectedLicense = null,
+                effectiveLicense = "Apache-2.0",
+                appliedLicenseChoices = emptyList()
+            )
+        )
         val runnerResult = ReporterRunnerResult(
             reports = mapOf("report.html" to 12345L),
             resolvedPackageConfigurations = emptyList(),
             resolvedItems = null,
             resolvedPackageLicenses = resolvedPackageLicenses,
+            resolvedProjectLicenses = resolvedProjectLicenses,
             issues = emptyList()
         )
         coEvery { ortRunService.updateIssueHowToFixTexts(any(), any()) } returns 0
@@ -648,6 +665,7 @@ class ReporterWorkerTest : StringSpec({
 
         coVerify(exactly = 1) {
             ortRunService.storeResolvedPackageLicenses(ORT_RUN_ID, resolvedPackageLicenses)
+            ortRunService.storeResolvedProjectLicenses(ORT_RUN_ID, resolvedProjectLicenses)
         }
     }
 

@@ -45,10 +45,10 @@ import org.eclipse.apoapsis.ortserver.model.ReporterJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
-import org.eclipse.apoapsis.ortserver.services.ortrun.resolvePackageLicenses
+import org.eclipse.apoapsis.ortserver.services.ortrun.resolveLicenses
 import org.eclipse.apoapsis.ortserver.shared.coroutines.Virtual
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
 import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
@@ -196,7 +196,7 @@ class ReporterRunner(
         // Only resolve the licenses if not already resolved by the evaluator. They are resolved after generating the
         // reports, so that the license information already resolved for the reports is reused.
         val resolvedLicenses = resolvedOrtResult.takeIf { evaluatorConfig == null }
-            ?.resolvePackageLicenses(licenseInfoResolver, issueSource = "Reporter")
+            ?.resolveLicenses(licenseInfoResolver, issueSource = "Reporter")
 
         val issues = buildList {
             howToFixTexts.failureIssue?.let(::add)
@@ -215,6 +215,7 @@ class ReporterRunner(
             resolvedOrtResult.resolvedConfiguration.packageConfigurations.takeIf { evaluatorConfig == null },
             null,
             resolvedPackageLicenses = resolvedLicenses?.packageLicenses,
+            resolvedProjectLicenses = resolvedLicenses?.projectLicenses,
             issues = issues,
             issuesWithHowToFix = issuesWithHowToFix
         )
@@ -429,11 +430,17 @@ data class ReporterRunnerResult(
      * The license information of the packages as resolved by ORT with the package configurations applied, or null if
      * it was already resolved by the evaluator.
      */
-    val resolvedPackageLicenses: List<ResolvedPackageLicenses>?,
+    val resolvedPackageLicenses: List<ResolvedLicenses>?,
+
+    /**
+     * The license information of the projects as resolved by ORT with the license finding curations and path excludes
+     * of the repository configuration applied, or null if it was already resolved by the evaluator.
+     */
+    val resolvedProjectLicenses: List<ResolvedLicenses>?,
 
     /**
      * The issues that occurred while generating the reports, calculating how-to-fix texts, or resolving the licenses of
-     * the packages.
+     * the packages and projects.
      */
     val issues: List<Issue> = emptyList(),
 

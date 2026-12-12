@@ -562,6 +562,7 @@ class ReporterRunnerTest : WordSpec({
 
             result.resolvedPackageConfigurations should beNull()
             result.resolvedPackageLicenses should beNull()
+            result.resolvedProjectLicenses should beNull()
 
             reporterInputSlot.isCaptured shouldBe true
             val resolvedLicense =
@@ -620,6 +621,28 @@ class ReporterRunnerTest : WordSpec({
                 detectedLicense shouldBe
                     "LicenseRef-detected1-concluded AND LicenseRef-detected2 AND LicenseRef-detected3"
                 effectiveLicense shouldBe "LicenseRef-concluded"
+            }
+        }
+
+        "resolve the licenses of the projects if no evaluator job is configured" {
+            val runner = createRunner(config = testReportConfig)
+
+            val reporter = reporterFactoryMock(TEST_REPORT_FORMAT)
+            mockReporterFactoryAll(TEST_REPORT_FORMAT to reporter)
+
+            val result = runner.run(
+                ortResult = OrtTestData.result,
+                config = ReporterJobConfiguration(formats = listOf(TEST_REPORT_FORMAT)),
+                evaluatorConfig = null,
+                mockContext()
+            )
+
+            with(result.resolvedProjectLicenses.shouldNotBeNull().single()) {
+                identifier shouldBe OrtTestData.project.id.mapToModel()
+                concludedLicense should beNull()
+                declaredLicense shouldBe "LicenseRef-declared OR LicenseRef-mapped1 OR LicenseRef-mapped2"
+                detectedLicense should beNull()
+                effectiveLicense shouldBe "LicenseRef-declared OR LicenseRef-mapped1 OR LicenseRef-mapped2"
             }
         }
 

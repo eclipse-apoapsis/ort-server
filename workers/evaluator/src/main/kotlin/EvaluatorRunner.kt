@@ -27,9 +27,9 @@ import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
-import org.eclipse.apoapsis.ortserver.model.runs.ResolvedPackageLicenses
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
-import org.eclipse.apoapsis.ortserver.services.ortrun.resolvePackageLicenses
+import org.eclipse.apoapsis.ortserver.services.ortrun.resolveLicenses
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
 import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
 import org.eclipse.apoapsis.ortserver.workers.common.readConfigFileValueWithDefault
@@ -141,7 +141,7 @@ class EvaluatorRunner(
         )
 
         val evaluatorRun = evaluator.runScript(script)
-        val resolvedLicenses = resolvedOrtResult.resolvePackageLicenses(licenseInfoResolver, issueSource = "Evaluator")
+        val resolvedLicenses = resolvedOrtResult.resolveLicenses(licenseInfoResolver, issueSource = "Evaluator")
 
         val resolvedItems = resolutionProvider.matchResolutions(
             issuesByIdentifier = resolvedLicenses.issues.groupBy(
@@ -157,6 +157,7 @@ class EvaluatorRunner(
             resolvedOrtResult.resolvedConfiguration.packageConfigurations.orEmpty(),
             resolvedItems,
             resolvedLicenses.packageLicenses,
+            resolvedLicenses.projectLicenses,
             resolvedLicenses.issues
         )
     }
@@ -176,7 +177,13 @@ data class EvaluatorRunnerResult(
     val resolvedItems: ResolvedItemsResult,
 
     /** The license information of the packages as resolved by ORT with the package configurations applied. */
-    val resolvedPackageLicenses: List<ResolvedPackageLicenses>,
+    val resolvedPackageLicenses: List<ResolvedLicenses>,
+
+    /**
+     * The license information of the projects as resolved by ORT with the license finding curations and path excludes
+     * of the repository configuration applied.
+     */
+    val resolvedProjectLicenses: List<ResolvedLicenses>,
 
     /**
      * The issues that occurred during the evaluation, in addition to the rule violations found by the rules. Rules
