@@ -20,7 +20,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 
-import { Identifier } from '@/api';
+import { Identifier, ResolvedLicenses } from '@/api';
 import { getRunDetectedLicensesForIdentifierOptions } from '@/api/@tanstack/react-query.gen';
 import { HelpButton } from '@/components/help/help-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
@@ -31,6 +31,8 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { identifierToString } from '@/helpers/identifier-conversion';
+import { isEffectiveLicenseUndetermined } from '@/helpers/licenses/resolved-licenses';
+import { AppliedLicenseChoices } from './resolved-licenses';
 import { SpdxExpressionBadgeGroup } from './spdx-expression-badge-group';
 
 const routeApi = getRouteApi(
@@ -41,13 +43,48 @@ export type LicensesAccordionProps = {
   runId: number;
   identifier: Identifier;
   declaredLicenses: string[];
+
+  /**
+   * The licenses that ORT resolved for the package or project. If they are missing, only the declared and detected
+   * licenses are shown.
+   */
+  resolvedLicenses?: ResolvedLicenses | null;
+
+  /** Whether to hide the concluded license, which projects never have. */
+  hideConcludedLicense?: boolean;
 };
+
+/** A row for a single license expression that ORT resolved, like the concluded or effective license. */
+const ResolvedLicenseRow = ({
+  label,
+  license,
+  missingText,
+}: {
+  label: string;
+  license: string | null | undefined;
+  missingText: string;
+}) => (
+  <>
+    <div className='font-semibold'>{label}:</div>
+    {license ? (
+      <div className='flex flex-wrap gap-1'>
+        <SpdxExpressionBadgeGroup expression={license} />
+      </div>
+    ) : (
+      <div className='text-muted-foreground italic'>{missingText}</div>
+    )}
+  </>
+);
 
 export const LicensesAccordion = ({
   runId,
   identifier,
   declaredLicenses,
+  resolvedLicenses,
+  hideConcludedLicense = false,
 }: LicensesAccordionProps) => {
+  const appliedLicenseChoices = resolvedLicenses?.appliedLicenseChoices ?? [];
+
   const params = routeApi.useParams();
   const identifierString = identifierToString(identifier);
   const { data: licenses, isPending } = useQuery({
@@ -62,6 +99,14 @@ export const LicensesAccordion = ({
         <AccordionTrigger className='py-0 font-bold'>Licenses</AccordionTrigger>
         <AccordionContent>
           <div className='grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-2 pt-2 pl-2 text-sm'>
+            {resolvedLicenses && !hideConcludedLicense && (
+              <ResolvedLicenseRow
+                label='Concluded'
+                license={resolvedLicenses.concludedLicense}
+                missingText='No concluded license.'
+              />
+            )}
+
             <div className='flex items-center gap-1'>
               <div className='font-semibold'>Declared:</div>
               <HelpButton topic='license-findings#declared-license' />
@@ -121,6 +166,25 @@ export const LicensesAccordion = ({
               <div className='text-muted-foreground italic'>
                 No licenses detected.
               </div>
+            )}
+
+            {resolvedLicenses && (
+              <ResolvedLicenseRow
+                label='Effective'
+                license={resolvedLicenses.effectiveLicense}
+                missingText={
+                  isEffectiveLicenseUndetermined(resolvedLicenses)
+                    ? 'Not determined.'
+                    : 'No effective license.'
+                }
+              />
+            )}
+
+            {appliedLicenseChoices.length > 0 && (
+              <>
+                <div className='font-semibold'>License Choices:</div>
+                <AppliedLicenseChoices choices={appliedLicenseChoices} />
+              </>
             )}
           </div>
         </AccordionContent>
