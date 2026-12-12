@@ -251,7 +251,10 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
     val reportData = "Data of the report to download".toByteArray()
 
     /** Create an [OrtRun] containing the given [projects]. */
-    suspend fun createRunWithPackages(packages: Set<Package>): OrtRun {
+    suspend fun createRunWithPackages(
+        packages: Set<Package>,
+        excludedPackageIds: Set<Identifier> = emptySet()
+    ): OrtRun {
         val ortRun = dbExtension.fixtures.createOrtRun(
             repositoryId = repositoryId,
             revision = "revision",
@@ -262,12 +265,19 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
             configuration = AnalyzerJobConfiguration()
         )
 
-        dbExtension.fixtures.createAnalyzerRun(analyzerJob.id, packages = packages)
+        dbExtension.fixtures.createAnalyzerRun(
+            analyzerJob.id,
+            packages = packages,
+            excludedPackageIds = excludedPackageIds
+        )
 
         return ortRun
     }
 
-    suspend fun createRunWithProjects(projects: Set<Project>): OrtRun {
+    suspend fun createRunWithProjects(
+        projects: Set<Project>,
+        excludedProjectIds: Set<Identifier> = emptySet()
+    ): OrtRun {
         val ortRun = dbExtension.fixtures.createOrtRun(
             repositoryId = repositoryId,
             revision = "revision",
@@ -278,7 +288,11 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
             configuration = AnalyzerJobConfiguration()
         )
 
-        dbExtension.fixtures.createAnalyzerRun(analyzerJob.id, projects = projects)
+        dbExtension.fixtures.createAnalyzerRun(
+            analyzerJob.id,
+            projects = projects,
+            excludedProjectIds = excludedProjectIds
+        )
 
         return ortRun
     }
@@ -2768,6 +2782,34 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
             }
         }
 
+        "return and filter by the excluded status of packages" {
+            integrationTestApplication {
+                val included = Identifier("Maven", "com.example", "included", "1.0")
+                val excluded = Identifier("Maven", "com.example", "excluded", "1.0")
+                val ortRun = createRunWithPackages(
+                    packages = setOf(
+                        dbExtension.fixtures.generatePackage(included),
+                        dbExtension.fixtures.generatePackage(excluded)
+                    ),
+                    excludedPackageIds = setOf(excluded)
+                )
+
+                val allPackages = superuserClient.get("/api/v1/runs/${ortRun.id}/packages?sort=identifier")
+                    .body<PagedSearchResponse<ApiPackage, PackageFilters>>()
+
+                allPackages.data.map { it.identifier.name to it.excluded } should
+                    containExactly("excluded" to true, "included" to false)
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/packages?excluded=true")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val packages = response.body<PagedSearchResponse<ApiPackage, PackageFilters>>()
+
+                packages.data.map { it.identifier } should containExactly(excluded.mapToApi())
+                packages.filters shouldBe PackageFilters(excluded = true)
+            }
+        }
+
         "respond with Accepted while the packages are being prepared if async responses are preferred" {
             // Do not wait for the build, so that the request is answered before the build has finished.
             integrationTestApplication(mapOf("projections.asyncRequestWaitMillis" to "0")) {
@@ -3055,6 +3097,34 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                 filteredPage shouldHaveStatus HttpStatusCode.OK
                 filteredPage.body<PagedSearchResponse<ApiProject, ProjectFilters>>().data
                     .map { it.identifier.name } should containExactly("middle")
+            }
+        }
+
+        "return and filter by the excluded status of projects" {
+            integrationTestApplication {
+                val included = Identifier("Maven", "com.example", "included", "1.0")
+                val excluded = Identifier("Maven", "com.example", "excluded", "1.0")
+                val ortRun = createRunWithProjects(
+                    projects = setOf(
+                        dbExtension.fixtures.getProject(included),
+                        dbExtension.fixtures.getProject(excluded)
+                    ),
+                    excludedProjectIds = setOf(excluded)
+                )
+
+                val allProjects = superuserClient.get("/api/v1/runs/${ortRun.id}/projects?sort=identifier")
+                    .body<PagedSearchResponse<ApiProject, ProjectFilters>>()
+
+                allProjects.data.map { it.identifier.name to it.excluded } should
+                    containExactly("excluded" to true, "included" to false)
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/projects?excluded=true")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val projects = response.body<PagedSearchResponse<ApiProject, ProjectFilters>>()
+
+                projects.data.map { it.identifier } should containExactly(excluded.mapToApi())
+                projects.filters shouldBe ProjectFilters(excluded = true)
             }
         }
 

@@ -933,7 +933,8 @@ fun ApiPackageFilters.mapToModel(): PackageFilters =
         identifier = identifier?.mapToModel { it },
         purl = purl?.mapToModel { it },
         declaredLicense = declaredLicense?.mapToModel { it },
-        isDirectDependency = isDirectDependency
+        isDirectDependency = isDirectDependency,
+        excluded = excluded
     )
 
 fun ApiRuleViolationFilters.mapToModel(): RuleViolationFilters = RuleViolationFilters(
@@ -965,7 +966,8 @@ fun ApiHealthMetricFilters.mapToModel() = HealthMetricFilters(
 fun ApiProjectFilters.mapToModel(): ProjectFilters = ProjectFilters(
     identifier = identifier?.mapToModel { it },
     declaredLicense = declaredLicense?.mapToModel { it },
-    definitionFilePath = definitionFilePath?.mapToModel { it }
+    definitionFilePath = definitionFilePath?.mapToModel { it },
+    excluded = excluded
 )
 
 fun Project.mapToApi() = ApiProject(

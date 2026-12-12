@@ -47,7 +47,10 @@ data class Package(
     val labels: Map<String, String> = emptyMap(),
 
     /** The time when the package was published, or null if it is unknown. */
-    val publishedAt: Instant? = null
+    val publishedAt: Instant? = null,
+
+    /** Whether the package is excluded by the excludes of the ORT run. */
+    val excluded: Boolean = false
 )
 
 /** Object containing values to filter a packages listing with. */
@@ -63,5 +66,8 @@ data class PackageFilters(
     val declaredLicense: FilterOperatorAndValue<Set<String>>? = null,
 
     /** Filter by dependency type. True = direct, false = transitive, null = all. */
-    val isDirectDependency: Boolean? = null
+    val isDirectDependency: Boolean? = null,
+
+    /** Filter by excluded status. True = excluded, false = not excluded, null = all. */
+    val excluded: Boolean? = null
 )

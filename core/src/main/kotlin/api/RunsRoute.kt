@@ -592,7 +592,8 @@ private fun ApplicationCall.packageFilters(): PackageFilters =
         identifier = identifierFilter(),
         purl = parameters["purl"]?.let { FilterOperatorAndValue(ComparisonOperator.ILIKE, it) },
         declaredLicense = declaredLicense(),
-        isDirectDependency = parameters["isDirectDependency"]?.lowercase()?.toBooleanStrictOrNull()
+        isDirectDependency = parameters["isDirectDependency"]?.lowercase()?.toBooleanStrictOrNull(),
+        excluded = parameters["excluded"]?.lowercase()?.toBooleanStrictOrNull()
     )
 
 /**
@@ -621,7 +622,8 @@ private fun ApplicationCall.projectFilters(): ProjectFilters =
         declaredLicense = stringSetFilter("declaredLicense"),
         definitionFilePath = parameters["definitionFilePath"]?.let {
             FilterOperatorAndValue(ComparisonOperator.ILIKE, it)
-        }
+        },
+        excluded = parameters["excluded"]?.lowercase()?.toBooleanStrictOrNull()
     )
 
 /** Extract the rule violation filters from this [ApplicationCall]. */

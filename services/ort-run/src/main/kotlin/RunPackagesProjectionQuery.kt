@@ -172,6 +172,8 @@ private fun PackageFilters.toCondition(): Op<Boolean> {
 
     isDirectDependency?.also { condition = condition and (table.isDirectDependency eq it) }
 
+    excluded?.also { condition = condition and (table.excluded eq it) }
+
     return condition
 }
 
@@ -224,5 +226,6 @@ internal fun ResultRow.toApiPackage() = ApiPackage(
     curations = this[ProjectedRunPackagesTable.curations],
     sourceCodeOrigins = this[ProjectedRunPackagesTable.sourceCodeOrigins],
     labels = this[ProjectedRunPackagesTable.labels],
-    publishedAt = this[ProjectedRunPackagesTable.publishedAt]
+    publishedAt = this[ProjectedRunPackagesTable.publishedAt],
+    excluded = this[ProjectedRunPackagesTable.excluded]
 )

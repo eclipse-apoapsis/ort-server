@@ -834,6 +834,10 @@ val getRunPackages: RouteConfig.() -> Unit = {
         as 'ClearlyDefined' or 'OpenSourceInsights', which must be enabled in the analyzer job configuration of the
         run. Dates are not known for every package.
 
+        The property 'excluded' tells whether a package is excluded by the excludes of the run. Runs that were analyzed
+        with the analyzer option 'skipExcluded' do not contain excluded packages, so none of their packages is
+        excluded.
+
         The packages are prepared for querying when they are requested for the first time. Usually, the request waits
         until they are prepared. If that takes too long, the response has the status 'Service Unavailable' and a
         'Retry-After' header with the number of seconds after which the request should be repeated. Clients that send
@@ -876,6 +880,11 @@ val getRunPackages: RouteConfig.() -> Unit = {
 
         queryParameter<Boolean>("isDirectDependency") {
             description = "Filter packages by dependency type. true = direct, false = transitive, omit for all."
+            required = false
+        }
+
+        queryParameter<Boolean>("excluded") {
+            description = "Filter packages by excluded status. true = excluded, false = not excluded, omit for all."
             required = false
         }
 
@@ -1014,6 +1023,10 @@ val getRunProjects: RouteConfig.() -> Unit = {
         have the same value for the sort fields, projects are sorted by the internal ID of their identifier. The sort
         field 'id' is deprecated: It sorts by the same internal ID and is only supported for existing clients.
 
+        The property 'excluded' tells whether a project is excluded by the excludes of the run. Runs that were analyzed
+        with the analyzer option 'skipExcluded' do not contain excluded projects, so none of their projects is
+        excluded.
+
         The projects are prepared for querying when they are requested for the first time. Usually, the request waits
         until they are prepared. If that takes too long, the response has the status 'Service Unavailable' and a
         'Retry-After' header with the number of seconds after which the request should be repeated. Clients that send
@@ -1052,6 +1065,11 @@ val getRunProjects: RouteConfig.() -> Unit = {
         queryParameter<String>("definitionFilePath") {
             description = "Defines a definition file path to filter the results by. Uses a case-insensitive " +
                     "substring match."
+        }
+
+        queryParameter<Boolean>("excluded") {
+            description = "Filter projects by excluded status. true = excluded, false = not excluded, omit for all."
+            required = false
         }
 
         standardListQueryParameters()

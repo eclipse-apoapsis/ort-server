@@ -160,6 +160,8 @@ private fun ProjectFilters.toCondition(): Op<Boolean> {
         condition = condition and ProjectedRunProjectsTable.definitionFilePath.applyILike(it.value)
     }
 
+    excluded?.also { condition = condition and (ProjectedRunProjectsTable.excluded eq it) }
+
     return condition
 }
 
@@ -204,5 +206,6 @@ private fun ResultRow.toApiProject() = ApiProject(
     vcsProcessed = this[ProjectedRunProjectsTable.vcsProcessed],
     description = this[ProjectedRunProjectsTable.description],
     homepageUrl = this[ProjectedRunProjectsTable.homepageUrl],
-    scopeNames = this[ProjectedRunProjectsTable.scopeNames]
+    scopeNames = this[ProjectedRunProjectsTable.scopeNames],
+    excluded = this[ProjectedRunProjectsTable.excluded]
 )

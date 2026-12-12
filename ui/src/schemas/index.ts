@@ -289,6 +289,10 @@ export const isDirectDependencySearchParameterSchema = z.object({
   isDirectDependency: z.enum(['true', 'false']).optional(),
 });
 
+export const excludedSearchParameterSchema = z.object({
+  excluded: z.enum(['true', 'false']).optional(),
+});
+
 // Refine validates that the license texts are unique.
 export const detectedLicenseSearchParameterSchema = z.object({
   detectedLicense: z

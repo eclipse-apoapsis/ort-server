@@ -35,7 +35,10 @@ data class Project(
     val vcsProcessed: VcsInfo,
     val description: String,
     val homepageUrl: String,
-    val scopeNames: Set<String>
+    val scopeNames: Set<String>,
+
+    /** Whether the project is excluded by the excludes of the ORT run. */
+    val excluded: Boolean = false
 )
 
 /** Object containing values to filter a project listing with. */
@@ -48,5 +51,8 @@ data class ProjectFilters(
     val declaredLicense: FilterOperatorAndValue<Set<String>>? = null,
 
     /** Substring filter for the definition file path. Null if not set. */
-    val definitionFilePath: FilterOperatorAndValue<String>? = null
+    val definitionFilePath: FilterOperatorAndValue<String>? = null,
+
+    /** Filter by excluded status. True = excluded, false = not excluded, null = all. */
+    val excluded: Boolean? = null
 )

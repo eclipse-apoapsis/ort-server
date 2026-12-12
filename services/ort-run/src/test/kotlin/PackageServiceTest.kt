@@ -907,6 +907,45 @@ class PackageServiceTest : WordSpec() {
                 }
             }
 
+            "return whether packages are excluded" {
+                val includedIdentifier = Identifier("Maven", "com.example", "included", "1.0")
+                val excludedIdentifier = Identifier("Maven", "com.example", "excluded", "1.0")
+
+                val ortRunId = createAnalyzerRunWithPackages(
+                    packages = setOf(
+                        fixtures.generatePackage(includedIdentifier),
+                        fixtures.generatePackage(excludedIdentifier)
+                    ),
+                    excludedPackageIds = setOf(excludedIdentifier)
+                ).id
+
+                val results = listForOrtRunId(ortRunId)
+
+                results.data.associate { it.identifier.name to it.excluded } should
+                    containExactlyEntries("included" to false, "excluded" to true)
+            }
+
+            "filter packages by their excluded status" {
+                val includedIdentifier = Identifier("Maven", "com.example", "included", "1.0")
+                val excludedIdentifier = Identifier("Maven", "com.example", "excluded", "1.0")
+
+                val ortRunId = createAnalyzerRunWithPackages(
+                    packages = setOf(
+                        fixtures.generatePackage(includedIdentifier),
+                        fixtures.generatePackage(excludedIdentifier)
+                    ),
+                    excludedPackageIds = setOf(excludedIdentifier)
+                ).id
+
+                suspend fun names(excluded: Boolean?) =
+                    listForOrtRunId(ortRunId, filters = PackageFilters(excluded = excluded))
+                        .data.map { it.identifier.name }
+
+                names(excluded = true) should containExactly("excluded")
+                names(excluded = false) should containExactly("included")
+                names(excluded = null) should containExactlyInAnyOrder("included", "excluded")
+            }
+
             "not change results when isDirectDependency is null" {
                 val project = fixtures.getProject()
                 val directIdentifier = Identifier("Maven", "com.example", "direct", "1.0")
@@ -1505,7 +1544,8 @@ class PackageServiceTest : WordSpec() {
         repositoryId: Long = fixtures.repository.id,
         projects: Set<Project> = emptySet(),
         shortestPaths: Map<Identifier, List<ShortestDependencyPath>> = emptyMap(),
-        curatedPackages: Set<Package> = emptySet()
+        curatedPackages: Set<Package> = emptySet(),
+        excludedPackageIds: Set<Identifier> = emptySet()
     ): OrtRun {
         val ortRun = fixtures.createOrtRun(
             repositoryId = repositoryId,
@@ -1523,7 +1563,8 @@ class PackageServiceTest : WordSpec() {
             projects = projects,
             packages = packages,
             shortestDependencyPaths = shortestPaths,
-            curatedPackages = curatedPackages
+            curatedPackages = curatedPackages,
+            excludedPackageIds = excludedPackageIds
         )
 
         return ortRun

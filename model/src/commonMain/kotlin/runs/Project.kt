@@ -44,5 +44,8 @@ data class ProjectFilters(
     val declaredLicense: FilterOperatorAndValue<Set<String>>? = null,
 
     /** Substring filter for the definition file path. Null if not set. */
-    val definitionFilePath: FilterOperatorAndValue<String>? = null
+    val definitionFilePath: FilterOperatorAndValue<String>? = null,
+
+    /** Filter by excluded status. True = excluded, false = not excluded, null = all. */
+    val excluded: Boolean? = null
 )
