@@ -24,7 +24,7 @@ import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Identifier } from '@/api';
+import { Identifier, ResolvedLicenses } from '@/api';
 import { LicensesAccordion } from '@/components/licenses/licenses-accordion';
 import { renderInteractiveWithRouter } from '../fixtures/render-interactive';
 
@@ -75,13 +75,15 @@ const runPath = '/organizations/1/products/2/repositories/3/runs/4' as const;
 const renderAccordion = async (
   accordionIdentifier = identifier,
   runId = 42,
-  declaredLicenses: string[] = []
+  declaredLicenses: string[] = [],
+  resolvedLicenses?: ResolvedLicenses
 ) => {
   const result = renderInteractiveWithRouter(
     <LicensesAccordion
       runId={runId}
       identifier={accordionIdentifier}
       declaredLicenses={declaredLicenses}
+      resolvedLicenses={resolvedLicenses}
     />,
     {
       path: runPath,
@@ -131,6 +133,52 @@ describe('LicensesAccordion', () => {
 
     expect(screen.getByText('No declared licenses.')).toBeVisible();
     expect(screen.getByText('No licenses detected.')).toBeVisible();
+  });
+
+  it('shows only the declared and detected licenses without resolved licenses', async () => {
+    mocks.queryState.data = [];
+
+    await renderAccordion();
+
+    expect(screen.queryByText('Concluded:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Effective:')).not.toBeInTheDocument();
+    expect(screen.queryByText('License Choices:')).not.toBeInTheDocument();
+  });
+
+  it('shows the concluded and effective licenses and the applied license choices', async () => {
+    mocks.queryState.data = [];
+
+    await renderAccordion(identifier, 42, [], {
+      concludedLicense: 'BSD-3-Clause',
+      effectiveLicense: 'MIT',
+      appliedLicenseChoices: [
+        {
+          choice: 'MIT',
+          comment: 'A comment.',
+          source: 'REPOSITORY',
+        },
+      ],
+    });
+
+    expect(screen.getByText('Concluded:').nextElementSibling).toHaveTextContent(
+      'BSD-3-Clause'
+    );
+    expect(screen.getByText('Effective:').nextElementSibling).toHaveTextContent(
+      'MIT'
+    );
+    expect(
+      screen.getByText('License Choices:').nextElementSibling
+    ).toHaveTextContent('MIT(configured for the repository)A comment.');
+  });
+
+  it('shows messages when ORT resolved no concluded or effective license', async () => {
+    mocks.queryState.data = [];
+
+    await renderAccordion(identifier, 42, [], {});
+
+    expect(screen.getByText('No concluded license.')).toBeVisible();
+    expect(screen.getByText('No effective license.')).toBeVisible();
+    expect(screen.queryByText('License Choices:')).not.toBeInTheDocument();
   });
 
   it('renders comma-separated declared and detected licenses in labeled rows', async () => {

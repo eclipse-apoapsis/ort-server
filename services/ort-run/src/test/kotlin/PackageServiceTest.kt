@@ -41,14 +41,18 @@ import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.model.AppliedLicenseChoice as ApiAppliedLicenseChoice
+import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseChoiceSource as ApiLicenseChoiceSource
 import org.eclipse.apoapsis.ortserver.api.v1.model.Licenses
 import org.eclipse.apoapsis.ortserver.api.v1.model.Package as ApiPackage
+import org.eclipse.apoapsis.ortserver.api.v1.model.ResolvedLicenses as ApiResolvedLicenses
 import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionBuilder
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionConfig
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionRegistry
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionService
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.test.Fixtures
 import org.eclipse.apoapsis.ortserver.dao.transaction
@@ -58,15 +62,19 @@ import org.eclipse.apoapsis.ortserver.model.OrtRun
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.AppliedPackageCurationRef
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.PackageCurationProviderConfig
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedPackageCurations
+import org.eclipse.apoapsis.ortserver.model.runs.AppliedLicenseChoice
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
+import org.eclipse.apoapsis.ortserver.model.runs.LicenseChoiceSource
 import org.eclipse.apoapsis.ortserver.model.runs.Package
 import org.eclipse.apoapsis.ortserver.model.runs.PackageFilters
 import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.RemoteArtifact
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCuration
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCurationData
+import org.eclipse.apoapsis.ortserver.model.runs.repository.SpdxLicenseChoice
 import org.eclipse.apoapsis.ortserver.model.util.ComparisonOperator
 import org.eclipse.apoapsis.ortserver.model.util.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.model.util.ListQueryParameters
@@ -905,6 +913,95 @@ class PackageServiceTest : WordSpec() {
                 results.data.shouldBeSingleton {
                     it.identifier shouldBe transitiveIdentifier.mapToApi()
                 }
+            }
+
+            "return the licenses that ORT resolved for the packages" {
+                val resolved = fixtures.generatePackage(Identifier("Maven", "com.example", "resolved", "1.0"))
+                val unresolved = fixtures.generatePackage(Identifier("Maven", "com.example", "unresolved", "1.0"))
+                val analyzed = fixtures.generatePackage(Identifier("Maven", "com.example", "analyzed", "1.0"))
+
+                // Only packages with a curated package have a resolved package.
+                val ortRunId = createAnalyzerRunWithPackages(
+                    packages = setOf(resolved, unresolved, analyzed),
+                    curatedPackages = setOf(resolved, unresolved)
+                ).id
+
+                db.transaction {
+                    storeResolvedPackageLicenses(
+                        ortRunId,
+                        listOf(
+                            ResolvedLicenses(
+                                identifier = resolved.identifier,
+                                concludedLicense = "MIT OR Apache-2.0",
+                                declaredLicense = "MIT",
+                                detectedLicense = "Apache-2.0 AND MIT",
+                                effectiveLicense = "MIT",
+                                appliedLicenseChoices = listOf(
+                                    AppliedLicenseChoice(
+                                        SpdxLicenseChoice("MIT OR Apache-2.0", "MIT", "A comment."),
+                                        LicenseChoiceSource.PACKAGE
+                                    ),
+                                    AppliedLicenseChoice(SpdxLicenseChoice(null, "MIT"), LicenseChoiceSource.REPOSITORY)
+                                )
+                            )
+                        )
+                    )
+                }
+
+                val licenses = listForOrtRunId(ortRunId).data.associate { it.identifier.name to it.resolvedLicenses }
+
+                licenses["resolved"] shouldBe ApiResolvedLicenses(
+                    concludedLicense = "MIT OR Apache-2.0",
+                    declaredLicense = "MIT",
+                    detectedLicense = "Apache-2.0 AND MIT",
+                    effectiveLicense = "MIT",
+                    appliedLicenseChoices = listOf(
+                        ApiAppliedLicenseChoice(
+                            given = "MIT OR Apache-2.0",
+                            choice = "MIT",
+                            comment = "A comment.",
+                            source = ApiLicenseChoiceSource.PACKAGE
+                        ),
+                        ApiAppliedLicenseChoice(null, "MIT", "", ApiLicenseChoiceSource.REPOSITORY)
+                    )
+                )
+                licenses["unresolved"] should beNull()
+                licenses["analyzed"] should beNull()
+            }
+
+            "sort packages by their effective license with packages without one last" {
+                val packages = listOf("apache", "mit", "none", "unresolved").map {
+                    fixtures.generatePackage(Identifier("Maven", "com.example", it, "1.0"))
+                }
+                val ortRunId = createAnalyzerRunWithPackages(
+                    packages = packages.toSet(),
+                    curatedPackages = packages.toSet()
+                ).id
+
+                fun licenses(name: String, effectiveLicense: String?) = ResolvedLicenses(
+                    identifier = Identifier("Maven", "com.example", name, "1.0"),
+                    concludedLicense = null,
+                    declaredLicense = effectiveLicense,
+                    detectedLicense = null,
+                    effectiveLicense = effectiveLicense,
+                    appliedLicenseChoices = emptyList()
+                )
+
+                db.transaction {
+                    storeResolvedPackageLicenses(
+                        ortRunId,
+                        listOf(licenses("apache", "Apache-2.0"), licenses("mit", "MIT"), licenses("none", null))
+                    )
+                }
+
+                suspend fun sortedNames(direction: OrderDirection) = listForOrtRunId(
+                    ortRunId,
+                    ListQueryParameters(listOf(OrderField("effectiveLicense", direction)))
+                ).data.map { it.identifier.name }
+
+                sortedNames(OrderDirection.ASCENDING).take(2) should containExactly("apache", "mit")
+                sortedNames(OrderDirection.DESCENDING).take(2) should containExactly("mit", "apache")
+                sortedNames(OrderDirection.DESCENDING).drop(2) should containExactlyInAnyOrder("none", "unresolved")
             }
 
             "return whether packages are excluded" {

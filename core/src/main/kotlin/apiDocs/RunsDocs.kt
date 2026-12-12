@@ -826,9 +826,10 @@ val getRunPackages: RouteConfig.() -> Unit = {
     operationId = "getRunPackages"
     summary = "Get the packages found in an ORT run"
     description = """
-        Supported sort fields are 'identifier', 'purl', 'processedDeclaredLicense', and 'publishedAt'. By default,
-        packages are sorted by purl in ascending order. When sorting by 'publishedAt', packages with an unknown
-        publication date come last in both directions. Filters and sort fields use the values of the packages with the
+        Supported sort fields are 'identifier', 'purl', 'processedDeclaredLicense', 'effectiveLicense', and
+        'publishedAt'. By default, packages are sorted by purl in ascending order. When sorting by 'publishedAt' or
+        'effectiveLicense', packages with an unknown publication date or without an effective license come last in
+        both directions. Filters and sort fields use the values of the packages with the
         curations applied. A package's 'publishedAt' is the date from its applied curation with the highest priority
         that has one, or else the package's own date. Publication dates are provided by package curation providers such
         as 'ClearlyDefined' or 'OpenSourceInsights', which must be enabled in the analyzer job configuration of the
@@ -837,6 +838,11 @@ val getRunPackages: RouteConfig.() -> Unit = {
         The property 'excluded' tells whether a package is excluded by the excludes of the run. Runs that were analyzed
         with the analyzer option 'skipExcluded' do not contain excluded packages, so none of their packages is
         excluded.
+
+        The property 'resolvedLicenses' contains the concluded, declared, detected, and effective licenses that ORT
+        resolved for a package, and the license choices that were applied to the effective license. They are stored by
+        the evaluator, or by the reporter if no evaluator job is configured, so the property is missing as long as
+        none of them has run, and for runs that were made before these licenses were stored.
 
         The packages are prepared for querying when they are requested for the first time. Usually, the request waits
         until they are prepared. If that takes too long, the response has the status 'Service Unavailable' and a
@@ -1019,13 +1025,20 @@ val getRunProjects: RouteConfig.() -> Unit = {
     operationId = "getRunProjects"
     summary = "Get the projects found in an ORT run"
     description = """
-        Supported sort fields are 'identifier', 'declaredLicense', and 'definitionFilePath'. By default, and if they
-        have the same value for the sort fields, projects are sorted by the internal ID of their identifier. The sort
-        field 'id' is deprecated: It sorts by the same internal ID and is only supported for existing clients.
+        Supported sort fields are 'identifier', 'declaredLicense', 'effectiveLicense', and 'definitionFilePath'. When
+        sorting by 'effectiveLicense', projects without an effective license come last in both directions. By default,
+        and if they have the same value for the sort fields, projects are sorted by the internal ID of their
+        identifier. The sort field 'id' is deprecated: It sorts by the same internal ID and is only supported for
+        existing clients.
 
         The property 'excluded' tells whether a project is excluded by the excludes of the run. Runs that were analyzed
         with the analyzer option 'skipExcluded' do not contain excluded projects, so none of their projects is
         excluded.
+
+        The property 'resolvedLicenses' contains the declared, detected, and effective licenses that ORT resolved for a
+        project, and the license choices that were applied to the effective license. They are stored by the evaluator,
+        or by the reporter if no evaluator job is configured, so the property is missing as long as none of them has
+        run, and for runs that were made before these licenses were stored.
 
         The projects are prepared for querying when they are requested for the first time. Usually, the request waits
         until they are prepared. If that takes too long, the response has the status 'Service Unavailable' and a

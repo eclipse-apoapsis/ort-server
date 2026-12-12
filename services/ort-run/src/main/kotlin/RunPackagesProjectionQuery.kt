@@ -22,6 +22,7 @@ package org.eclipse.apoapsis.ortserver.services.ortrun
 import org.eclipse.apoapsis.ortserver.api.v1.model.Package as ApiPackage
 import org.eclipse.apoapsis.ortserver.api.v1.model.ProcessedDeclaredLicense as ApiProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedPackagesTable
 import org.eclipse.apoapsis.ortserver.dao.utils.applyFilter
 import org.eclipse.apoapsis.ortserver.dao.utils.applyILike
 import org.eclipse.apoapsis.ortserver.model.runs.PackageFilters
@@ -55,7 +56,8 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 /**
  * Return a [Query] for the projected packages of the ORT run with the given [ortRunId], filtered by the given
  * [filters], and the total number of matching rows. The query is sorted and paged according to the given
- * [parameters].
+ * [parameters]. The rows also contain the columns of the [ResolvedPackagesTable], which are null for packages whose
+ * license information was not resolved.
  */
 internal fun queryProjectedRunPackages(
     ortRunId: Long,
@@ -63,7 +65,9 @@ internal fun queryProjectedRunPackages(
     filters: PackageFilters
 ): Pair<Query, Long> {
     val table = ProjectedRunPackagesTable
-    val query = table.selectAll().where { (table.ortRunId eq ortRunId) and filters.toCondition() }
+    val query = table.leftJoinResolvedLicenses(ResolvedPackagesTable, table.ortRunId, table.identifierId)
+        .selectAll()
+        .where { (table.ortRunId eq ortRunId) and filters.toCondition() }
     val totalCount = query.count()
 
     val sortFields = parameters.sortFields.ifEmpty { listOf(OrderField("purl", OrderDirection.ASCENDING)) }
@@ -83,15 +87,13 @@ internal fun queryProjectedRunPackages(
 
             "processedDeclaredLicense" -> query.orderBy(table.processedDeclaredLicense to sortOrder)
 
-            "publishedAt" -> {
-                // Packages without a publication date come last in both directions.
-                val nullsLastSortOrder = when (orderField.direction) {
-                    OrderDirection.ASCENDING -> SortOrder.ASC_NULLS_LAST
-                    OrderDirection.DESCENDING -> SortOrder.DESC_NULLS_LAST
-                }
+            // Packages without a publication date come last in both directions.
+            "publishedAt" -> query.orderBy(table.publishedAt to orderField.direction.toNullsLastSortOrder())
 
-                query.orderBy(table.publishedAt to nullsLastSortOrder)
-            }
+            // Packages without an effective license come last in both directions.
+            "effectiveLicense" -> query.orderBy(
+                ResolvedPackagesTable.effectiveLicense to orderField.direction.toNullsLastSortOrder()
+            )
 
             else -> throw QueryParametersException("Unsupported field for sorting: '${orderField.name}'.")
         }

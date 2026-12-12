@@ -47,6 +47,7 @@ import { DependencyPaths } from '@/components/dependency-paths';
 import { ExcludedBadge } from '@/components/excluded-badge';
 import { HelpButton } from '@/components/help/help-button';
 import {
+  EffectiveLicense,
   LicensesAccordion,
   SpdxExpressionBadgeGroup,
 } from '@/components/licenses';
@@ -203,7 +204,9 @@ const PackageCard = ({ pkg }: { pkg: Package }) => {
         )}
       </div>
       <div className='flex items-start justify-between gap-4'>
-        {declaredLicenses.length > 0 ? (
+        {pkg.resolvedLicenses ? (
+          <EffectiveLicense license={pkg.resolvedLicenses.effectiveLicense} />
+        ) : declaredLicenses.length > 0 ? (
           <div className='flex min-w-0 items-center gap-2 text-sm'>
             <div className='flex shrink-0 items-center gap-1'>
               <div className='text-muted-foreground'>Declared License:</div>
@@ -336,11 +339,15 @@ const renderSubComponent = ({
         runId={runId}
         identifier={pkg.identifier}
         declaredLicenses={[
-          ...(pkg.processedDeclaredLicense.spdxExpression
-            ? [pkg.processedDeclaredLicense.spdxExpression]
-            : []),
+          // Prefer the declared license that ORT resolved, which is the one the effective license is based on.
+          ...[
+            pkg.resolvedLicenses
+              ? pkg.resolvedLicenses.declaredLicense
+              : pkg.processedDeclaredLicense.spdxExpression,
+          ].filter((license) => license != null),
           ...pkg.processedDeclaredLicense.unmappedLicenses,
         ]}
+        resolvedLicenses={pkg.resolvedLicenses}
       />
       <RenderProperty label='CPE' value={pkg.cpe} />
       <RenderProperty
@@ -709,6 +716,11 @@ const PackagesComponent = () => {
         },
       }
     ),
+    columnHelper.accessor((pkg) => pkg.resolvedLicenses?.effectiveLicense, {
+      id: 'effectiveLicense',
+      header: 'Effective License',
+      enableColumnFilter: false,
+    }),
     columnHelper.accessor((pkg) => pkg.publishedAt, {
       id: 'publishedAt',
       header: 'Published',
@@ -756,6 +768,7 @@ const PackagesComponent = () => {
           excluded: false,
           [columnId]: false,
           processedDeclaredLicense: false,
+          effectiveLicense: false,
           publishedAt: false,
         },
       },
