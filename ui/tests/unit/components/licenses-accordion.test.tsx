@@ -162,15 +162,34 @@ describe('LicensesAccordion', () => {
       ],
     });
 
-    expect(screen.getByText('Concluded:').nextElementSibling).toHaveTextContent(
-      'BSD-3-Clause'
-    );
-    expect(screen.getByText('Effective:').nextElementSibling).toHaveTextContent(
-      'MIT'
-    );
     expect(
-      screen.getByText('License Choices:').nextElementSibling
+      screen.getByText('Concluded:').parentElement?.nextElementSibling
+    ).toHaveTextContent('BSD-3-Clause');
+    expect(
+      screen.getByText('Effective:').parentElement?.nextElementSibling
+    ).toHaveTextContent('MIT');
+    expect(
+      screen.getByText('License Choices:').parentElement?.nextElementSibling
     ).toHaveTextContent('MIT(configured for the repository)A comment.');
+  });
+
+  it('offers help for the resolved licenses and the license choices', async () => {
+    mocks.queryState.data = [];
+
+    await renderAccordion(identifier, 42, [], {
+      effectiveLicense: 'MIT',
+      appliedLicenseChoices: [{ choice: 'MIT', source: 'PACKAGE' }],
+    });
+
+    for (const title of [
+      'Concluded License',
+      'Effective License',
+      'License Choices',
+    ]) {
+      expect(
+        screen.getByRole('button', { name: `Help: ${title}` })
+      ).toBeVisible();
+    }
   });
 
   it('shows messages when ORT resolved no concluded or effective license', async () => {

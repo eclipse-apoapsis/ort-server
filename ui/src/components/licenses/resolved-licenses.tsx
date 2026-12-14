@@ -17,6 +17,7 @@
  * License-Filename: LICENSE
  */
 import type { AppliedLicenseChoice, ResolvedLicenses } from '@/api';
+import { HelpButton } from '@/components/help/help-button';
 import { SpdxExpressionBadgeGroup } from '@/components/licenses/spdx-expression-badge-group';
 import { isEffectiveLicenseUndetermined } from '@/helpers/licenses/resolved-licenses';
 
@@ -32,7 +33,10 @@ export const EffectiveLicense = ({
   resolvedLicenses,
 }: EffectiveLicenseProps) => (
   <div className='flex min-w-0 items-center gap-2 text-sm'>
-    <div className='text-muted-foreground shrink-0'>Effective License:</div>
+    <div className='flex shrink-0 items-center gap-1'>
+      <div className='text-muted-foreground'>Effective License:</div>
+      <HelpButton topic='license-findings#effective-license' />
+    </div>
     {resolvedLicenses.effectiveLicense ? (
       <SpdxExpressionBadgeGroup
         expression={resolvedLicenses.effectiveLicense}

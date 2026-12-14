@@ -34,6 +34,9 @@ export const helpIndex = {
     sections: {
       'declared-license': 'Declared License',
       'detected-license': 'Detected License',
+      'concluded-license': 'Concluded License',
+      'effective-license': 'Effective License',
+      'license-choices': 'License Choices',
       'processed-declared-license': 'Processed Declared License',
       'spdx-expression': 'SPDX Expression',
       'mapped-licenses': 'Mapped Licenses',
