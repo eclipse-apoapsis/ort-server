@@ -379,6 +379,11 @@ Quiet and ink led; the primary action is the darkest thing on the page.
   term. Its actions always stand on their own line under the details, so that they are in
   the same place on every run page: the run pager first, previous run, "All runs" and next
   run as one group of outline buttons, followed by "Download reports" and Rerun.
+- **Rerun:** an outline button that opens a 20rem popover, in the runs list as an icon
+  button. The popover names the run ("Rerun run 34"), offers the latest commit of the
+  run's branch or the same commit as before as radio buttons (or names the one commit
+  when there is nothing to choose), and ends with "Change configuration…", an outline link
+  to the create run form, and "Start run", which starts the run and opens it.
 - **Sections** (`SheetSection`): a 16px semibold title with an optional muted count and
   the section's own actions, then its content: a table straight on the sheet, or a form
   in a card of at most 672px. Sections stack with 24px to 32px gaps; there is no card
@@ -437,7 +442,10 @@ tab is ink with a 2px crimson underline.
   An item may end with a muted 12px count, such as the unresolved rule violations of a
   run.
 - **Breadcrumb:** in the top bar, on one line, from the product down; each level is a
-  switcher among its siblings.
+  switcher among its siblings. The run switcher keeps the open page and its filters, but
+  not a marked item or a page number of the run that was open.
+- **Repositories** open on their runs, or on the create run form when they have none. The
+  last run date in a list of repositories or products links to that run.
 - **Mobile:** the rail becomes a drawer opened from a ghost menu button in the header and
   closes on navigation.
 

@@ -144,6 +144,30 @@ const EntityEntry = ({
   </div>
 );
 
+// Search parameters that the page of another run cannot keep: those that point at an item of the open
+// run, which the other run may not have, and the page numbers of tables, which the other run may not
+// reach. They are left out at any depth, as some pages keep the state of each of their tables in one
+// parameter.
+const isRunSpecific = (key: string) =>
+  key === 'marked' ||
+  key === 'packageMarked' ||
+  key === 'page' ||
+  key.endsWith('Page');
+
+const forOtherRun = (
+  search: Record<string, unknown>
+): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(search)
+      .filter(([key]) => !isRunSpecific(key))
+      .map(([key, value]) => [
+        key,
+        value && typeof value === 'object' && !Array.isArray(value)
+          ? forOtherRun(value as Record<string, unknown>)
+          : value,
+      ])
+  );
+
 const isFullSha1 = (revision: string) => /^[0-9a-f]{40}$/i.test(revision);
 
 /**
@@ -510,13 +534,13 @@ export const Siblings = ({ entity, pathName }: SiblingsProps) => {
               onSelect={closeDropdown}
             >
               <Link
-                to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
-                params={{
-                  orgId: params.orgId ?? '',
-                  productId: params.productId ?? '',
-                  repoId: params.repoId ?? '',
+                // The page that is open, of the other run.
+                to='.'
+                params={(current) => ({
+                  ...current,
                   runIndex: run.index.toString(),
-                }}
+                })}
+                search={forOtherRun}
                 preload={false}
               >
                 <RunEntry
