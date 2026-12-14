@@ -17,10 +17,12 @@
  * License-Filename: LICENSE
  */
 
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OrtRunSummary } from '@/api';
+import { formatTimestamp } from '@/lib/utils';
 import { LastRunDate } from '@/routes/organizations/$orgId/products/$productId/-components/last-run-date';
 
 const mocks = vi.hoisted(() => ({
@@ -37,15 +39,31 @@ vi.mock('@/hooks/use-latest-repository-run', () => ({
   },
 }));
 
-vi.mock('@/components/timestamp-with-utc', () => ({
-  TimestampWithUTC: ({
-    timestamp,
-    className,
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({
+    params,
+    children,
+    ...props
   }: {
-    timestamp: string;
-    className?: string;
-  }) => <span className={className}>{timestamp}</span>,
+    params: Record<string, string>;
+    children: ReactNode;
+  }) => (
+    <a
+      href={`/organizations/${params.orgId}/products/${params.productId}/repositories/${params.repoId}/runs/${params.runIndex}`}
+      {...props}
+    >
+      {children}
+    </a>
+  ),
 }));
+
+const runIds = {
+  index: 7,
+  organizationId: 1,
+  productId: 2,
+  repositoryId: 42,
+};
 
 const renderLastRunDate = () =>
   renderToStaticMarkup(<LastRunDate repoId={42} />);
@@ -56,8 +74,9 @@ describe('LastRunDate', () => {
     mocks.suspend = false;
   });
 
-  it('renders the finish date and user', () => {
+  it('renders the finish date as a link to the run, and the user', () => {
     mocks.latestRun = {
+      ...runIds,
       finishedAt: '2026-07-31T08:00:00Z',
       createdAt: '2026-07-31T07:00:00Z',
       userDisplayName: {
@@ -68,19 +87,24 @@ describe('LastRunDate', () => {
 
     const markup = renderLastRunDate();
 
-    expect(markup).toContain('2026-07-31T08:00:00Z');
+    expect(markup).toContain(
+      `href="/organizations/1/products/2/repositories/42/runs/7"`
+    );
+    expect(markup).toContain(formatTimestamp('2026-07-31T08:00:00Z'));
     expect(markup).toContain('Example User');
   });
 
   it('renders the creation date of an unfinished run without a user', () => {
     mocks.latestRun = {
+      ...runIds,
       finishedAt: null,
       createdAt: '2026-07-31T07:00:00Z',
     } as OrtRunSummary;
 
     const markup = renderLastRunDate();
 
-    expect(markup).toContain('2026-07-31T07:00:00Z');
+    expect(markup).toContain(formatTimestamp('2026-07-31T07:00:00Z'));
+    expect(markup).toContain('italic');
   });
 
   it('renders a skeleton while the latest run is loading', () => {

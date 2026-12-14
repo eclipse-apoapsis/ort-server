@@ -17,72 +17,30 @@
  * License-Filename: LICENSE
  */
 
-import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 import { getRepositoryRunsOptions } from '@/api/@tanstack/react-query.gen';
-import { LoadingIndicator } from '@/components/loading-indicator';
-import { toastError } from '@/lib/toast';
-
-const RunRedirectComponent = () => {
-  const params = Route.useParams();
-  const navigate = useNavigate();
-
-  const {
-    data: runs,
-    isPending,
-    isError,
-    error,
-  } = useQuery({
-    ...getRepositoryRunsOptions({
-      path: {
-        repositoryId: Number.parseInt(params.repoId),
-      },
-      query: {
-        limit: 1,
-        sort: '-index',
-      },
-    }),
-    staleTime: 1000,
-  });
-
-  if (isPending) {
-    return <LoadingIndicator />;
-  }
-
-  if (isError) {
-    toastError('Unable to load data', error);
-    return;
-  }
-
-  const firstRun = runs.data[0];
-
-  if (firstRun) {
-    navigate({
-      to: '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex',
-      replace: true,
-      params: {
-        orgId: params.orgId,
-        productId: params.productId,
-        repoId: params.repoId,
-        runIndex: firstRun.index.toString(),
-      },
-    });
-  } else {
-    navigate({
-      to: '/organizations/$orgId/products/$productId/repositories/$repoId/create-run',
-      replace: true,
-      params: {
-        orgId: params.orgId,
-        productId: params.productId,
-        repoId: params.repoId,
-      },
-    });
-  }
-};
 
 export const Route = createFileRoute(
   '/organizations/$orgId/products/$productId/repositories/$repoId/'
 )({
-  component: RunRedirectComponent,
+  // Open the runs of the repository, or the form for its first run when it has none. The runs are
+  // asked for each time, as a cached answer may predate the first run or the deletion of the last.
+  loader: async ({ params, context }) => {
+    const runs = await context.queryClient.fetchQuery(
+      getRepositoryRunsOptions({
+        path: { repositoryId: Number.parseInt(params.repoId) },
+        query: { limit: 1, sort: '-index' },
+      })
+    );
+
+    throw redirect({
+      to:
+        runs.data.length > 0
+          ? '/organizations/$orgId/products/$productId/repositories/$repoId/runs'
+          : '/organizations/$orgId/products/$productId/repositories/$repoId/create-run',
+      params,
+      replace: true,
+    });
+  },
 });

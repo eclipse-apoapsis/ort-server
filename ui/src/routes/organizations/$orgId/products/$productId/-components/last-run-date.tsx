@@ -17,8 +17,9 @@
  * License-Filename: LICENSE
  */
 
+import { Link } from '@tanstack/react-router';
+
 import { QueryBoundary } from '@/components/query-boundary';
-import { TimestampWithUTC } from '@/components/timestamp-with-utc';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Tooltip,
@@ -26,6 +27,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useLatestRepositoryRun } from '@/hooks/use-latest-repository-run';
+import { cn, formatTimestamp } from '@/lib/utils';
 
 export const LastRunDate = ({ repoId }: { repoId: number }) => (
   <QueryBoundary
@@ -46,13 +48,28 @@ const LastRunDateInner = ({ repoId }: { repoId: number }) => {
 
   if (!run) return <div className='min-h-10' />;
 
+  const timestamp = run.finishedAt ?? run.createdAt;
+
   return (
     <div className='flex min-h-10 flex-col items-start'>
-      {run.finishedAt ? (
-        <TimestampWithUTC timestamp={run.finishedAt} />
-      ) : (
-        <TimestampWithUTC className='italic' timestamp={run.createdAt} />
-      )}
+      {/* The date opens the run, as the repository itself opens on its runs. */}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link
+            to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
+            params={{
+              orgId: run.organizationId.toString(),
+              productId: run.productId.toString(),
+              repoId: run.repositoryId.toString(),
+              runIndex: run.index.toString(),
+            }}
+            className={cn('link', !run.finishedAt && 'italic')}
+          >
+            {formatTimestamp(timestamp)}
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent>{new Date(timestamp).toUTCString()}</TooltipContent>
+      </Tooltip>
       {run.userDisplayName &&
         (run.userDisplayName.username ? (
           <Tooltip>
