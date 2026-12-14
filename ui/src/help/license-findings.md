@@ -4,7 +4,8 @@ A run collects licenses from two sources. The **declared license** is the licens
 metadata of a project or package states, such as the `license` field of a `package.json` file. The
 **detected licenses** are the licenses that the scanner finds in the source code, for example in
 license headers or `LICENSE` files. The two often differ: a package can declare one license while
-some of its files are under another.
+some of its files are under another. ORT combines them into the
+[effective license](license-findings.md#effective-license).
 
 The **Detected Licenses** page lists every license that the scanner found in the projects and
 packages of the run, with the number of packages it was found in. Expand a license to see these
@@ -30,6 +31,46 @@ missing. The declared license shown here already includes such corrections.
 
 A license that the scanner found in the source code of the project or package. Select a detected
 license to open it on the **Detected Licenses** page, which lists the files that contain it.
+
+## Concluded License {#concluded-license}
+
+The license that a reviewer has decided on for a package, set with a
+[package curation](packages.md#curations). It overrides the declared and detected licenses when
+ORT determines the [effective license](license-findings.md#effective-license). Most packages have
+no concluded license, and projects never have one.
+
+## Effective License {#effective-license}
+
+The license that ORT determined for the project or package from all available information:
+
+1. If the package has a [concluded license](license-findings.md#concluded-license), ORT uses it.
+2. Otherwise, ORT combines the declared and detected licenses with `AND`.
+3. Where the result offers alternatives with `OR`, ORT applies the configured
+   [license choices](license-findings.md#license-choices).
+
+For the detected licenses, ORT takes license finding curations into account and ignores findings in
+excluded paths. The effective license can therefore contain other licenses than the ones listed as
+detected.
+
+**Not determined** means that the license offers too many alternatives for ORT to apply the license
+choices. **None** means that there is no license information at all.
+
+The effective license is available for runs in which the evaluator or the reporter ran. Other runs
+show the declared license instead.
+
+## License Choices {#license-choices}
+
+The license choices that ORT applied to determine the
+[effective license](license-findings.md#effective-license), in the order it applied them. A license
+choice selects one alternative where a license offers several with `OR`.
+
+Each entry shows the selected license, preceded by the part of the license that the choice was made
+for if it does not cover the whole license, and where the choice is configured:
+
+- **for this item**: the choice applies only to this package.
+- **for the repository**: the choice applies to all projects and packages of the repository.
+
+License choices are configured in the `.ort.yml` file of the repository.
 
 ## Processed Declared License {#processed-declared-license}
 

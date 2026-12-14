@@ -30,6 +30,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import type { HelpTopic } from '@/help/topics';
 import { identifierToString } from '@/helpers/identifier-conversion';
 import { isEffectiveLicenseUndetermined } from '@/helpers/licenses/resolved-licenses';
 import { AppliedLicenseChoices } from './resolved-licenses';
@@ -57,15 +58,20 @@ export type LicensesAccordionProps = {
 /** A row for a single license expression that ORT resolved, like the concluded or effective license. */
 const ResolvedLicenseRow = ({
   label,
+  topic,
   license,
   missingText,
 }: {
   label: string;
+  topic: HelpTopic;
   license: string | null | undefined;
   missingText: string;
 }) => (
   <>
-    <div className='font-semibold'>{label}:</div>
+    <div className='flex items-center gap-1'>
+      <div className='font-semibold'>{label}:</div>
+      <HelpButton topic={topic} />
+    </div>
     {license ? (
       <div className='flex flex-wrap gap-1'>
         <SpdxExpressionBadgeGroup expression={license} />
@@ -102,6 +108,7 @@ export const LicensesAccordion = ({
             {resolvedLicenses && !hideConcludedLicense && (
               <ResolvedLicenseRow
                 label='Concluded'
+                topic='license-findings#concluded-license'
                 license={resolvedLicenses.concludedLicense}
                 missingText='No concluded license.'
               />
@@ -171,6 +178,7 @@ export const LicensesAccordion = ({
             {resolvedLicenses && (
               <ResolvedLicenseRow
                 label='Effective'
+                topic='license-findings#effective-license'
                 license={resolvedLicenses.effectiveLicense}
                 missingText={
                   isEffectiveLicenseUndetermined(resolvedLicenses)
@@ -182,7 +190,10 @@ export const LicensesAccordion = ({
 
             {appliedLicenseChoices.length > 0 && (
               <>
-                <div className='font-semibold'>License Choices:</div>
+                <div className='flex items-center gap-1'>
+                  <div className='font-semibold'>License Choices:</div>
+                  <HelpButton topic='license-findings#license-choices' />
+                </div>
                 <AppliedLicenseChoices choices={appliedLicenseChoices} />
               </>
             )}
