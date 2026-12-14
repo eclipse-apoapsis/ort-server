@@ -53,6 +53,14 @@ vi.mock('@/hooks/use-authorization', () => ({
   useRepositoryPermission: () => ({ isAllowed: mocks.canTriggerRun }),
 }));
 
+vi.mock('@/hooks/use-user', () => ({
+  useUser: () => ({ isSuperuser: false }),
+}));
+
+vi.mock('@/hooks/use-start-run', () => ({
+  useStartRun: () => ({ startRun: vi.fn(), isStarting: false }),
+}));
+
 vi.mock('@/components/favorite-button', () => ({
   RunFavoriteButton: () => null,
 }));
@@ -122,10 +130,7 @@ describe('RunDetailsBar', () => {
       'href',
       `${runPath}/5/config?tab=jobs`
     );
-    expect(screen.getByRole('link', { name: 'Rerun' })).toHaveAttribute(
-      'href',
-      '/organizations/1/products/2/repositories/3/create-run?rerunIndex=3'
-    );
+    expect(screen.getByRole('button', { name: 'Rerun' })).toBeEnabled();
     expect(container.querySelector('a button')).not.toBeInTheDocument();
   });
 
@@ -164,10 +169,6 @@ describe('RunDetailsBar', () => {
 
     renderBar(3, '');
 
-    const rerun = await screen.findByRole('link', { name: 'Rerun' });
-
-    expect(rerun).toHaveAttribute('aria-disabled', 'true');
-    // Without a target, the link cannot be followed by mouse or keyboard.
-    expect(rerun).not.toHaveAttribute('href');
+    expect(await screen.findByRole('button', { name: 'Rerun' })).toBeDisabled();
   });
 });

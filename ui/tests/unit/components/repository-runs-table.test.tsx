@@ -64,6 +64,10 @@ vi.mock('@/hooks/use-authorization', () => ({
   }),
 }));
 
+vi.mock('@/hooks/use-user', () => ({
+  useUser: () => ({ isSuperuser: false }),
+}));
+
 vi.mock('@/components/favorite-button', () => ({
   FavoriteButton: () => null,
 }));
@@ -177,26 +181,14 @@ describe('RepositoryRunsTable', () => {
       permissions.canTriggerRun = allowed;
       renderTable();
 
-      const row = (await screen.findByRole('link', { name: 'Run 2' })).closest(
-        'li'
-      )!;
-      const rerunLinks = Array.from(
-        row.querySelectorAll<HTMLElement>('a, [role="link"]')
-      ).filter(
-        (link) =>
-          link.getAttribute('href')?.includes('create-run') ||
-          link.getAttribute('aria-disabled') === 'true'
-      );
+      const rerun = await screen.findByRole('button', {
+        name: 'Rerun run 2',
+      });
 
-      expect(rerunLinks).toHaveLength(1);
       if (allowed) {
-        expect(rerunLinks[0]).toHaveAttribute(
-          'href',
-          expect.stringContaining('rerunIndex=2')
-        );
+        expect(rerun).toBeEnabled();
       } else {
-        expect(rerunLinks[0]).toHaveAttribute('aria-disabled', 'true');
-        expect(rerunLinks[0]).not.toHaveAttribute('href');
+        expect(rerun).toBeDisabled();
       }
     }
   );

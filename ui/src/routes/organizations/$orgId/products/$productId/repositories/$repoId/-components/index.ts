@@ -25,5 +25,6 @@ export * from './notifier-fields';
 export * from './reporter-fields';
 export * from './run-item-counts';
 export * from './repository-runs-table';
+export * from './rerun-button';
 export * from './run-comparison-dialog';
 export * from './scanner-fields';
