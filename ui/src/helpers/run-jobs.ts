@@ -82,6 +82,32 @@ export type PlacedJob = {
 };
 
 /**
+ * When a run ends on a time axis, in milliseconds since the epoch: when it finished, or `now`
+ * while it runs, but never before the latest job time from the server, in case the clock of the
+ * browser is behind.
+ */
+export const runEnd = (
+  run: {
+    createdAt: string;
+    finishedAt?: string | null;
+    jobs: JobSummaries;
+  },
+  now: number
+): number => {
+  if (run.finishedAt) return Date.parse(run.finishedAt);
+
+  const latestJobTime = Math.max(
+    Date.parse(run.createdAt),
+    ...Object.values(run.jobs).flatMap((job) =>
+      [job?.startedAt, job?.finishedAt].flatMap((time) =>
+        time ? [Date.parse(time)] : []
+      )
+    )
+  );
+  return Math.max(now, latestJobTime);
+};
+
+/**
  * Place the jobs of a run that have started on a time axis from `start` to `end`, both in
  * milliseconds since the epoch. Jobs that are still active end at `end`. A job that failed
  * before it started, for example because its worker could not be started, is placed where it

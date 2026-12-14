@@ -26,9 +26,11 @@ import {
   DEFAULT_LABEL_LAYOUT,
   placeJobs,
   RUN_JOBS,
+  runEnd,
   type LabelLayout,
   type RunJobKey,
 } from '@/helpers/run-jobs';
+import { useNow } from '@/hooks/use-now';
 import { cn } from '@/lib/utils';
 
 type RunTimelineProps = {
@@ -93,17 +95,6 @@ const useWidth = () => {
   return [ref, width] as const;
 };
 
-/** The current time, updated every second while `ticking`. */
-const useNow = (ticking: boolean) => {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!ticking) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [ticking]);
-  return now;
-};
-
 /**
  * The run's timeline from creation to completion. Each job is a segment in its ORT color, placed
  * and sized by when it ran, and while the run is active a crimson marker shows the current
@@ -133,19 +124,7 @@ export const RunTimeline = ({
       : DEFAULT_LABEL_LAYOUT;
 
   const start = Date.parse(createdAt);
-  // While the run is active, the axis ends now, but never before the latest job time from the
-  // server, in case the clock of the browser is behind.
-  const latestJobTime = Math.max(
-    start,
-    ...Object.values(jobs).flatMap((job) =>
-      [job?.startedAt, job?.finishedAt].flatMap((time) =>
-        time ? [Date.parse(time)] : []
-      )
-    )
-  );
-  const end = finishedAt
-    ? Date.parse(finishedAt)
-    : Math.max(now, latestJobTime);
+  const end = runEnd({ createdAt, finishedAt, jobs }, now);
   const total = Math.max(end - start, 1000);
 
   const { jobs: segments, laneCount } = placeJobs(jobs, start, end, layout);
