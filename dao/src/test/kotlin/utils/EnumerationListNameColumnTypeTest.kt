@@ -26,7 +26,15 @@ import io.kotest.matchers.collections.containExactly
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 
+import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.transaction
+import org.eclipse.apoapsis.ortserver.utils.test.Integration
+
 class EnumerationListNameColumnTypeTest : WordSpec({
+    tags(Integration)
+
+    val dbExtension = extension(DatabaseTestExtension())
+
     val columnType = EnumerationListNameColumnType(Color::class)
 
     "notNullValueToDB()" should {
@@ -61,7 +69,10 @@ class EnumerationListNameColumnTypeTest : WordSpec({
 
     "nonNullValueToString()" should {
         "return the names of the enums as a string literal" {
-            columnType.nonNullValueToString(listOf(Color.RED, Color.BLUE)) shouldBe "'RED,BLUE'"
+            // Escaping the string literal depends on the database dialect, which requires a transaction.
+            dbExtension.db.transaction {
+                columnType.nonNullValueToString(listOf(Color.RED, Color.BLUE)) shouldBe "'RED,BLUE'"
+            }
         }
     }
 })
