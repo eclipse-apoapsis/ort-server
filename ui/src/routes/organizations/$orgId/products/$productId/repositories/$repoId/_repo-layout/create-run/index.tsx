@@ -17,18 +17,12 @@
  * License-Filename: LICENSE
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 
 import type { PostRepositoryRun } from '@/api';
-import {
-  getOrganizationOptions,
-  getProductOptions,
-  getRepositoryOptions,
-  postRepositoryRunMutation,
-} from '@/api/@tanstack/react-query.gen';
 import { getAvailableRepositorySecrets, getRepositoryRun } from '@/api/sdk.gen';
 import { withRepositoryPermission } from '@/components/authorization';
 import { LoadingIndicator } from '@/components/loading-indicator';
@@ -37,11 +31,9 @@ import {
   createRunPluginsOptions,
   useCreateRunPlugins,
 } from '@/hooks/use-create-run-plugins';
+import { useStartRun } from '@/hooks/use-start-run';
 import { useUser } from '@/hooks/use-user.ts';
-import { ApiError } from '@/lib/api-error';
-import { runCreated } from '@/lib/entity-cache';
 import { toast, toastError } from '@/lib/toast';
-import { buildRecentRun, useHomeRecentRunActions } from '@/providers/home-data';
 import {
   analyzedRunProjectsOptions,
   type AnalyzedRunProjects,
@@ -53,11 +45,8 @@ const selectProjectSuggestions = (projects: AnalyzedRunProjects | null) =>
   projects && getProjectSuggestions(projects);
 
 const CreateRunPage = () => {
-  const navigate = useNavigate();
   const params = Route.useParams();
-  const queryClient = useQueryClient();
   const { ortRun, secrets } = Route.useLoaderData();
-  const { recordRecentRun } = useHomeRecentRunActions();
   const isSuperuser = useUser().isSuperuser || false;
   const permissions = Route.useRouteContext().permissions;
 
@@ -96,92 +85,35 @@ const CreateRunPage = () => {
       toastError('Unable to load default plugins', defaultPluginsError);
   }, [defaultPluginsError]);
 
-  const {
-    data: organization,
-    error: orgError,
-    isPending: orgIsPending,
-    isError: orgIsError,
-  } = useQuery({
-    ...getOrganizationOptions({
-      path: { organizationId: Number.parseInt(params.orgId) },
-    }),
-  });
-
-  const {
-    data: product,
-    error: productError,
-    isPending: productIsPending,
-    isError: productIsError,
-  } = useQuery({
-    ...getProductOptions({
-      path: { productId: Number.parseInt(params.productId) },
-    }),
-  });
-
-  const {
-    data: repository,
-    error: repositoryError,
-    isPending: repositoryIsPending,
-    isError: repositoryIsError,
-  } = useQuery({
-    ...getRepositoryOptions({
-      path: { repositoryId: Number.parseInt(params.repoId) },
-    }),
-  });
-
-  const { mutateAsync, isPending } = useMutation({
-    ...postRepositoryRunMutation(),
-    onSuccess(response) {
-      if (organization && product && repository) {
-        recordRecentRun(
-          buildRecentRun(organization, product, repository, response)
-        );
-      }
-
+  const { startRun, isStarting, isLoading, loadError } = useStartRun({
+    ...params,
+    onStarted() {
       toast.info('Create Run', {
         description: 'New run created successfully for this repository.',
       });
-      runCreated(queryClient, response.repositoryId);
-      navigate({
-        to: '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex',
-        params: {
-          orgId: params.orgId,
-          productId: params.productId,
-          repoId: params.repoId,
-          runIndex: response.index.toString(),
-        },
-      });
     },
-    onError(error: ApiError) {
+    onError(error) {
       toastError(error.message, error);
     },
   });
 
   const submitRun = async (payload: PostRepositoryRun) => {
-    await mutateAsync({
-      path: {
-        repositoryId: Number.parseInt(params.repoId),
-      },
-      body: payload,
-    });
+    await startRun(payload);
   };
 
-  if (orgIsPending || productIsPending || repositoryIsPending) {
-    return <LoadingIndicator />;
+  if (loadError) {
+    toastError('Unable to load data', loadError);
+    return;
   }
 
-  if (orgIsError || productIsError || repositoryIsError) {
-    toastError(
-      'Unable to load data',
-      orgError || productError || repositoryError
-    );
-    return;
+  if (isLoading) {
+    return <LoadingIndicator />;
   }
 
   return (
     <CreateRunForm
       defaultPlugins={defaultPlugins}
-      isSubmitting={isPending}
+      isSubmitting={isStarting}
       isSuperuser={isSuperuser}
       onConfigContextChange={setConfigContext}
       onSubmit={submitRun}
