@@ -23,7 +23,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Repeat, Timer } from 'lucide-react';
+import { Timer } from 'lucide-react';
 
 import { Organization, OrtRunSummary, Product, Repository } from '@/api';
 import {
@@ -33,7 +33,6 @@ import {
   getRepositoryOptions,
   getRepositoryRunsOptions,
 } from '@/api/@tanstack/react-query.gen';
-import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { RedirectToLastPage } from '@/components/data-table/data-table';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
 import { DeleteDialog } from '@/components/delete-dialog';
@@ -52,7 +51,6 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Tooltip,
   TooltipContent,
@@ -67,6 +65,7 @@ import { cn } from '@/lib/utils';
 import { buildRunFavorite } from '@/providers/home-data';
 import { useTablePrefsStore } from '@/store/table-prefs.store';
 import { getPreviousRun } from './repository-runs-table-utils';
+import { RerunButton } from './rerun-button';
 import { RunItemCounts } from './run-item-counts';
 
 type RepositoryTableProps = {
@@ -283,35 +282,14 @@ const RunActions = ({ summary }: { summary: OrtRunSummary }) => {
 
   return (
     <div className='flex items-center justify-end gap-1 [grid-area:actions]'>
-      <Tooltip>
-        <ActionTooltipTrigger disabled={canTriggerRun === false}>
-          <Button
-            variant='outline'
-            asChild
-            size='icon'
-            disabled={canTriggerRun === false}
-          >
-            <Link
-              to='/organizations/$orgId/products/$productId/repositories/$repoId/create-run'
-              params={{
-                orgId: summary.organizationId.toString(),
-                productId: summary.productId.toString(),
-                repoId: summary.repositoryId.toString(),
-              }}
-              search={{
-                rerunIndex: summary.index,
-              }}
-            >
-              <Repeat />
-            </Link>
-          </Button>
-        </ActionTooltipTrigger>
-        <TooltipContent>
-          {canTriggerRun !== false
-            ? 'Create a new run based on this run'
-            : 'Insufficient permissions.'}
-        </TooltipContent>
-      </Tooltip>
+      <RerunButton
+        orgId={summary.organizationId.toString()}
+        productId={summary.productId.toString()}
+        repoId={summary.repositoryId.toString()}
+        runIndex={summary.index}
+        canTriggerRun={canTriggerRun !== false}
+        compact
+      />
       <DeleteDialog
         thingName={
           <>

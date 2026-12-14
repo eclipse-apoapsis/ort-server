@@ -19,10 +19,9 @@
 
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useLocation } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Download, Repeat } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 
 import { getRepositoryRunOptions } from '@/api/@tanstack/react-query.gen';
-import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { RunFavoriteButton } from '@/components/favorite-button';
 import { OrtRunJobStatus } from '@/components/ort-run-job-status';
 import { PageHeader } from '@/components/page-header';
@@ -40,6 +39,7 @@ import { config } from '@/config';
 import { isRunFinished } from '@/helpers/job-helpers';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { cn } from '@/lib/utils';
+import { RerunButton } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/-components';
 import { runNeighboursOptions } from './run-neighbours';
 
 type RunDetailsBarProps = {
@@ -259,29 +259,14 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
               Download reports
             </Link>
           </Button>
-          <Tooltip>
-            <ActionTooltipTrigger disabled={canTriggerRun === false}>
-              <Button
-                variant='outline'
-                asChild
-                disabled={canTriggerRun === false}
-              >
-                <Link
-                  to='/organizations/$orgId/products/$productId/repositories/$repoId/create-run'
-                  params={repoParams}
-                  search={{
-                    rerunIndex: ortRun.index,
-                  }}
-                >
-                  <Repeat />
-                  Rerun
-                </Link>
-              </Button>
-            </ActionTooltipTrigger>
-            {canTriggerRun === false && (
-              <TooltipContent>Insufficient permissions.</TooltipContent>
-            )}
-          </Tooltip>
+          <RerunButton
+            // A run started from here is credited to its own run, also when another run is
+            // opened before it has started.
+            key={ortRun.id}
+            {...repoParams}
+            runIndex={ortRun.index}
+            canTriggerRun={canTriggerRun !== false}
+          />
         </>
       }
     />
