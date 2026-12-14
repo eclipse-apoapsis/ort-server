@@ -104,3 +104,74 @@ it('shows the latest status of the runs each time the run dropdown opens', async
   expect(await screen.findByText('FINISHED')).toBeInTheDocument();
   expect(screen.queryByText('ACTIVE')).not.toBeInTheDocument();
 });
+
+it('opens the same page of another run, with its filters but without its marked item', async () => {
+  mocks.getRepositoryRuns.mockResolvedValue(
+    pageOf([createRun(2, 'FINISHED'), createRun(1, 'FAILED')])
+  );
+
+  const runRoute =
+    '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex';
+  const { user } = renderInteractiveWithRouter(
+    <TooltipProvider>
+      <Siblings entity='run' />
+    </TooltipProvider>,
+    {
+      path: '/organizations/1/products/2/repositories/3/runs/2/vulnerabilities?severity=HIGH&marked=7&page=3',
+      routes: [{ path: runRoute, children: [{ path: 'vulnerabilities' }] }],
+      withQueryClient: true,
+      context: { breadcrumbs: { run: 'Run 2' } },
+    }
+  );
+
+  await user.click(await screen.findByRole('button', { name: 'Run 2' }));
+
+  const link = (await screen.findByText('FAILED')).closest('a');
+  expect(link).toHaveAttribute(
+    'href',
+    '/organizations/1/products/2/repositories/3/runs/1/vulnerabilities?severity=HIGH'
+  );
+});
+
+it('leaves out the marked items and page numbers of each table of a page', async () => {
+  mocks.getRepositoryRuns.mockResolvedValue(
+    pageOf([createRun(2, 'FINISHED'), createRun(1, 'FAILED')])
+  );
+
+  const licenseTables = {
+    MIT: {
+      page: 3,
+      pageSize: 20,
+      packageId: 'Maven:org.example:lib:1.0',
+      packageMarked: '12',
+      packages: { 'Maven:org.example:lib:1.0': { page: 2, pageSize: 50 } },
+    },
+  };
+  const runRoute =
+    '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex';
+  const { user } = renderInteractiveWithRouter(
+    <TooltipProvider>
+      <Siblings entity='run' />
+    </TooltipProvider>,
+    {
+      path: `/organizations/1/products/2/repositories/3/runs/2/license-findings?licenseTables=${encodeURIComponent(JSON.stringify(licenseTables))}`,
+      routes: [{ path: runRoute, children: [{ path: 'license-findings' }] }],
+      withQueryClient: true,
+      context: { breadcrumbs: { run: 'Run 2' } },
+    }
+  );
+
+  await user.click(await screen.findByRole('button', { name: 'Run 2' }));
+
+  const href = (await screen.findByText('FAILED'))
+    .closest('a')!
+    .getAttribute('href')!;
+  const search = new URL(href, 'http://localhost').searchParams;
+  expect(JSON.parse(search.get('licenseTables')!)).toEqual({
+    MIT: {
+      pageSize: 20,
+      packageId: 'Maven:org.example:lib:1.0',
+      packages: { 'Maven:org.example:lib:1.0': { pageSize: 50 } },
+    },
+  });
+});

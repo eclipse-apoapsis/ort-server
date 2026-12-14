@@ -227,7 +227,9 @@ const Layout = () => {
 
   return (
     <PageLayout sections={sections} topBar={<RunDetailsBar />}>
-      <Suspense fallback={<div>Loading...</div>}>
+      {/* Another run's page starts afresh, so that what was picked on the run before, such as a
+          tab, does not carry over to a run that may not have it. */}
+      <Suspense key={params.runIndex} fallback={<div>Loading...</div>}>
         <Outlet />
       </Suspense>
     </PageLayout>
