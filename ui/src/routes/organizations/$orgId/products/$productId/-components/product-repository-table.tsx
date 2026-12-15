@@ -238,6 +238,9 @@ export const ProductRepositoryTable = () => {
   return (
     <DataTable
       table={table}
+      clearFiltersOptions={{
+        search: { ...search, page: 1, filter: undefined },
+      }}
       setCurrentPageOptions={(currentPage) => {
         return {
           search: { ...search, page: currentPage },

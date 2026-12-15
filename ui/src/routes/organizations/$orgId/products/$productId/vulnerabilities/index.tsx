@@ -533,6 +533,17 @@ const ProductVulnerabilitiesComponent = () => {
         <DataTableCards
           table={table}
           renderSubComponent={renderSubComponent}
+          clearFiltersOptions={{
+            search: {
+              ...search,
+              page: 1,
+              marked: undefined,
+              rating: undefined,
+              pkgId: undefined,
+              externalId: undefined,
+              advisor: undefined,
+            },
+          }}
           setCurrentPageOptions={(currentPage) => {
             return {
               search: { ...search, page: currentPage },

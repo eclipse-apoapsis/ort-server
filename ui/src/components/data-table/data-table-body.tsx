@@ -17,9 +17,11 @@
  * License-Filename: LICENSE
  */
 
+import type { LinkOptions } from '@tanstack/react-router';
 import { flexRender, type RowData } from '@tanstack/react-table';
 import React, { Fragment } from 'react';
 
+import { NoResults } from '@/components/data-table/no-results';
 import { TableBody, TableCell, TableRow } from '@/components/ui/table';
 import type { AppRow } from '@/hooks/use-app-table';
 
@@ -28,7 +30,10 @@ interface DataTableBodyProps<TData extends RowData> {
   renderSubComponent?: (props: { row: AppRow<TData> }) => React.ReactElement;
   columnSizing?: Record<string, number>;
   columnCount: number;
+  /** What to say about an empty collection, when no filter is active. */
   noResultsContent?: React.ReactNode;
+  filtersActive?: boolean;
+  clearFiltersOptions?: LinkOptions;
 }
 
 export function DataTableBody<TData extends RowData>({
@@ -37,6 +42,8 @@ export function DataTableBody<TData extends RowData>({
   columnSizing,
   columnCount,
   noResultsContent,
+  filtersActive = false,
+  clearFiltersOptions,
 }: DataTableBodyProps<TData>) {
   // The rows keep their identity when a row is expanded or a column is hidden;
   // only their methods return the new state. React Compiler would reuse what
@@ -81,9 +88,12 @@ export function DataTableBody<TData extends RowData>({
       ) : (
         <TableRow>
           <TableCell colSpan={columnCount || 1} className='h-24 text-center'>
-            {noResultsContent ?? (
-              <div className='text-muted-foreground text-sm'>No results.</div>
-            )}
+            <NoResults
+              filtersActive={filtersActive}
+              clearFiltersOptions={clearFiltersOptions}
+            >
+              {noResultsContent}
+            </NoResults>
           </TableCell>
         </TableRow>
       )}

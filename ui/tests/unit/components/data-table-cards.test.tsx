@@ -19,9 +19,9 @@
 
 // @vitest-environment jsdom
 
-import type { LinkOptions } from '@tanstack/react-router';
+import { useSearch, type LinkOptions } from '@tanstack/react-router';
 import type { ExpandedState, SortingState } from '@tanstack/react-table';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -438,5 +438,100 @@ describe('DataTableCards', () => {
     expect(
       screen.getByRole('button', { name: 'Expand Second project' })
     ).toBeVisible();
+  });
+
+  it('offers to clear filters that match nothing', async () => {
+    const EmptyCardTableHarness = () => {
+      const table = useAppTable(
+        {
+          columns: cardColumns,
+          data: [],
+          pageCount: 0,
+          state: {
+            columnFilters: [{ id: 'category', value: 'none' }],
+            columnVisibility: { category: false, name: false },
+            pagination: { pageIndex: 0, pageSize: 10 },
+          },
+          manualFiltering: true,
+          manualPagination: true,
+        },
+        selectNoTableState
+      );
+
+      return (
+        <DataTableCards
+          table={table}
+          noResultsContent='No projects yet.'
+          clearFiltersOptions={{ search: {} }}
+          setCurrentPageOptions={() => ({ to: '/' })}
+          setPageSizeOptions={() => ({ to: '/' })}
+        />
+      );
+    };
+    renderInteractiveWithRouter(<EmptyCardTableHarness />, {
+      path: '/cards?category=none',
+      routes: [{ path: '/cards' }],
+    });
+
+    expect(
+      await screen.findByText('Nothing matches the current filters.')
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Clear filters' })).toHaveAttribute(
+      'href',
+      '/cards'
+    );
+    expect(screen.queryByText('No projects yet.')).toBeNull();
+  });
+
+  it('navigates to the last page if the current page is beyond it', async () => {
+    // Fifteen projects match the filter, on two pages of ten.
+    const PagedCardTableHarness = () => {
+      const search = useSearch({ strict: false }) as { page?: number };
+      const page = search.page ?? 1;
+      const rows = Array.from(
+        { length: page === 2 ? 5 : page === 1 ? 10 : 0 },
+        (_, index) => ({
+          name: `Project ${(page - 1) * 10 + index + 1}`,
+          category: 'web',
+        })
+      );
+      const table = useAppTable(
+        {
+          columns: cardColumns,
+          data: rows,
+          pageCount: 2,
+          state: {
+            columnFilters: [{ id: 'category', value: 'web' }],
+            columnVisibility: { category: false, name: false },
+            pagination: { pageIndex: page - 1, pageSize: 10 },
+          },
+          manualFiltering: true,
+          manualPagination: true,
+        },
+        selectNoTableState
+      );
+
+      return (
+        <DataTableCards
+          table={table}
+          setCurrentPageOptions={(currentPage) => ({
+            search: { category: 'web', page: currentPage },
+          })}
+          setPageSizeOptions={() => ({ to: '/' })}
+        />
+      );
+    };
+    const { router } = renderInteractiveWithRouter(<PagedCardTableHarness />, {
+      path: '/cards?category=web&page=3',
+      routes: [{ path: '/cards' }],
+    });
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({
+        category: 'web',
+        page: 2,
+      });
+    });
+    expect(await screen.findByText('Project 15')).toBeInTheDocument();
   });
 });

@@ -164,6 +164,10 @@ const ProductsComponent = () => {
       />
       <DataTableCards
         table={table}
+        clearFiltersOptions={{
+          to: Route.to,
+          search: { ...search, page: 1, filter: undefined },
+        }}
         setCurrentPageOptions={(currentPage) => ({
           to: Route.to,
           search: { ...search, page: currentPage },

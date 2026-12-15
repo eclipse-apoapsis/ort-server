@@ -453,6 +453,17 @@ const IssuesComponent = () => {
         <DataTableCards
           table={table}
           renderSubComponent={renderSubComponent}
+          clearFiltersOptions={{
+            to: Route.to,
+            search: {
+              ...search,
+              page: 1,
+              marked: undefined,
+              severity: undefined,
+              itemResolved: undefined,
+              pkgId: undefined,
+            },
+          }}
           setCurrentPageOptions={(currentPage) => {
             return {
               to: Route.to,

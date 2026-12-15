@@ -520,6 +520,18 @@ const RuleViolationsComponent = () => {
           table={table}
           noResultsContent={noResultsContent}
           renderSubComponent={renderSubComponent}
+          clearFiltersOptions={{
+            to: Route.to,
+            search: {
+              ...search,
+              page: 1,
+              marked: undefined,
+              severity: undefined,
+              itemResolved: undefined,
+              pkgId: undefined,
+              rule: undefined,
+            },
+          }}
           setCurrentPageOptions={(currentPage) => {
             return {
               to: Route.to,

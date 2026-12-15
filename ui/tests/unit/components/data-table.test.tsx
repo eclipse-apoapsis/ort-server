@@ -110,7 +110,95 @@ describe('DataTable', () => {
   it('keeps the current page if there are no rows at all', async () => {
     const { router } = renderTable(3, 0);
 
-    expect(await screen.findByText('No results.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing to show.')).toBeInTheDocument();
     expect(router.state.location.search).toEqual({ page: 3 });
+  });
+});
+
+describe('DataTable without rows', () => {
+  /**
+   * Render an empty table of names, filtered by the name in the URL like the routes of the
+   * application do.
+   */
+  const EmptyTableHarness = ({
+    noResultsContent,
+    withClearFilters,
+  }: {
+    noResultsContent?: string;
+    withClearFilters: boolean;
+  }) => {
+    const search = useSearch({ strict: false }) as {
+      page?: number;
+      name?: string;
+    };
+
+    const table = useAppTable(
+      {
+        data: [],
+        columns,
+        pageCount: 0,
+        state: {
+          pagination: { pageIndex: 0, pageSize: PAGE_SIZE },
+          columnFilters: [{ id: 'name', value: search.name }],
+        },
+      },
+      selectNoTableState
+    );
+
+    return (
+      <DataTable
+        table={table}
+        noResultsContent={noResultsContent}
+        clearFiltersOptions={
+          withClearFilters ? { search: { page: 1 } } : undefined
+        }
+        setCurrentPageOptions={setCurrentPageOptions}
+        setPageSizeOptions={setPageSizeOptions}
+      />
+    );
+  };
+
+  const renderEmptyTable = (
+    search: string,
+    { noResultsContent = 'No items yet.', withClearFilters = true } = {}
+  ) =>
+    renderInteractiveWithRouter(
+      <EmptyTableHarness
+        noResultsContent={noResultsContent}
+        withClearFilters={withClearFilters}
+      />,
+      { path: `/items${search}`, routes: [{ path: '/items' }] }
+    );
+
+  it('says what the page says about an empty collection when no filter is active', async () => {
+    renderEmptyTable('');
+
+    expect(await screen.findByText('No items yet.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Nothing matches the current filters.')
+    ).toBeNull();
+  });
+
+  it('says that nothing matches the filters, and clears them', async () => {
+    const { router, user } = renderEmptyTable('?page=2&name=zebra');
+
+    expect(
+      await screen.findByText('Nothing matches the current filters.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No items yet.')).toBeNull();
+
+    await user.click(screen.getByRole('link', { name: 'Clear filters' }));
+
+    expect(await screen.findByText('No items yet.')).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ page: 1 });
+  });
+
+  it('offers no way to clear filters it was not given', async () => {
+    renderEmptyTable('?name=zebra', { withClearFilters: false });
+
+    expect(
+      await screen.findByText('Nothing matches the current filters.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Clear filters' })).toBeNull();
   });
 });
