@@ -168,11 +168,17 @@ internal class ReporterWorker(
                 ortRunService.storeResolvedItems(ortRun.id, resolvedReporterItems)
             }
 
-            // Storing the configurations applied to the findings must not fail the reporter job either, so this is
-            // done in a separate transaction that does not roll back the result of the reporter run.
+            // Storing the configurations applied to the findings and their licenses must not fail the reporter job
+            // either, so this is done in a separate transaction that does not roll back the result of the run.
             reporterRunnerResult.findingConfigurations?.also { configurations ->
                 runCatching {
-                    db.transaction { ortRunService.storeResolvedFindingConfigurations(ortRun.id, configurations) }
+                    db.transaction {
+                        ortRunService.storeResolvedFindingConfigurations(ortRun.id, configurations)
+                        reporterRunnerResult.findingLicenses?.also {
+                            ortRunService.storeResolvedLicenseExpressions(ortRun.id, it.licensesByExpression)
+                            ortRunService.storeResolvedLicenseClassifications(ortRun.id, it.classifications)
+                        }
+                    }
                 }.onFailure {
                     if (it is CancellationException) throw it
                     logger.error("Could not store the data resolved for the findings for reporter job '$jobId'.", it)
