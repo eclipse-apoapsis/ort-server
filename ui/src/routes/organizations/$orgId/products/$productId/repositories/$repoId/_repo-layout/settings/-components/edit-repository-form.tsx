@@ -48,14 +48,19 @@ import { repositoryFormSchema, type RepositoryFormValues } from '@/schemas';
 interface EditRepositoryFormProps {
   defaultValues: RepositoryFormValues;
   isPending: boolean;
-  onCancel: () => void;
-  onSubmit: (values: RepositoryFormValues) => Promise<void> | void;
+  /**
+   * Save the values. The form stays on the page and starts over from the returned saved values,
+   * or from the submitted values if nothing is returned. When the returned promise rejects, the
+   * changes stay in the form.
+   */
+  onSubmit: (
+    values: RepositoryFormValues
+  ) => Promise<RepositoryFormValues | void> | RepositoryFormValues | void;
 }
 
 export const EditRepositoryForm = ({
   defaultValues,
   isPending,
-  onCancel,
   onSubmit,
 }: EditRepositoryFormProps) => {
   const form = useForm<RepositoryFormValues>({
@@ -64,11 +69,22 @@ export const EditRepositoryForm = ({
     mode: 'onChange',
   });
 
+  const submit = async (values: RepositoryFormValues) => {
+    let saved: RepositoryFormValues | void;
+    try {
+      saved = await onSubmit(values);
+    } catch {
+      // The caller reports the error. The changes stay in the form to be saved again.
+      return;
+    }
+    form.reset(saved ?? values);
+  };
+
   return (
     <Card className='max-w-2xl'>
       <Form {...form}>
         <form
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={form.handleSubmit(submit)}
           className='flex flex-col gap-6'
         >
           <CardContent className='flex flex-col gap-5'>
@@ -83,7 +99,7 @@ export const EditRepositoryForm = ({
                       <HelpButton topic='repositories#url' />
                     </div>
                     <FormControl autoFocus>
-                      <Input {...field} />
+                      <Input {...field} disabled={isPending} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -100,7 +116,8 @@ export const EditRepositoryForm = ({
                     </div>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
+                      disabled={isPending}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -127,7 +144,7 @@ export const EditRepositoryForm = ({
                 <FormItem>
                   <FormLabel>Name</FormLabel>
                   <FormControl>
-                    <OptionalInput {...field} />
+                    <OptionalInput {...field} disabled={isPending} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -140,7 +157,7 @@ export const EditRepositoryForm = ({
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <OptionalInput {...field} />
+                    <OptionalInput {...field} disabled={isPending} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -152,10 +169,10 @@ export const EditRepositoryForm = ({
               <Button
                 type='button'
                 variant='outline'
-                onClick={onCancel}
-                disabled={isPending}
+                onClick={() => form.reset()}
+                disabled={isPending || !form.formState.isDirty}
               >
-                Cancel
+                Reset
               </Button>
               <Button
                 type='submit'
@@ -167,7 +184,7 @@ export const EditRepositoryForm = ({
                     <Loader2 size={16} className='mx-3 animate-spin' />
                   </>
                 ) : (
-                  'Submit'
+                  'Save'
                 )}
               </Button>
             </div>

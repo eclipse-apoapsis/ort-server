@@ -27,6 +27,13 @@ import { HelpPanel } from '@/components/help/help-panel';
 import { EditRepositoryForm } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/settings/-components/edit-repository-form';
 import { renderInteractiveWithRouter } from '../fixtures/render-interactive';
 
+const defaultValues = {
+  description: '',
+  name: '',
+  type: 'GIT' as const,
+  url: 'https://example.com/repository.git',
+};
+
 describe('EditRepositoryForm', () => {
   // The form reads `formState.isValid` during render, on the compiled form.
 
@@ -42,13 +49,12 @@ describe('EditRepositoryForm', () => {
           url: 'https://example.com/repository.git',
         }}
         isPending={false}
-        onCancel={vi.fn()}
         onSubmit={vi.fn()}
       />
     );
 
     const urlInput = screen.getByLabelText('URL');
-    const submitButton = screen.getByRole('button', { name: 'Submit' });
+    const submitButton = screen.getByRole('button', { name: 'Save' });
 
     await waitFor(() => expect(submitButton).toBeEnabled());
 
@@ -74,7 +80,6 @@ describe('EditRepositoryForm', () => {
             url: 'https://example.com/repository.git',
           }}
           isPending={false}
-          onCancel={vi.fn()}
           onSubmit={vi.fn()}
         />
         <HelpPanel />
@@ -98,5 +103,77 @@ describe('EditRepositoryForm', () => {
         screen.getByRole('heading', { name: 'URL' }).closest('section')
       ).toHaveAttribute('data-highlighted-section')
     );
+  });
+
+  it('starts over from the saved values after saving', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async (values) => ({
+      ...values,
+      url: 'https://example.com/saved.git',
+    }));
+    render(
+      <EditRepositoryForm
+        defaultValues={defaultValues}
+        isPending={false}
+        onSubmit={onSubmit}
+      />
+    );
+
+    const urlInput = screen.getByLabelText('URL');
+    await user.clear(urlInput);
+    await user.type(urlInput, 'https://example.com/changed.git');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(urlInput).toHaveValue('https://example.com/saved.git')
+    );
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
+  });
+
+  it('keeps the changes when saving fails', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockRejectedValue(new Error('Failed'));
+    render(
+      <EditRepositoryForm
+        defaultValues={defaultValues}
+        isPending={false}
+        onSubmit={onSubmit}
+      />
+    );
+
+    const urlInput = screen.getByLabelText('URL');
+    await user.clear(urlInput);
+    await user.type(urlInput, 'https://example.com/changed.git');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(urlInput).toHaveValue('https://example.com/changed.git');
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeEnabled();
+  });
+
+  it('undoes the changes with Reset', async () => {
+    const user = userEvent.setup();
+    render(
+      <EditRepositoryForm
+        defaultValues={defaultValues}
+        isPending={false}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    const urlInput = screen.getByLabelText('URL');
+    const resetButton = screen.getByRole('button', { name: 'Reset' });
+    expect(resetButton).toBeDisabled();
+
+    await user.type(urlInput, '-changed');
+    await user.click(screen.getByRole('combobox', { name: 'Type' }));
+    await user.click(await screen.findByRole('option', { name: 'Subversion' }));
+    await user.click(resetButton);
+
+    expect(urlInput).toHaveValue(defaultValues.url);
+    expect(screen.getByRole('combobox', { name: 'Type' })).toHaveTextContent(
+      'Git'
+    );
+    expect(resetButton).toBeDisabled();
   });
 });
