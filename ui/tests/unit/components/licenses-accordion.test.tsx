@@ -107,10 +107,17 @@ const renderAccordion = async (
   return result;
 };
 
+const ALL_FINDINGS = 'Show all findings';
+
+const toUrl = (link: HTMLElement) =>
+  new URL(link.getAttribute('href')!, 'http://localhost');
+
+/** The links of the detected licenses, without the link to all findings. */
 const getLinkUrls = () =>
   screen
     .getAllByRole('link')
-    .map((link) => new URL(link.getAttribute('href')!, 'http://localhost'));
+    .filter((link) => link.textContent !== ALL_FINDINGS)
+    .map(toUrl);
 
 describe('LicensesAccordion', () => {
   beforeEach(() => {
@@ -298,5 +305,23 @@ describe('LicensesAccordion', () => {
         showExcluded: true,
       });
     }
+  });
+
+  it.each([
+    { name: 'with detected licenses', licenses: ['MIT'] },
+    { name: 'without detected licenses', licenses: [] },
+  ])('links to all findings of the package $name', async ({ licenses }) => {
+    mocks.queryState.data = licenses;
+
+    await renderAccordion();
+    const url = toUrl(screen.getByRole('link', { name: ALL_FINDINGS }));
+
+    expect(url.pathname).toBe(`${runPath}/license-findings`);
+    expect(defaultParseSearch(url.search)).toEqual({
+      tab: 'package',
+      pkg: 'Maven:com.example:some library:1.0/rc%1',
+      status: ['INCLUDED', 'CURATED', 'EXCLUDED', 'REMOVED'],
+      showExcluded: true,
+    });
   });
 });
