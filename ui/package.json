@@ -31,7 +31,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@dnd-kit/react": "0.5.3",
+    "@dnd-kit/react": "0.5.4",
     "@fontsource-variable/hanken-grotesk": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@hookform/resolvers": "7.0.15",
