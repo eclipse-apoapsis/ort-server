@@ -146,5 +146,5 @@ internal fun getOrPutIdentifierIds(identifiers: Set<Identifier>): Map<Identifier
 }
 
 /** Return a query for the IDs of the scanner jobs of the ORT run with the given [ortRunId]. */
-private fun scannerJobIds(ortRunId: Long) =
+internal fun scannerJobIds(ortRunId: Long) =
     ScannerJobsTable.select(ScannerJobsTable.id).where { ScannerJobsTable.ortRunId eq ortRunId }
