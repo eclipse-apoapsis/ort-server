@@ -46,6 +46,7 @@ import kotlin.time.toKotlinInstant
 
 import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionService
 import org.eclipse.apoapsis.ortserver.config.ConfigManager
+import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.ScanResultFindings
 import org.eclipse.apoapsis.ortserver.dao.test.mockkTransaction
 import org.eclipse.apoapsis.ortserver.model.Hierarchy
 import org.eclipse.apoapsis.ortserver.model.JobStatus
@@ -56,6 +57,12 @@ import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedConfig
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.CopyrightFinding
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.KnownProvenance
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.LicenseFinding
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerDetail
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.TextLocation
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
@@ -79,6 +86,8 @@ import org.ossreviewtoolkit.model.ScanResult
 import org.ossreviewtoolkit.model.ScanSummary
 import org.ossreviewtoolkit.model.ScannerRun
 import org.ossreviewtoolkit.model.Severity
+import org.ossreviewtoolkit.model.VcsInfo
+import org.ossreviewtoolkit.model.VcsType
 import org.ossreviewtoolkit.model.config.IssueResolution
 import org.ossreviewtoolkit.model.config.IssueResolutionReason
 import org.ossreviewtoolkit.model.config.Resolutions
@@ -131,6 +140,8 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -235,6 +246,8 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -474,6 +487,8 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -548,6 +563,8 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -647,6 +664,8 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), capture(resolvedItemsSlot)) } just runs
         }
@@ -761,6 +780,8 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), capture(resolvedItemsSlot)) } just runs
         }
@@ -841,6 +862,248 @@ class ScannerWorkerTest : StringSpec({
             val result = worker.run(SCANNER_JOB_ID, TRACE_ID)
 
             result shouldBe RunResult.Ignored
+        }
+    }
+    "The files with the findings resolved by ORT should be stored" {
+        val analyzerRun = mockk<AnalyzerRun>()
+        val hierarchy = mockk<Hierarchy>()
+        val ortRun = mockk<OrtRun> {
+            every { id } returns ORT_RUN_ID
+            every { organizationId } returns ORGANIZATION_ID
+            every { repositoryId } returns REPOSITORY_ID
+            every { resolvedJobConfigContext } returns ""
+            every { resolvedJobConfigs } returns null
+            every { revision } returns "main"
+        }
+
+        mockkStatic(ORT_SERVER_MAPPINGS_FILE)
+        every { analyzerRun.mapToOrt() } returns mockk()
+        every { ortRun.mapToOrt(any(), any(), any(), any(), any(), any()) } returns OrtResult.EMPTY
+
+        val ortIdentifier = Identifier("type", "namespace", "name", "version")
+        val provenance = RepositoryProvenance(
+            VcsInfo(VcsType.GIT, "https://example.com/repo.git", "0000000000000000000000000000000000000000"),
+            "0000000000000000000000000000000000000000"
+        )
+        val ortScannerRun = ScannerRun.EMPTY.copy(
+            scanners = mapOf(ortIdentifier to setOf("scanner")),
+            provenances = setOf(ProvenanceResolutionResult(packageProvenance = provenance, id = ortIdentifier))
+        )
+
+        val ortRunService = mockk<OrtRunService> {
+            coEvery { createScannerRun(any()) } returns mockk {
+                every { id } returns scannerJob.id
+            }
+            coEvery { getAnalyzerRunForOrtRun(any()) } returns analyzerRun
+            coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
+            coEvery { getOrtRepositoryInformation(any()) } returns mockk()
+            coEvery { getOrtRun(any()) } returns ortRun
+            coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
+            coEvery { getScannerJob(any()) } returns scannerJob
+            coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getScanResultFindings(scannerJob.id) } returns listOf(
+                ScanResultFindings(
+                    provenance = provenance.mapToModel() as KnownProvenance,
+                    scanner = ScannerDetail("scanner", "1.0.0", "config"),
+                    licenseFindings = mapOf(1L to LicenseFinding("MIT", TextLocation("LICENSE", 1, 2), 100f)),
+                    copyrightFindings = mapOf(2L to CopyrightFinding("Copyright", TextLocation("LICENSE", 1, 1)))
+                )
+            )
+            coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { startScannerJob(any()) } returns scannerJob
+            coEvery { storeResolvedItems(any(), any()) } just runs
+        }
+
+        val context = mockk<WorkerContext> {
+            every { this@mockk.configManager } returns mockConfigManager()
+            every { this@mockk.ortRun } returns ortRun
+        }
+
+        val runner = mockk<ScannerRunner> {
+            coEvery { run(context, any(), any(), any()) } returns OrtScannerResult(ortScannerRun, emptyMap())
+        }
+
+        val environmentService = mockk<EnvironmentService> {
+            coEvery { setupAuthenticationForCurrentRun(context) } just runs
+        }
+
+        val worker = ScannerWorker(
+            mockk(),
+            runner,
+            ortRunService,
+            mockContextFactory(context),
+            environmentService,
+            mockk(relaxed = true),
+            mockIssueResolutionService()
+        )
+
+        mockkTransaction {
+            worker.run(SCANNER_JOB_ID, TRACE_ID) shouldBe RunResult.Success
+
+            coVerify(exactly = 1) {
+                ortRunService.storeResolvedFiles(
+                    ORT_RUN_ID,
+                    listOf(
+                        ResolvedFile(
+                            identifier = ortIdentifier.mapToModel(),
+                            subRepositoryPath = "",
+                            path = "LICENSE",
+                            sha1 = null,
+                            sha1git = null,
+                            licenseFindingIds = setOf(1L),
+                            copyrightFindingIds = setOf(2L)
+                        )
+                    )
+                )
+            }
+        }
+    }
+
+    "The scanner job should not fail if the files with findings cannot be resolved" {
+        val analyzerRun = mockk<AnalyzerRun>()
+        val hierarchy = mockk<Hierarchy>()
+        val ortRun = mockk<OrtRun> {
+            every { id } returns ORT_RUN_ID
+            every { organizationId } returns ORGANIZATION_ID
+            every { repositoryId } returns REPOSITORY_ID
+            every { resolvedJobConfigContext } returns ""
+            every { resolvedJobConfigs } returns null
+            every { revision } returns "main"
+        }
+
+        mockkStatic(ORT_SERVER_MAPPINGS_FILE)
+        every { analyzerRun.mapToOrt() } returns mockk()
+        every { ortRun.mapToOrt(any(), any(), any(), any(), any(), any()) } returns OrtResult.EMPTY
+
+        val ortIdentifier = Identifier("type", "namespace", "name", "version")
+        val provenance = RepositoryProvenance(
+            VcsInfo(VcsType.GIT, "https://example.com/repo.git", "0000000000000000000000000000000000000000"),
+            "0000000000000000000000000000000000000000"
+        )
+        val ortScannerRun = ScannerRun.EMPTY.copy(
+            scanners = mapOf(ortIdentifier to setOf("scanner")),
+            provenances = setOf(ProvenanceResolutionResult(packageProvenance = provenance, id = ortIdentifier))
+        )
+
+        val ortRunService = mockk<OrtRunService> {
+            coEvery { createScannerRun(any()) } returns mockk {
+                every { id } returns scannerJob.id
+            }
+            coEvery { getAnalyzerRunForOrtRun(any()) } returns analyzerRun
+            coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
+            coEvery { getOrtRepositoryInformation(any()) } returns mockk()
+            coEvery { getOrtRun(any()) } returns ortRun
+            coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
+            coEvery { getScannerJob(any()) } returns scannerJob
+            coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getScanResultFindings(any()) } throws IllegalStateException("Test exception.")
+            coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { startScannerJob(any()) } returns scannerJob
+            coEvery { storeResolvedItems(any(), any()) } just runs
+        }
+
+        val context = mockk<WorkerContext> {
+            every { this@mockk.configManager } returns mockConfigManager()
+            every { this@mockk.ortRun } returns ortRun
+        }
+
+        val runner = mockk<ScannerRunner> {
+            coEvery { run(context, any(), any(), any()) } returns OrtScannerResult(ortScannerRun, emptyMap())
+        }
+
+        val environmentService = mockk<EnvironmentService> {
+            coEvery { setupAuthenticationForCurrentRun(context) } just runs
+        }
+
+        val worker = ScannerWorker(
+            mockk(),
+            runner,
+            ortRunService,
+            mockContextFactory(context),
+            environmentService,
+            mockk(relaxed = true),
+            mockIssueResolutionService()
+        )
+
+        mockkTransaction {
+            worker.run(SCANNER_JOB_ID, TRACE_ID) shouldBe RunResult.Success
+
+            coVerify(exactly = 1) { ortRunService.finalizeScannerRun(any(), any()) }
+            coVerify(exactly = 0) { ortRunService.storeResolvedFiles(any(), any()) }
+        }
+    }
+
+    "The scanner job should not fail if the files with findings cannot be stored" {
+        val analyzerRun = mockk<AnalyzerRun>()
+        val hierarchy = mockk<Hierarchy>()
+        val ortRun = mockk<OrtRun> {
+            every { id } returns ORT_RUN_ID
+            every { organizationId } returns ORGANIZATION_ID
+            every { repositoryId } returns REPOSITORY_ID
+            every { resolvedJobConfigContext } returns ""
+            every { resolvedJobConfigs } returns null
+            every { revision } returns "main"
+        }
+
+        mockkStatic(ORT_SERVER_MAPPINGS_FILE)
+        every { analyzerRun.mapToOrt() } returns mockk()
+        every { ortRun.mapToOrt(any(), any(), any(), any(), any(), any()) } returns OrtResult.EMPTY
+
+        val ortIdentifier = Identifier("type", "namespace", "name", "version")
+        val provenance = RepositoryProvenance(
+            VcsInfo(VcsType.GIT, "https://example.com/repo.git", "0000000000000000000000000000000000000000"),
+            "0000000000000000000000000000000000000000"
+        )
+        val ortScannerRun = ScannerRun.EMPTY.copy(
+            scanners = mapOf(ortIdentifier to setOf("scanner")),
+            provenances = setOf(ProvenanceResolutionResult(packageProvenance = provenance, id = ortIdentifier))
+        )
+
+        val ortRunService = mockk<OrtRunService> {
+            coEvery { createScannerRun(any()) } returns mockk {
+                every { id } returns scannerJob.id
+            }
+            coEvery { getAnalyzerRunForOrtRun(any()) } returns analyzerRun
+            coEvery { getHierarchyForOrtRun(any()) } returns hierarchy
+            coEvery { getOrtRepositoryInformation(any()) } returns mockk()
+            coEvery { getOrtRun(any()) } returns ortRun
+            coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
+            coEvery { getScannerJob(any()) } returns scannerJob
+            coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { storeResolvedFiles(any(), any()) } throws IllegalStateException("Test exception.")
+            coEvery { startScannerJob(any()) } returns scannerJob
+            coEvery { storeResolvedItems(any(), any()) } just runs
+        }
+
+        val context = mockk<WorkerContext> {
+            every { this@mockk.configManager } returns mockConfigManager()
+            every { this@mockk.ortRun } returns ortRun
+        }
+
+        val runner = mockk<ScannerRunner> {
+            coEvery { run(context, any(), any(), any()) } returns OrtScannerResult(ortScannerRun, emptyMap())
+        }
+
+        val environmentService = mockk<EnvironmentService> {
+            coEvery { setupAuthenticationForCurrentRun(context) } just runs
+        }
+
+        val worker = ScannerWorker(
+            mockk(),
+            runner,
+            ortRunService,
+            mockContextFactory(context),
+            environmentService,
+            mockk(relaxed = true),
+            mockIssueResolutionService()
+        )
+
+        mockkTransaction {
+            worker.run(SCANNER_JOB_ID, TRACE_ID) shouldBe RunResult.Success
+
+            coVerify(exactly = 1) { ortRunService.finalizeScannerRun(any(), any()) }
+            coVerify(exactly = 1) { ortRunService.storeResolvedFiles(any(), any()) }
         }
     }
 })

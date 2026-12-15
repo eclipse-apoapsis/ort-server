@@ -19,6 +19,8 @@
 
 package org.eclipse.apoapsis.ortserver.workers.scanner
 
+import kotlin.coroutines.cancellation.CancellationException
+
 import org.eclipse.apoapsis.ortserver.components.adminconfig.AdminConfigService
 import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionService
 import org.eclipse.apoapsis.ortserver.dao.transaction
@@ -120,6 +122,14 @@ class ScannerWorker(
                 vulnerabilities = emptyList()
             )
 
+            // Resolving the files must not fail the scanner job, as they are only used to display the findings.
+            val resolvedFiles = runCatching {
+                resolveFiles(scannerRunResult.scannerRun, ortRunService.getScanResultFindings(scannerRunId))
+            }.onFailure {
+                if (it is CancellationException) throw it
+                logger.error("Could not resolve the files with findings for scanner job '$jobId'.", it)
+            }.getOrNull()
+
             db.transaction {
                 getValidScannerJob(scannerJob.id)
                 ortRunService.finalizeScannerRun(
@@ -127,6 +137,17 @@ class ScannerWorker(
                     issues
                 )
                 ortRunService.storeResolvedItems(scannerJob.ortRunId, resolvedItems)
+            }
+
+            // Storing the files must not fail the scanner job either, so this is done in a separate transaction that
+            // does not roll back the result of the scanner run.
+            resolvedFiles?.also { files ->
+                runCatching {
+                    db.transaction { ortRunService.storeResolvedFiles(scannerJob.ortRunId, files) }
+                }.onFailure {
+                    if (it is CancellationException) throw it
+                    logger.error("Could not store the files with findings for scanner job '$jobId'.", it)
+                }
             }
 
             // Calculate unresolved issues for logging.

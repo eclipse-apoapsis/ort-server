@@ -30,6 +30,7 @@ dependencies {
     api(projects.components.projections.projectionsBackend)
     api(projects.components.reportStorage.reportStorageBackend)
     api(projects.components.resolutions.resolutionsBackend)
+    api(projects.dao)
     api(projects.model)
     api(projects.shared.apiModel)
 
@@ -37,7 +38,6 @@ dependencies {
     api(ortLibs.scanner)
 
     implementation(projects.api.v1.apiV1Mapping)
-    implementation(projects.dao)
     implementation(projects.services.hierarchyService)
     implementation(projects.shared.apiMappings)
     implementation(projects.shared.coroutines)
