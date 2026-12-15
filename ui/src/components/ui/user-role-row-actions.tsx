@@ -18,7 +18,9 @@
  */
 
 import { Eye, Pen, Shield } from 'lucide-react';
+import { useState } from 'react';
 
+import { ConfirmDialog } from '@/components/confirm-dialog.tsx';
 import { EllipsisIconButton } from '@/components/ellipsis-icon-button.tsx';
 import {
   DropdownMenu,
@@ -29,6 +31,14 @@ import {
 import type { UserWithRole } from '@/helpers/role-helpers.ts';
 import type { AppRow } from '@/hooks/use-app-table';
 
+type Role = UserWithRole['role'];
+
+const roleLabels: Record<Role, string> = {
+  ADMIN: 'Admin',
+  WRITER: 'Writer',
+  READER: 'Reader',
+};
+
 type UserRoleRowActionsProps = {
   row: AppRow<UserWithRole>;
   onAssignAdminRole: (user: UserWithRole) => Promise<void>;
@@ -38,7 +48,8 @@ type UserRoleRowActionsProps = {
 };
 
 /**
- * Render actions for assigning hierarchy roles to a user.
+ * Render actions for assigning hierarchy roles to a user. A role is assigned only after the change
+ * has been confirmed, because it takes effect at once.
  *
  * @param {UserRoleRowActionsProps} props - The props for the component.
  * @returns {JSX.Element} The rendered component.
@@ -52,41 +63,73 @@ export function UserRoleRowActions({
 }: UserRoleRowActionsProps) {
   const userWithRole: UserWithRole = row.original;
   const { role } = row.original;
+  const { username } = row.original.user;
+  const [requestedRole, setRequestedRole] = useState<Role | null>(null);
+
+  const assignRole = (newRole: Role) => {
+    switch (newRole) {
+      case 'ADMIN':
+        return onAssignAdminRole(userWithRole);
+      case 'WRITER':
+        return onAssignWriterRole(userWithRole);
+      case 'READER':
+        return onAssignReaderRole(userWithRole);
+    }
+  };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <EllipsisIconButton {...nativeButtonAttributes} />
-      </DropdownMenuTrigger>
+    <>
+      {/* Not modal, so that the menu has let go of the page before the confirmation opens. */}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <EllipsisIconButton {...nativeButtonAttributes} />
+        </DropdownMenuTrigger>
 
-      <DropdownMenuContent side='bottom' align='end'>
-        {role !== 'ADMIN' && (
-          <DropdownMenuItem onSelect={() => onAssignAdminRole(userWithRole)}>
-            <div className='flex items-center gap-x-2'>
-              <span>Assign ADMIN role</span>
-              <Shield size={16} />
-            </div>
-          </DropdownMenuItem>
-        )}
+        <DropdownMenuContent side='bottom' align='end'>
+          {role !== 'ADMIN' && (
+            <DropdownMenuItem onSelect={() => setRequestedRole('ADMIN')}>
+              <div className='flex items-center gap-x-2'>
+                <span>Assign ADMIN role</span>
+                <Shield size={16} />
+              </div>
+            </DropdownMenuItem>
+          )}
 
-        {role !== 'WRITER' && (
-          <DropdownMenuItem onSelect={() => onAssignWriterRole(userWithRole)}>
-            <div className='flex items-center gap-x-2'>
-              <span>Assign WRITER role</span>
-              <Pen size={16} />
-            </div>
-          </DropdownMenuItem>
-        )}
+          {role !== 'WRITER' && (
+            <DropdownMenuItem onSelect={() => setRequestedRole('WRITER')}>
+              <div className='flex items-center gap-x-2'>
+                <span>Assign WRITER role</span>
+                <Pen size={16} />
+              </div>
+            </DropdownMenuItem>
+          )}
 
-        {role !== 'READER' && (
-          <DropdownMenuItem onSelect={() => onAssignReaderRole(userWithRole)}>
-            <div className='flex items-center gap-x-2'>
-              <span>Assign READER role</span>
-              <Eye size={16} />
-            </div>
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          {role !== 'READER' && (
+            <DropdownMenuItem onSelect={() => setRequestedRole('READER')}>
+              <div className='flex items-center gap-x-2'>
+                <span>Assign READER role</span>
+                <Eye size={16} />
+              </div>
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <ConfirmDialog
+        open={requestedRole !== null}
+        onOpenChange={(open) => {
+          if (!open) setRequestedRole(null);
+        }}
+        title={
+          requestedRole &&
+          `Change ${username}'s role from ${roleLabels[role]} to ${roleLabels[requestedRole]}?`
+        }
+        description='The new role takes effect immediately.'
+        confirmLabel='Change role'
+        onConfirm={() =>
+          requestedRole ? assignRole(requestedRole) : undefined
+        }
+      />
+    </>
   );
 }

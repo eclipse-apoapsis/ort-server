@@ -139,6 +139,7 @@ const assignAdminRole = async (user: User, username: string) => {
   await user.click(
     await screen.findByRole('menuitem', { name: 'Assign ADMIN role' })
   );
+  await user.click(await screen.findByRole('button', { name: 'Change role' }));
 };
 
 // Opens the removal dialog of the user and returns its Delete button.
