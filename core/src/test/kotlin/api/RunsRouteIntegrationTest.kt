@@ -79,12 +79,22 @@ import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApiSummary
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToModel
 import org.eclipse.apoapsis.ortserver.api.v1.model.ComparisonOperator
+import org.eclipse.apoapsis.ortserver.api.v1.model.CopyrightFindingStatus
 import org.eclipse.apoapsis.ortserver.api.v1.model.Criticality as ApiCriticality
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedCopyrightFinding
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseExpressionSummary
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseFinding
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensePackageSummary
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseSummary
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensesInfo
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensesState
 import org.eclipse.apoapsis.ortserver.api.v1.model.EcosystemStats
 import org.eclipse.apoapsis.ortserver.api.v1.model.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.api.v1.model.Issue as ApiIssue
 import org.eclipse.apoapsis.ortserver.api.v1.model.JobSummaries
 import org.eclipse.apoapsis.ortserver.api.v1.model.Jobs
+import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseCategory
+import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseFindingStatus
 import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseSource as ApiLicenseSource
 import org.eclipse.apoapsis.ortserver.api.v1.model.Licenses
 import org.eclipse.apoapsis.ortserver.api.v1.model.OrtRun as ApiOrtRun
@@ -113,8 +123,15 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.api.v1.model.VulnerabilityWithDetails
 import org.eclipse.apoapsis.ortserver.components.authorization.rights.RepositoryRole
 import org.eclipse.apoapsis.ortserver.config.ConfigManager
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFiles
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFindingConfigurations
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedLicenseClassifications
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedLicenseExpressions
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProjectLicenses
+import org.eclipse.apoapsis.ortserver.dao.tables.CopyrightFindingDao
+import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingDao
+import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.logaccess.LogFileCriteria
@@ -154,6 +171,9 @@ import org.eclipse.apoapsis.ortserver.model.runs.Package
 import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.RemoteArtifact
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseCategory
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseClassifications
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.RuleViolation
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
@@ -3389,6 +3409,658 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
 
             requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
                 get("/api/v1/runs/${ortRun.id}/projects/licenses")
+            }
+        }
+    }
+
+    val findingsLib1 = Identifier("Maven", "com.example", "lib1", "1.0")
+    val findingsLib2 = Identifier("Maven", "com.example", "lib2", "1.0")
+
+    /**
+     * Create an [OrtRun] with the findings resolved by ORT: The first library has a license finding for
+     * "Apache-2.0 OR MIT" and a copyright finding, and the second library, which is excluded, has a license finding
+     * for MIT. The configuration of the run is applied to the findings, and both licenses are permissive. If an
+     * [additionalPath] is given, the first library has another file with this path that is stored after the first one,
+     * with a license finding for MIT and a copyright finding.
+     */
+    suspend fun createRunWithFindings(additionalPath: String? = null): OrtRun {
+        val ortRun = createRunWithPackages(
+            packages = setOf(
+                dbExtension.fixtures.generatePackage(findingsLib1),
+                dbExtension.fixtures.generatePackage(findingsLib2)
+            ),
+            excludedPackageIds = setOf(findingsLib2)
+        )
+
+        dbExtension.fixtures.scannerRunRepository.create(dbExtension.fixtures.createScannerJob(ortRun.id).id)
+
+        dbExtension.db.transaction {
+            val summary = ScanSummaryDao.new {
+                startTime = Clock.System.now()
+                endTime = Clock.System.now()
+                hash = "hash-${ortRun.id}"
+            }
+
+            fun createLicenseFinding(findingLicense: String) =
+                LicenseFindingDao.new {
+                    scanSummary = summary
+                    license = findingLicense
+                    path = "LICENSE"
+                    startLine = 1
+                    endLine = 2
+                    score = 100f
+                }.id.value
+
+            fun createCopyrightFinding(findingStatement: String) =
+                CopyrightFindingDao.new {
+                    scanSummary = summary
+                    statement = findingStatement
+                    path = "LICENSE"
+                    startLine = 3
+                    endLine = 3
+                }.id.value
+
+            storeResolvedFiles(
+                ortRun.id,
+                listOf(
+                    ResolvedFile(
+                        identifier = findingsLib1,
+                        subRepositoryPath = "",
+                        path = "LICENSE",
+                        sha1 = null,
+                        sha1git = null,
+                        licenseFindingIds = setOf(createLicenseFinding("Apache-2.0 OR MIT")),
+                        copyrightFindingIds = setOf(createCopyrightFinding("Copyright (C) Lib"))
+                    ),
+                    ResolvedFile(
+                        identifier = findingsLib2,
+                        subRepositoryPath = "",
+                        path = "LICENSE",
+                        sha1 = null,
+                        sha1git = null,
+                        licenseFindingIds = setOf(createLicenseFinding("MIT")),
+                        copyrightFindingIds = emptySet()
+                    )
+                ) + listOfNotNull(
+                    additionalPath?.let {
+                        ResolvedFile(
+                            identifier = findingsLib1,
+                            subRepositoryPath = "",
+                            path = it,
+                            sha1 = null,
+                            sha1git = null,
+                            licenseFindingIds = setOf(createLicenseFinding("MIT")),
+                            copyrightFindingIds = setOf(createCopyrightFinding("Copyright (C) Other"))
+                        )
+                    }
+                )
+            )
+
+            storeResolvedLicenseExpressions(
+                ortRun.id,
+                mapOf("Apache-2.0 OR MIT" to setOf("Apache-2.0", "MIT"), "MIT" to setOf("MIT"))
+            )
+            storeResolvedFindingConfigurations(ortRun.id, emptyList())
+            storeResolvedLicenseClassifications(
+                ortRun.id,
+                ResolvedLicenseClassifications(
+                    categories = setOf(ResolvedLicenseCategory("permissive", "Permissive licenses.")),
+                    categorizations = mapOf("Apache-2.0" to setOf("permissive"), "MIT" to setOf("permissive"))
+                )
+            )
+        }
+
+        return ortRun
+    }
+
+    /** Create an [OrtRun] of the repository without any findings, to test the required permissions. */
+    suspend fun createRunWithoutFindings(): OrtRun =
+        dbExtension.fixtures.createOrtRun(
+            repositoryId = repositoryId,
+            revision = "revision",
+            jobConfigurations = JobConfigurations()
+        )
+
+    "GET /runs/{runId}/detected-licenses/info" should {
+        "return the state of the findings and the license categories" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/info")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                response.body<DetectedLicensesInfo>() shouldBe DetectedLicensesInfo(
+                    state = DetectedLicensesState.CONFIGURED,
+                    categories = listOf(LicenseCategory("permissive", "Permissive licenses."))
+                )
+            }
+        }
+
+        "return that the findings are not available if they were not resolved" {
+            integrationTestApplication {
+                val ortRun = createRunWithoutFindings()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/info")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                response.body<DetectedLicensesInfo>() shouldBe
+                    DetectedLicensesInfo(DetectedLicensesState.NOT_AVAILABLE, emptyList())
+            }
+        }
+
+        "handle a non-existing ORT run" {
+            integrationTestApplication {
+                superuserClient.get("/api/v1/runs/12345/detected-licenses/info") shouldHaveStatus
+                    HttpStatusCode.NotFound
+            }
+        }
+
+        "require RepositoryPermission.READ_ORT_RUNS" {
+            val ortRun = createRunWithoutFindings()
+
+            requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
+                get("/api/v1/runs/${ortRun.id}/detected-licenses/info")
+            }
+        }
+    }
+
+    "GET /runs/{runId}/detected-licenses/licenses" should {
+        "return the licenses of the findings" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/licenses")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val body = response.body<PagedResponse<DetectedLicenseSummary>>()
+                body.pagination.totalCount shouldBe 2
+                body.data should containExactly(
+                    DetectedLicenseSummary("Apache-2.0", setOf("permissive"), findingCount = 1, packageCount = 1),
+                    DetectedLicenseSummary("MIT", setOf("permissive"), findingCount = 2, packageCount = 2)
+                )
+            }
+        }
+
+        "apply the filters, the sort order, and the paging" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/licenses"
+
+                suspend fun licenses(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicenseSummary>>()
+
+                licenses("includeExcluded=false").data should containExactly(
+                    DetectedLicenseSummary("Apache-2.0", setOf("permissive"), findingCount = 1, packageCount = 1),
+                    DetectedLicenseSummary("MIT", setOf("permissive"), findingCount = 1, packageCount = 1)
+                )
+                licenses("status=included,curated").data.map { it.license } should containExactly("Apache-2.0", "MIT")
+                licenses("status=removed").data should beEmpty()
+                licenses("category=copyleft").data should beEmpty()
+                licenses("uncategorized=true").data should beEmpty()
+                licenses("identifier=Maven:com.example:lib2:1.0").data.map { it.license } should containExactly("MIT")
+
+                val page = licenses("sort=-license&limit=1")
+                page.pagination.totalCount shouldBe 2
+                page.data.map { it.license } should containExactly("MIT")
+            }
+        }
+
+        "respond with Accepted while the licenses are being prepared if async responses are preferred" {
+            // Do not wait for the build, so that the request is answered before the build has finished.
+            integrationTestApplication(mapOf("projections.asyncRequestWaitMillis" to "0")) {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/licenses"
+
+                val response = superuserClient.get(path) {
+                    header(HttpHeaders.Prefer, "respond-async")
+                }
+
+                response shouldHaveStatus HttpStatusCode.Accepted
+                response.headers[HttpHeaders.RetryAfter] shouldBe "1"
+                response.headers[HttpHeaders.PreferenceApplied] shouldBe "respond-async"
+
+                val readyResponse = superuserClient.get(path)
+
+                readyResponse shouldHaveStatus HttpStatusCode.OK
+                readyResponse.body<PagedResponse<DetectedLicenseSummary>>().pagination.totalCount shouldBe 2
+            }
+        }
+
+        "respond with BadRequest for an invalid status" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response =
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/licenses?status=included,invalid")
+
+                response shouldHaveStatus HttpStatusCode.BadRequest
+                val cause = response.body<ErrorResponse>().cause
+                cause shouldContain "invalid"
+                cause shouldContain "INCLUDED, CURATED, EXCLUDED, REMOVED"
+            }
+        }
+
+        "respond with BadRequest for an invalid identifier" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response =
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/licenses?identifier=Maven:lib1")
+
+                response shouldHaveStatus HttpStatusCode.BadRequest
+                response.body<ErrorResponse>().cause shouldContain "type:namespace:name:version"
+            }
+        }
+
+        "handle a non-existing ORT run" {
+            integrationTestApplication {
+                superuserClient.get("/api/v1/runs/12345/detected-licenses/licenses") shouldHaveStatus
+                    HttpStatusCode.NotFound
+            }
+        }
+
+        "require RepositoryPermission.READ_ORT_RUNS" {
+            val ortRun = createRunWithoutFindings()
+
+            requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
+                get("/api/v1/runs/${ortRun.id}/detected-licenses/licenses")
+            }
+        }
+    }
+
+    "GET /runs/{runId}/detected-licenses/expressions" should {
+        "return the license expressions of the findings" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/expressions")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val body = response.body<PagedResponse<DetectedLicenseExpressionSummary>>()
+                body.pagination.totalCount shouldBe 2
+                body.data should containExactly(
+                    DetectedLicenseExpressionSummary(
+                        expression = "Apache-2.0 OR MIT",
+                        licenses = listOf("Apache-2.0", "MIT"),
+                        findingCount = 1,
+                        packageCount = 1
+                    ),
+                    DetectedLicenseExpressionSummary("MIT", listOf("MIT"), findingCount = 1, packageCount = 1)
+                )
+            }
+        }
+
+        "filter by license" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response =
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/expressions?license=Apache-2.0")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                response.body<PagedResponse<DetectedLicenseExpressionSummary>>().data.map { it.expression } should
+                    containExactly("Apache-2.0 OR MIT")
+            }
+        }
+
+        "respond with BadRequest for an invalid status" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response =
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/expressions?status=invalid")
+
+                response shouldHaveStatus HttpStatusCode.BadRequest
+            }
+        }
+
+        "handle a non-existing ORT run" {
+            integrationTestApplication {
+                superuserClient.get("/api/v1/runs/12345/detected-licenses/expressions") shouldHaveStatus
+                    HttpStatusCode.NotFound
+            }
+        }
+
+        "require RepositoryPermission.READ_ORT_RUNS" {
+            val ortRun = createRunWithoutFindings()
+
+            requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
+                get("/api/v1/runs/${ortRun.id}/detected-licenses/expressions")
+            }
+        }
+    }
+
+    "GET /runs/{runId}/detected-licenses/packages" should {
+        "return the packages of the findings" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/packages")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val body = response.body<PagedResponse<DetectedLicensePackageSummary>>()
+                body.pagination.totalCount shouldBe 2
+                body.data should containExactly(
+                    DetectedLicensePackageSummary(
+                        identifier = findingsLib1.mapToApi(),
+                        purl = "pkg:Maven/com.example/lib1@1.0",
+                        isProject = false,
+                        excluded = false,
+                        findingCount = 1,
+                        expressionCount = 1
+                    ),
+                    DetectedLicensePackageSummary(
+                        identifier = findingsLib2.mapToApi(),
+                        purl = "pkg:Maven/com.example/lib2@1.0",
+                        isProject = false,
+                        excluded = true,
+                        findingCount = 1,
+                        expressionCount = 1
+                    )
+                )
+            }
+        }
+
+        "filter by expression and excluded packages" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/packages"
+
+                suspend fun packageNames(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicensePackageSummary>>()
+                        .data.map { it.identifier.name }
+
+                packageNames("expression=MIT") should containExactly("lib2")
+                packageNames("includeExcluded=false") should containExactly("lib1")
+                packageNames("license=MIT&hideNotChosen=true") should containExactly("lib1", "lib2")
+            }
+        }
+
+        "filter by projects and packages and sort by the package URL" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/packages"
+
+                suspend fun names(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicensePackageSummary>>()
+                        .data.map { it.identifier.name }
+
+                names("isProject=true") should beEmpty()
+                names("isProject=false&sort=-purl") should containExactly("lib2", "lib1")
+            }
+        }
+
+        "respond with BadRequest for an invalid project filter" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response =
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/packages?isProject=maybe")
+
+                response shouldHaveStatus HttpStatusCode.BadRequest
+                response.body<ErrorResponse>().cause shouldContain "isProject"
+            }
+        }
+
+        "respond with BadRequest for an invalid identifier" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response =
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/packages?identifier=lib1")
+
+                response shouldHaveStatus HttpStatusCode.BadRequest
+            }
+        }
+
+        "handle a non-existing ORT run" {
+            integrationTestApplication {
+                superuserClient.get("/api/v1/runs/12345/detected-licenses/packages") shouldHaveStatus
+                    HttpStatusCode.NotFound
+            }
+        }
+
+        "require RepositoryPermission.READ_ORT_RUNS" {
+            val ortRun = createRunWithoutFindings()
+
+            requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
+                get("/api/v1/runs/${ortRun.id}/detected-licenses/packages")
+            }
+        }
+    }
+
+    "GET /runs/{runId}/detected-licenses/findings" should {
+        "return the license findings" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/findings")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val body = response.body<PagedResponse<DetectedLicenseFinding>>()
+                body.pagination.totalCount shouldBe 2
+                body.data should containExactly(
+                    DetectedLicenseFinding(
+                        identifier = findingsLib1.mapToApi(),
+                        path = "LICENSE",
+                        startLine = 1,
+                        endLine = 2,
+                        score = 100f,
+                        purl = "pkg:Maven/com.example/lib1@1.0",
+                        expression = "Apache-2.0 OR MIT",
+                        detectedExpression = "Apache-2.0 OR MIT",
+                        status = LicenseFindingStatus.INCLUDED,
+                        licenses = listOf("Apache-2.0", "MIT"),
+                        notChosenLicenses = emptyList(),
+                        pathExcludes = emptyList()
+                    ),
+                    DetectedLicenseFinding(
+                        identifier = findingsLib2.mapToApi(),
+                        path = "LICENSE",
+                        startLine = 1,
+                        endLine = 2,
+                        score = 100f,
+                        purl = "pkg:Maven/com.example/lib2@1.0",
+                        expression = "MIT",
+                        detectedExpression = "MIT",
+                        status = LicenseFindingStatus.INCLUDED,
+                        licenses = listOf("MIT"),
+                        notChosenLicenses = emptyList(),
+                        pathExcludes = emptyList()
+                    )
+                )
+            }
+        }
+
+        "filter by expression, package, and status" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/findings"
+
+                suspend fun expressions(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicenseFinding>>()
+                        .data.map { it.expression }
+
+                expressions("expression=MIT") should containExactly("MIT")
+                expressions("identifier=Maven:com.example:lib1:1.0") should containExactly("Apache-2.0 OR MIT")
+                expressions("license=MIT&category=permissive") should containExactly("Apache-2.0 OR MIT", "MIT")
+                expressions("status=excluded,removed") should beEmpty()
+            }
+        }
+
+        "filter by projects and packages and sort by the package URL" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/findings"
+
+                suspend fun names(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicenseFinding>>()
+                        .data.map { it.identifier.name }
+
+                names("isProject=true") should beEmpty()
+                names("isProject=false&sort=-purl") should containExactly("lib2", "lib1")
+            }
+        }
+
+        "sort the findings by package and path by default" {
+            integrationTestApplication {
+                // The additional file is stored last, but its path is sorted first.
+                val ortRun = createRunWithFindings(additionalPath = "COPYING")
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/findings"
+
+                suspend fun paths(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicenseFinding>>()
+                        .data.map { "${it.identifier.name}:${it.path}" }
+
+                paths("") should containExactly("lib1:COPYING", "lib1:LICENSE", "lib2:LICENSE")
+                paths("sort=-identifier") should containExactly("lib2:LICENSE", "lib1:LICENSE", "lib1:COPYING")
+            }
+        }
+
+        "respond with Accepted while the findings are being prepared if async responses are preferred" {
+            // Do not wait for the build, so that the request is answered before the build has finished.
+            integrationTestApplication(mapOf("projections.asyncRequestWaitMillis" to "0")) {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/findings"
+
+                val response = superuserClient.get(path) {
+                    header(HttpHeaders.Prefer, "respond-async")
+                }
+
+                response shouldHaveStatus HttpStatusCode.Accepted
+                response.headers[HttpHeaders.RetryAfter] shouldBe "1"
+                response.headers[HttpHeaders.PreferenceApplied] shouldBe "respond-async"
+
+                // This request waits for the build, so that it is finished before the test ends.
+                val readyResponse = superuserClient.get(path)
+
+                readyResponse shouldHaveStatus HttpStatusCode.OK
+                readyResponse.body<PagedResponse<DetectedLicenseFinding>>().pagination.totalCount shouldBe 2
+            }
+        }
+
+        "respond with BadRequest for an invalid status" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response =
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/findings?status=invalid")
+
+                response shouldHaveStatus HttpStatusCode.BadRequest
+            }
+        }
+
+        "handle a non-existing ORT run" {
+            integrationTestApplication {
+                superuserClient.get("/api/v1/runs/12345/detected-licenses/findings") shouldHaveStatus
+                    HttpStatusCode.NotFound
+            }
+        }
+
+        "require RepositoryPermission.READ_ORT_RUNS" {
+            val ortRun = createRunWithoutFindings()
+
+            requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
+                get("/api/v1/runs/${ortRun.id}/detected-licenses/findings")
+            }
+        }
+    }
+
+    "GET /runs/{runId}/detected-licenses/copyrights" should {
+        "return the copyright findings" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/copyrights")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                val body = response.body<PagedResponse<DetectedCopyrightFinding>>()
+                body.pagination.totalCount shouldBe 1
+                body.data should containExactly(
+                    DetectedCopyrightFinding(
+                        identifier = findingsLib1.mapToApi(),
+                        path = "LICENSE",
+                        startLine = 3,
+                        endLine = 3,
+                        purl = "pkg:Maven/com.example/lib1@1.0",
+                        statement = "Copyright (C) Lib",
+                        status = CopyrightFindingStatus.UNMATCHED,
+                        matchedExpressions = emptyList(),
+                        pathExcludes = emptyList()
+                    )
+                )
+            }
+        }
+
+        "filter by projects and packages and sort by the package URL" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/copyrights"
+
+                suspend fun statements(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedCopyrightFinding>>()
+                        .data.map { it.statement }
+
+                statements("isProject=true") should beEmpty()
+                statements("isProject=false&sort=purl") should containExactly("Copyright (C) Lib")
+            }
+        }
+
+        "sort the findings by package and path by default" {
+            integrationTestApplication {
+                // The additional file is stored last, but its path is sorted first.
+                val ortRun = createRunWithFindings(additionalPath = "COPYING")
+
+                val response = superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/copyrights")
+
+                response shouldHaveStatus HttpStatusCode.OK
+                response.body<PagedResponse<DetectedCopyrightFinding>>().data.map { it.path } should
+                    containExactly("COPYING", "LICENSE")
+            }
+        }
+
+        "filter by status, package, and the matched license" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/copyrights"
+
+                suspend fun statements(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedCopyrightFinding>>()
+                        .data.map { it.statement }
+
+                statements("status=unmatched,garbage") should containExactly("Copyright (C) Lib")
+                statements("status=matched") should beEmpty()
+                statements("identifier=Maven:com.example:lib2:1.0") should beEmpty()
+                statements("includeExcluded=false") should containExactly("Copyright (C) Lib")
+                statements("license=MIT") should beEmpty()
+                statements("expression=MIT") should beEmpty()
+            }
+        }
+
+        "respond with BadRequest for an invalid status" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+
+                val response =
+                    superuserClient.get("/api/v1/runs/${ortRun.id}/detected-licenses/copyrights?status=included")
+
+                response shouldHaveStatus HttpStatusCode.BadRequest
+                response.body<ErrorResponse>().cause shouldContain "MATCHED, UNMATCHED, GARBAGE, EXCLUDED"
+            }
+        }
+
+        "handle a non-existing ORT run" {
+            integrationTestApplication {
+                superuserClient.get("/api/v1/runs/12345/detected-licenses/copyrights") shouldHaveStatus
+                    HttpStatusCode.NotFound
+            }
+        }
+
+        "require RepositoryPermission.READ_ORT_RUNS" {
+            val ortRun = createRunWithoutFindings()
+
+            requestShouldRequireRole(RepositoryRole.READER, hierarchyId) {
+                get("/api/v1/runs/${ortRun.id}/detected-licenses/copyrights")
             }
         }
     }
