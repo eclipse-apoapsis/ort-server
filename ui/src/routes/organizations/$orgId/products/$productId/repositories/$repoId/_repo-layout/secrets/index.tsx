@@ -42,6 +42,7 @@ import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { DataTable } from '@/components/data-table/data-table';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -310,35 +311,23 @@ const RepositorySecrets = () => {
     selectNoTableState
   );
 
-  if (
-    repoIsPending ||
-    productIsPending ||
-    orgIsPending ||
-    secretsIsPending ||
-    productSecretsIsPending ||
-    orgSecretsIsPending
-  ) {
+  if (repoIsPending || productIsPending || orgIsPending) {
     return <LoadingIndicator />;
   }
 
-  if (
-    repoIsError ||
-    productIsError ||
-    orgIsError ||
-    secretsIsError ||
-    productSecretsIsError ||
-    orgSecretsIsError
-  ) {
-    toastError(
-      'Unable to load data',
-      repoError ||
-        productError ||
-        orgError ||
-        secretsError ||
-        productSecretsError ||
-        orgSecretsError
+  if (repoIsError || productIsError || orgIsError) {
+    return (
+      <LoadError
+        what={
+          repoIsError
+            ? 'the repository'
+            : productIsError
+              ? 'the product'
+              : 'the organization'
+        }
+        error={repoError || productError || orgError}
+      />
     );
-    return;
   }
 
   return (
@@ -377,21 +366,27 @@ const RepositorySecrets = () => {
             </Tooltip>
           }
         />
-        <DataTable
-          table={table}
-          setCurrentPageOptions={(currentPage) => {
-            return {
-              to: Route.to,
-              search: { ...search, page: currentPage },
-            };
-          }}
-          setPageSizeOptions={(size) => {
-            return {
-              to: Route.to,
-              search: { ...search, page: 1, pageSize: size },
-            };
-          }}
-        />
+        {secretsIsError ? (
+          <LoadError what='secrets' error={secretsError} />
+        ) : secretsIsPending ? (
+          <LoadingIndicator />
+        ) : (
+          <DataTable
+            table={table}
+            setCurrentPageOptions={(currentPage) => {
+              return {
+                to: Route.to,
+                search: { ...search, page: currentPage },
+              };
+            }}
+            setPageSizeOptions={(size) => {
+              return {
+                to: Route.to,
+                search: { ...search, page: 1, pageSize: size },
+              };
+            }}
+          />
+        )}
       </div>
       <SheetSection
         title='Product Secrets'
@@ -422,21 +417,27 @@ const RepositorySecrets = () => {
           </Tooltip>
         }
       >
-        <DataTable
-          table={productTable}
-          setCurrentPageOptions={(currentPage) => {
-            return {
-              to: Route.to,
-              search: { ...search, productPage: currentPage },
-            };
-          }}
-          setPageSizeOptions={(size) => {
-            return {
-              to: Route.to,
-              search: { ...search, productPage: 1, productPageSize: size },
-            };
-          }}
-        />
+        {productSecretsIsError ? (
+          <LoadError what='product secrets' error={productSecretsError} />
+        ) : productSecretsIsPending ? (
+          <LoadingIndicator />
+        ) : (
+          <DataTable
+            table={productTable}
+            setCurrentPageOptions={(currentPage) => {
+              return {
+                to: Route.to,
+                search: { ...search, productPage: currentPage },
+              };
+            }}
+            setPageSizeOptions={(size) => {
+              return {
+                to: Route.to,
+                search: { ...search, productPage: 1, productPageSize: size },
+              };
+            }}
+          />
+        )}
       </SheetSection>
       <SheetSection
         title='Organization Secrets'
@@ -466,21 +467,27 @@ const RepositorySecrets = () => {
           </Tooltip>
         }
       >
-        <DataTable
-          table={orgTable}
-          setCurrentPageOptions={(currentPage) => {
-            return {
-              to: Route.to,
-              search: { ...search, orgPage: currentPage },
-            };
-          }}
-          setPageSizeOptions={(size) => {
-            return {
-              to: Route.to,
-              search: { ...search, orgPage: 1, orgPageSize: size },
-            };
-          }}
-        />
+        {orgSecretsIsError ? (
+          <LoadError what='organization secrets' error={orgSecretsError} />
+        ) : orgSecretsIsPending ? (
+          <LoadingIndicator />
+        ) : (
+          <DataTable
+            table={orgTable}
+            setCurrentPageOptions={(currentPage) => {
+              return {
+                to: Route.to,
+                search: { ...search, orgPage: currentPage },
+              };
+            }}
+            setPageSizeOptions={(size) => {
+              return {
+                to: Route.to,
+                search: { ...search, orgPage: 1, orgPageSize: size },
+              };
+            }}
+          />
+        )}
       </SheetSection>
     </div>
   );

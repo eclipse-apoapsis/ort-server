@@ -354,6 +354,25 @@ describe('secrets pages', () => {
       expectQuery(mocks.getOrganizationSecrets, { limit: 5, offset: 0 });
     });
 
+    it('shows the error of inherited secrets in their section and keeps the rest of the page', async () => {
+      mocks.getProductSecrets.mockRejectedValue(
+        new Error('Product secrets unavailable')
+      );
+      renderSecrets(level);
+
+      const productCard = await findCard('Product Secrets');
+      const alert = await productCard.findByRole('alert');
+
+      expect(alert).toHaveTextContent('Could not load product secrets.');
+      expect(alert).toHaveTextContent('Product secrets unavailable');
+      expect(productCard.queryByRole('table')).not.toBeInTheDocument();
+      const repositoryCard = await findCard('Repository Secrets');
+      expect(repositoryCard.getByText('Add secret')).toBeVisible();
+      expect(repositoryCard.getByRole('table')).toBeVisible();
+      const organizationCard = await findCard('Organization Secrets');
+      expect(organizationCard.getByRole('table')).toBeVisible();
+    });
+
     it('deletes a secret after confirmation and refreshes the secrets', async () => {
       const { user } = renderSecrets(level);
 

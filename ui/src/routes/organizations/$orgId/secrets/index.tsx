@@ -37,6 +37,7 @@ import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { DataTable } from '@/components/data-table/data-table';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -189,13 +190,12 @@ const OrganizationSecrets = () => {
     selectNoTableState
   );
 
-  if (orgIsPending || secretsIsPending) {
+  if (orgIsPending) {
     return <LoadingIndicator />;
   }
 
-  if (orgIsError || secretsIsError) {
-    toastError('Unable to load data', orgError || secretsError);
-    return;
+  if (orgIsError) {
+    return <LoadError what='the organization' error={orgError} />;
   }
 
   return (
@@ -229,21 +229,27 @@ const OrganizationSecrets = () => {
           </Tooltip>
         }
       />
-      <DataTable
-        table={table}
-        setCurrentPageOptions={(currentPage) => {
-          return {
-            to: Route.to,
-            search: { ...search, page: currentPage },
-          };
-        }}
-        setPageSizeOptions={(size) => {
-          return {
-            to: Route.to,
-            search: { ...search, page: 1, pageSize: size },
-          };
-        }}
-      />
+      {secretsIsError ? (
+        <LoadError what='secrets' error={secretsError} />
+      ) : secretsIsPending ? (
+        <LoadingIndicator />
+      ) : (
+        <DataTable
+          table={table}
+          setCurrentPageOptions={(currentPage) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: currentPage },
+            };
+          }}
+          setPageSizeOptions={(size) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: 1, pageSize: size },
+            };
+          }}
+        />
+      )}
     </div>
   );
 };
