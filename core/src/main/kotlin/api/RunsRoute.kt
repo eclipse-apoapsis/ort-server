@@ -39,6 +39,8 @@ import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApiSummary
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToModel
 import org.eclipse.apoapsis.ortserver.api.v1.model.ComparisonOperator
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensesInfo
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensesState
 import org.eclipse.apoapsis.ortserver.api.v1.model.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.api.v1.model.HealthMetricFilters
 import org.eclipse.apoapsis.ortserver.api.v1.model.IssueFilter
@@ -65,9 +67,15 @@ import org.eclipse.apoapsis.ortserver.components.projections.map
 import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportStorageService
 import org.eclipse.apoapsis.ortserver.core.apiDocs.deleteRun
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRun
+import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunCopyrightFindings
+import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunDetectedLicenseExpressionSummaries
+import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunDetectedLicensePackageSummaries
+import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunDetectedLicenseSummaries
+import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunDetectedLicensesInfo
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunHealthMetricAdvisors
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunHealthMetrics
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunIssues
+import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunLicenseFindings
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunLogs
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunPackageLicenses
 import org.eclipse.apoapsis.ortserver.core.apiDocs.getRunPackages
@@ -94,10 +102,17 @@ import org.eclipse.apoapsis.ortserver.model.LogSource
 import org.eclipse.apoapsis.ortserver.model.OrtRun
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.repositories.OrtRunRepository
+import org.eclipse.apoapsis.ortserver.model.runs.CopyrightFindingStatus
+import org.eclipse.apoapsis.ortserver.model.runs.DetectedCopyrightFilters
+import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicenseFilters
+import org.eclipse.apoapsis.ortserver.model.runs.Identifier as ModelIdentifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.LicenseFindingStatus
 import org.eclipse.apoapsis.ortserver.model.runs.RuleViolation
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.PackageHealthMetrics
+import org.eclipse.apoapsis.ortserver.model.util.ListQueryParameters
 import org.eclipse.apoapsis.ortserver.services.RepositoryService
+import org.eclipse.apoapsis.ortserver.services.ortrun.DetectedLicenseService
 import org.eclipse.apoapsis.ortserver.services.ortrun.HealthMetricService
 import org.eclipse.apoapsis.ortserver.services.ortrun.IssueService
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
@@ -132,6 +147,7 @@ fun Route.runs() = route("runs") {
     val repositoryService by inject<RepositoryService>()
     val vulnerabilityService by inject<VulnerabilityService>()
     val ruleViolationService by inject<RuleViolationService>()
+    val detectedLicenseService by inject<DetectedLicenseService>()
     val packageService by inject<PackageService>()
     val projectService by inject<ProjectService>()
     val ortRunService by inject<OrtRunService>()
@@ -315,6 +331,70 @@ fun Route.runs() = route("runs") {
             route("rules") {
                 get(getRunRuleViolationRules, requireRunPermission()) {
                     call.respond(HttpStatusCode.OK, ruleViolationService.getRulesForOrtRunId(call.ortRun.id))
+                }
+            }
+        }
+
+        route("detected-licenses") {
+            get("info", getRunDetectedLicensesInfo, requireRunPermission()) {
+                val ortRunId = call.ortRun.id
+
+                call.respond(
+                    HttpStatusCode.OK,
+                    DetectedLicensesInfo(
+                        state = DetectedLicensesState.valueOf(detectedLicenseService.getState(ortRunId).name),
+                        categories = detectedLicenseService.getCategories(ortRunId).map { it.mapToApi() }
+                    )
+                )
+            }
+
+            get("licenses", getRunDetectedLicenseSummaries, requireRunPermission()) {
+                val parameters = call.pagingOptions(SortProperty("license", SortDirection.ASCENDING)).mapToModel()
+                val filters = call.detectedLicenseFilters()
+
+                call.respondPrepared("detected licenses") { respondAsync ->
+                    detectedLicenseService.getLicenses(call.ortRun.id, parameters, filters, respondAsync)
+                        .map { result -> result.mapToApi { it.mapToApi() } }
+                }
+            }
+
+            get("expressions", getRunDetectedLicenseExpressionSummaries, requireRunPermission()) {
+                val parameters = call.pagingOptions(SortProperty("expression", SortDirection.ASCENDING)).mapToModel()
+                val filters = call.detectedLicenseFilters()
+
+                call.respondPrepared("detected licenses") { respondAsync ->
+                    detectedLicenseService.getExpressions(call.ortRun.id, parameters, filters, respondAsync)
+                        .map { result -> result.mapToApi { it.mapToApi() } }
+                }
+            }
+
+            get("packages", getRunDetectedLicensePackageSummaries, requireRunPermission()) {
+                val parameters = call.pagingOptions(SortProperty("identifier", SortDirection.ASCENDING)).mapToModel()
+                val filters = call.detectedLicenseFilters()
+
+                call.respondPrepared("detected licenses") { respondAsync ->
+                    detectedLicenseService.getPackages(call.ortRun.id, parameters, filters, respondAsync)
+                        .map { result -> result.mapToApi { it.mapToApi() } }
+                }
+            }
+
+            get("findings", getRunLicenseFindings, requireRunPermission()) {
+                val parameters = call.findingPagingParameters()
+                val filters = call.detectedLicenseFilters()
+
+                call.respondPrepared("license findings") { respondAsync ->
+                    detectedLicenseService.getLicenseFindings(call.ortRun.id, parameters, filters, respondAsync)
+                        .map { result -> result.mapToApi { it.mapToApi() } }
+                }
+            }
+
+            get("copyrights", getRunCopyrightFindings, requireRunPermission()) {
+                val parameters = call.findingPagingParameters()
+                val filters = call.detectedCopyrightFilters()
+
+                call.respondPrepared("copyright findings") { respondAsync ->
+                    detectedLicenseService.getCopyrightFindings(call.ortRun.id, parameters, filters, respondAsync)
+                        .map { result -> result.mapToApi { it.mapToApi() } }
                 }
             }
         }
@@ -584,6 +664,79 @@ private fun ApplicationCall.severityFilter(): FilterOperatorAndValue<Set<Severit
         val severities = if (operator == ComparisonOperator.NOT_IN) parts.drop(1) else parts
 
         FilterOperatorAndValue(operator, severities.mapTo(mutableSetOf()) { findByName<Severity>(it) })
+    }
+
+/** Extract the filters for the detected licenses from this [ApplicationCall]. */
+private fun ApplicationCall.detectedLicenseFilters(): DetectedLicenseFilters =
+    DetectedLicenseFilters(
+        statuses = enumSetParameter<LicenseFindingStatus>("status"),
+        includeExcluded = parameters["includeExcluded"]?.lowercase()?.toBooleanStrictOrNull() ?: true,
+        categories = parameters["category"]?.split(',')?.filterTo(mutableSetOf()) { it.isNotEmpty() }.orEmpty(),
+        uncategorized = parameters["uncategorized"]?.lowercase()?.toBooleanStrictOrNull() ?: false,
+        hideNotChosen = parameters["hideNotChosen"]?.lowercase()?.toBooleanStrictOrNull() ?: false,
+        license = parameters["license"],
+        expression = parameters["expression"],
+        identifier = exactIdentifierParameter(),
+        isProject = booleanParameter("isProject")
+    )
+
+/**
+ * Return the paging parameters for the license and copyright findings from this [ApplicationCall]. Without a sort
+ * parameter, no sort fields are set, so that the findings are sorted by their default order of package and path, as
+ * [pagingOptions] only supports a single default property.
+ */
+private fun ApplicationCall.findingPagingParameters(): ListQueryParameters {
+    val listQueryParameters = pagingOptions(SortProperty("identifier", SortDirection.ASCENDING)).mapToModel()
+
+    return if (parameters["sort"].isNullOrBlank()) {
+        listQueryParameters.copy(sortFields = emptyList())
+    } else {
+        listQueryParameters
+    }
+}
+
+/** Extract the filters for the detected copyrights from this [ApplicationCall]. */
+private fun ApplicationCall.detectedCopyrightFilters(): DetectedCopyrightFilters =
+    DetectedCopyrightFilters(
+        statuses = enumSetParameter<CopyrightFindingStatus>("status"),
+        includeExcluded = parameters["includeExcluded"]?.lowercase()?.toBooleanStrictOrNull() ?: true,
+        identifier = exactIdentifierParameter(),
+        isProject = booleanParameter("isProject"),
+        license = parameters["license"],
+        expression = parameters["expression"]
+    )
+
+/** Return the value of the boolean query parameter with the given [name], or null if it is not set. */
+private fun ApplicationCall.booleanParameter(name: String): Boolean? =
+    parameters[name]?.let { value ->
+        value.lowercase().toBooleanStrictOrNull() ?: throw QueryParametersException(
+            "Unsupported '$name' value '$value'. Supported values are: true, false."
+        )
+    }
+
+/** Return the values of the comma-separated query parameter with the given [name] as enum constants. */
+private inline fun <reified E : Enum<E>> ApplicationCall.enumSetParameter(name: String): Set<E> =
+    parameters[name]?.split(',')?.filter { it.isNotEmpty() }?.mapTo(mutableSetOf()) { value ->
+        enumValues<E>().find { it.name.equals(value, ignoreCase = true) } ?: throw QueryParametersException(
+            "Unsupported '$name' value '$value'. Supported values are: ${enumValues<E>().joinToString { it.name }}."
+        )
+    }.orEmpty()
+
+/**
+ * Return the ORT identifier from the 'identifier' query parameter of this [ApplicationCall], which must have the
+ * format 'type:namespace:name:version'.
+ */
+private fun ApplicationCall.exactIdentifierParameter(): ModelIdentifier? =
+    parameters["identifier"]?.let { value ->
+        val parts = value.split(':', limit = 4)
+
+        if (parts.size != 4) {
+            throw QueryParametersException(
+                "Invalid 'identifier' value '$value'. The format is 'type:namespace:name:version'."
+            )
+        }
+
+        ModelIdentifier(parts[0], parts[1], parts[2], parts[3])
     }
 
 /** Extract the package filters from this [ApplicationCall]. */

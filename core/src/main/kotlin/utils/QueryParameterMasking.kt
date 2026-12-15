@@ -29,15 +29,20 @@ import io.ktor.server.request.queryString
  */
 internal val LOGGED_QUERY_PARAMETERS = setOf(
     "advisors",
+    "category",
     "configContext",
     "declaredLicense",
     "definitionFilePath",
     "excluded",
+    "expression",
     "externalId",
     "fixAvailable",
+    "hideNotChosen",
     "identifier",
     "identifierMatchType",
+    "includeExcluded",
     "isDirectDependency",
+    "isProject",
     "level",
     "license",
     "limit",
@@ -54,7 +59,8 @@ internal val LOGGED_QUERY_PARAMETERS = setOf(
     "severity",
     "sort",
     "status",
-    "steps"
+    "steps",
+    "uncategorized"
 )
 
 /**
