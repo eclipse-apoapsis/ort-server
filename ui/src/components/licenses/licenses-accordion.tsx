@@ -20,7 +20,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 
-import { Identifier, ResolvedLicenses } from '@/api';
+import { Identifier, LicenseFindingStatus, ResolvedLicenses } from '@/api';
 import { HelpButton } from '@/components/help/help-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import {
@@ -35,6 +35,13 @@ import { isEffectiveLicenseUndetermined } from '@/helpers/licenses/resolved-lice
 import { getDetectedExpressionsOptions } from './detected-expressions';
 import { AppliedLicenseChoices } from './resolved-licenses';
 import { SpdxExpressionBadgeGroup } from './spdx-expression-badge-group';
+
+const ALL_STATUSES: LicenseFindingStatus[] = [
+  'INCLUDED',
+  'CURATED',
+  'EXCLUDED',
+  'REMOVED',
+];
 
 const routeApi = getRouteApi(
   '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
@@ -96,6 +103,15 @@ export const LicensesAccordion = ({
   const { data: licenses, isPending } = useQuery(
     getDetectedExpressionsOptions(runId, identifierString)
   );
+
+  // All findings of the package or project, also those that ORT does not use: findings that are excluded by a path
+  // exclude or removed by a license finding curation do not show up in the detected licenses.
+  const allFindingsSearch = {
+    tab: 'package' as const,
+    pkg: identifierString,
+    status: ALL_STATUSES,
+    showExcluded: true,
+  };
 
   return (
     <Accordion type='multiple' className='w-full'>
@@ -161,10 +177,26 @@ export const LicensesAccordion = ({
                     />
                   </Link>
                 ))}
+                <Link
+                  className='link'
+                  to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings'
+                  params={params}
+                  search={allFindingsSearch}
+                >
+                  Show all findings
+                </Link>
               </div>
             ) : (
               <div className='text-muted-foreground italic'>
-                No licenses detected.
+                No licenses detected.{' '}
+                <Link
+                  className='link not-italic'
+                  to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings'
+                  params={params}
+                  search={allFindingsSearch}
+                >
+                  Show all findings
+                </Link>
               </div>
             )}
 
