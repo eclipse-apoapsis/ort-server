@@ -20,6 +20,7 @@ package org.eclipse.apoapsis.ortserver.services.ortrun
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.WordSpec
+import io.kotest.matchers.collections.beEmpty
 import io.kotest.matchers.collections.containExactly
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
@@ -145,6 +146,26 @@ class DetectedCopyrightFindingsQueryTest : WordSpec({
                 containExactly("Copyright (C) Lib")
             statements(projection, DetectedCopyrightFilters(includeExcluded = true)) should
                 containExactly("Copyright (C) Lib", "Copyright (C) Other")
+        }
+
+        "filter by the license and expression of the license findings the findings are matched to" {
+            val projection = createProjection()
+
+            statements(projection, DetectedCopyrightFilters(license = "MIT")) should
+                containExactly("Copyright (C) Project", "Copyright (C) Tester")
+            statements(projection, DetectedCopyrightFilters(expression = "BSD-3-Clause")) should
+                containExactly("Copyright (C) Author")
+            statements(projection, DetectedCopyrightFilters(license = "BSD-3-Clause")) should
+                containExactly("Copyright (C) Author")
+            statements(projection, DetectedCopyrightFilters(expression = "GPL-2.0-only")) should beEmpty()
+            statements(projection, DetectedCopyrightFilters(license = "MIT", expression = "BSD-3-Clause")) should
+                beEmpty()
+        }
+
+        "ignore the license and expression if the configuration was not applied" {
+            val filters = DetectedCopyrightFilters(license = "MIT", expression = "MIT")
+
+            findings(createProjection(configured = false), filters).totalCount shouldBe 7
         }
 
         "sort and page the findings" {
