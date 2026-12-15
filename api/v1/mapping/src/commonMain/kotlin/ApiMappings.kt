@@ -28,8 +28,15 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.AdvisorJobConfiguration as Ap
 import org.eclipse.apoapsis.ortserver.api.v1.model.AnalyzerJob as ApiAnalyzerJob
 import org.eclipse.apoapsis.ortserver.api.v1.model.AnalyzerJobConfiguration as ApiAnalyzerJobConfiguration
 import org.eclipse.apoapsis.ortserver.api.v1.model.AnalyzerPhase as ApiAnalyzerPhase
+import org.eclipse.apoapsis.ortserver.api.v1.model.AppliedLicenseFindingCuration as ApiAppliedLicenseFindingCuration
 import org.eclipse.apoapsis.ortserver.api.v1.model.ComparisonOperator as ApiComparisonOperator
+import org.eclipse.apoapsis.ortserver.api.v1.model.CopyrightFindingStatus as ApiCopyrightFindingStatus
 import org.eclipse.apoapsis.ortserver.api.v1.model.Criticality as ApiCriticality
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedCopyrightFinding as ApiDetectedCopyrightFinding
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseExpressionSummary as ApiDetectedLicenseExpressionSummary
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseFinding as ApiDetectedLicenseFinding
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensePackageSummary as ApiDetectedLicensePackageSummary
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseSummary as ApiDetectedLicenseSummary
 import org.eclipse.apoapsis.ortserver.api.v1.model.EcosystemStats as ApiEcosystemStats
 import org.eclipse.apoapsis.ortserver.api.v1.model.EnvironmentConfig as ApiEnvironmentConfig
 import org.eclipse.apoapsis.ortserver.api.v1.model.EnvironmentVariableDeclaration as ApiEnvironmentVariableDeclaration
@@ -46,6 +53,8 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.JobStatus as ApiJobStatus
 import org.eclipse.apoapsis.ortserver.api.v1.model.JobSummaries as ApiJobSummaries
 import org.eclipse.apoapsis.ortserver.api.v1.model.JobSummary as ApiJobSummary
 import org.eclipse.apoapsis.ortserver.api.v1.model.Jobs as ApiJobs
+import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseCategory as ApiLicenseCategory
+import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseFindingStatus as ApiLicenseFindingStatus
 import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseSource as ApiLicenseSource
 import org.eclipse.apoapsis.ortserver.api.v1.model.LogLevel as ApiLogLevel
 import org.eclipse.apoapsis.ortserver.api.v1.model.LogSource as ApiLogSource
@@ -145,6 +154,11 @@ import org.eclipse.apoapsis.ortserver.model.VulnerabilityFilters
 import org.eclipse.apoapsis.ortserver.model.VulnerabilityForRunsFilters
 import org.eclipse.apoapsis.ortserver.model.VulnerabilityRating
 import org.eclipse.apoapsis.ortserver.model.authentication.OidcConfig
+import org.eclipse.apoapsis.ortserver.model.runs.DetectedCopyrightFinding
+import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicense
+import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicenseExpression
+import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicenseFinding
+import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicensePackage
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.IssueFilter
 import org.eclipse.apoapsis.ortserver.model.runs.LicenseSource
@@ -155,6 +169,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.ProjectFilters
 import org.eclipse.apoapsis.ortserver.model.runs.RemoteArtifact
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseCategory
 import org.eclipse.apoapsis.ortserver.model.runs.RuleViolation
 import org.eclipse.apoapsis.ortserver.model.runs.RuleViolationFilters
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
@@ -169,6 +184,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.advisor.Vulnerability
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.VulnerabilityReference
 import org.eclipse.apoapsis.ortserver.model.runs.repository.IssueResolution
 import org.eclipse.apoapsis.ortserver.model.runs.repository.IssueResolutionReason
+import org.eclipse.apoapsis.ortserver.model.runs.repository.LicenseFindingCuration
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PackageCurationData
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PathInclude
@@ -1049,3 +1065,58 @@ fun PostRepositoryRun.mapIncludesExcludesToModel(): RunIncludesExcludes? =
             excludes = scopes?.excludes.orEmpty().map(ApiScopeExclude::mapToModel)
         )
     ).takeUnless { it == RunIncludesExcludes() }
+
+fun ResolvedLicenseCategory.mapToApi() = ApiLicenseCategory(name, description)
+
+fun DetectedLicense.mapToApi() = ApiDetectedLicenseSummary(license, categories, findingCount, packageCount)
+
+fun DetectedLicenseExpression.mapToApi() =
+    ApiDetectedLicenseExpressionSummary(expression, licenses, findingCount, packageCount)
+
+fun DetectedLicensePackage.mapToApi() =
+    ApiDetectedLicensePackageSummary(identifier.mapToApi(), purl, isProject, excluded, findingCount, expressionCount)
+
+fun LicenseFindingCuration.mapToApiAppliedCuration() =
+    ApiAppliedLicenseFindingCuration(
+        path = path,
+        startLines = startLines,
+        lineCount = lineCount,
+        detectedLicense = detectedLicense,
+        concludedLicense = concludedLicense,
+        reason = reason.name,
+        comment = comment
+    )
+
+fun DetectedLicenseFinding.mapToApi() =
+    ApiDetectedLicenseFinding(
+        identifier = identifier.mapToApi(),
+        path = path,
+        startLine = startLine,
+        endLine = endLine,
+        score = score,
+        sha1 = sha1,
+        sha1git = sha1git,
+        purl = purl,
+        expression = expression,
+        detectedExpression = detectedExpression,
+        status = ApiLicenseFindingStatus.valueOf(status.name),
+        licenses = licenses,
+        notChosenLicenses = notChosenLicenses,
+        curation = curation?.mapToApiAppliedCuration(),
+        pathExcludes = pathExcludes.map { it.mapToApi() }
+    )
+
+fun DetectedCopyrightFinding.mapToApi() =
+    ApiDetectedCopyrightFinding(
+        identifier = identifier.mapToApi(),
+        path = path,
+        startLine = startLine,
+        endLine = endLine,
+        sha1 = sha1,
+        sha1git = sha1git,
+        purl = purl,
+        statement = statement,
+        status = status?.let { ApiCopyrightFindingStatus.valueOf(it.name) },
+        matchedExpressions = matchedExpressions,
+        pathExcludes = pathExcludes.map { it.mapToApi() }
+    )
