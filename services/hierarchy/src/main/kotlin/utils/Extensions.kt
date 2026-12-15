@@ -29,3 +29,13 @@ fun OrderDirection.toSortOrder(): SortOrder =
         OrderDirection.ASCENDING -> SortOrder.ASC
         OrderDirection.DESCENDING -> SortOrder.DESC
     }
+
+/**
+ * Convert this [OrderDirection] constant to the corresponding [SortOrder] that sorts null values last, independent of
+ * the direction.
+ */
+fun OrderDirection.toSortOrderWithNullsLast(): SortOrder =
+    when (this) {
+        OrderDirection.ASCENDING -> SortOrder.ASC_NULLS_LAST
+        OrderDirection.DESCENDING -> SortOrder.DESC_NULLS_LAST
+    }

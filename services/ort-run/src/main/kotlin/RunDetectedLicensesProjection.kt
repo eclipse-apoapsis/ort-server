@@ -273,6 +273,18 @@ class RunDetectedLicensesProjectionBuilder(private val configured: Boolean) : Pr
     }
 }
 
+/**
+ * The projection of the detected licenses of an ORT run that is queried. If [configured] is true, the projection
+ * contains how ORT applied the configuration of the run to the findings, see [RunDetectedLicensesProjectionBuilder].
+ */
+internal data class DetectedLicensesProjection(val ortRunId: Long, val configured: Boolean) {
+    val type = if (configured) {
+        RunDetectedLicensesProjectionBuilder.CONFIGURED_TYPE
+    } else {
+        RunDetectedLicensesProjectionBuilder.RESOLVED_TYPE
+    }
+}
+
 /** The concluded license of a license finding curation that removes the finding. */
 internal const val REMOVED_LICENSE = "NONE"
 

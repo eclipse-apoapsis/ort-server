@@ -20,6 +20,8 @@ package org.eclipse.apoapsis.ortserver.services.ortrun
 
 import kotlin.time.Clock
 
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
+import org.eclipse.apoapsis.ortserver.components.projections.ProjectionRegistry
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFiles
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedLicenseClassifications
@@ -30,12 +32,15 @@ import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
+import org.eclipse.apoapsis.ortserver.model.runs.NotChosenLicense
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFinding
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseCategory
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseClassifications
 import org.eclipse.apoapsis.ortserver.model.runs.repository.LicenseFindingCuration
 import org.eclipse.apoapsis.ortserver.model.runs.repository.LicenseFindingCurationReason
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
 
 /** A file of a package or project with the licenses and copyright statements of its findings. */
 internal data class TestFile(
@@ -166,6 +171,62 @@ internal class DetectedLicensesTestData(private val dbExtension: DatabaseTestExt
             storeResolvedLicenseExpressions(run.ortRunId, getSingleLicenses(curatedLicenses))
             storeResolvedLicenseClassifications(run.ortRunId, classifications)
         }
+    }
+
+    /**
+     * Create an ORT run with these findings, and build both projections for it:
+     * - The project has a finding for MIT.
+     * - The first library has a finding for "Apache-2.0 OR MIT" of which Apache-2.0 was not chosen, a finding for
+     *   GPL-2.0-only that was curated to BSD-3-Clause, a finding for LicenseRef-unknown that was removed, and an
+     *   excluded finding for MIT.
+     * - The second library is excluded, and has findings for MIT and "Apache-2.0 OR MIT".
+     *
+     * All licenses but GPL-2.0-only and LicenseRef-unknown are permissive, and GPL-2.0-only is copyleft.
+     */
+    suspend fun createSampleProjection(configured: Boolean = true): DetectedLicensesProjection {
+        val run = createRun(
+            files = listOf(
+                TestFile(sampleProject, "LICENSE", listOf("MIT")),
+                TestFile(lib1, "LICENSE", listOf("Apache-2.0 OR MIT")),
+                TestFile(lib1, "src/a.c", listOf("GPL-2.0-only")),
+                TestFile(lib1, "src/b.c", listOf("LicenseRef-unknown")),
+                TestFile(lib1, "src/test/t.c", listOf("MIT"), listOf("Copyright (C) Tester")),
+                TestFile(lib2, "LICENSE", listOf("MIT", "Apache-2.0 OR MIT"))
+            ),
+            projects = setOf(sampleProject),
+            excluded = setOf(lib2)
+        )
+
+        configure(
+            run,
+            ResolvedFindingConfigurations(
+                identifier = lib1,
+                licenseFindingCurations = mapOf(
+                    run.licenseFinding(lib1, "src/a.c", "GPL-2.0-only") to curate("BSD-3-Clause"),
+                    run.licenseFinding(lib1, "src/b.c", "LicenseRef-unknown") to curate("NONE")
+                ),
+                pathExcludes = mapOf("src/test/t.c" to setOf(PathExclude("src/test/**", "TEST_OF"))),
+                notChosenLicenses = setOf(NotChosenLicense("Apache-2.0", "Apache-2.0 OR MIT", "MIT"))
+            ),
+            classifications = ResolvedLicenseClassifications(
+                categories = setOf(ResolvedLicenseCategory("permissive"), ResolvedLicenseCategory("copyleft")),
+                categorizations = mapOf(
+                    "Apache-2.0" to setOf("permissive"),
+                    "BSD-3-Clause" to setOf("permissive"),
+                    "MIT" to setOf("permissive"),
+                    "GPL-2.0-only" to setOf("copyleft")
+                )
+            )
+        )
+
+        listOf(false, true).forEach {
+            val builder = RunDetectedLicensesProjectionBuilder(it)
+            val key = ProjectionKey(run.ortRunId, builder.type)
+            ProjectionRegistry(dbExtension.db).requestBuild(key, builder.schemaVersion)
+            dbExtension.db.transaction { builder.build(run.ortRunId) }
+        }
+
+        return DetectedLicensesProjection(run.ortRunId, configured)
     }
 }
 
