@@ -58,6 +58,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   };
 });
 
+vi.mock('@/hooks/use-user', () => ({
+  useUser: () => ({ username: 'admin' }),
+}));
+
 const UsersComponent = Route.options.component!;
 
 const createUser = (username: string) => ({
