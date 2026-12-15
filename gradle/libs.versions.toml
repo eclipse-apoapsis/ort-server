@@ -69,7 +69,7 @@ schemaKenerator = "2.7.2"
 slf4j = "2.0.20"
 testContainers = "2.0.5"
 typesafeConfig = "1.4.10"
-wiremock = "3.13.2"
+wiremock = "3.13.3"
 
 [plugins]
 buildConfig = { id = "com.github.gmazzo.buildconfig", version.ref = "buildConfigPlugin" }
