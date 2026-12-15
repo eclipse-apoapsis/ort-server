@@ -234,6 +234,14 @@ internal val sampleProject = Identifier("Gradle", "", "project", "1.0")
 internal val lib1 = Identifier("Maven", "com.example", "lib1", "1.0")
 internal val lib2 = Identifier("Maven", "com.example", "lib2", "1.0")
 
+/**
+ * Return the package URL that the fixtures generate for the package with the given [identifier], or null for the
+ * project of the sample data, as projects have no package URL.
+ */
+internal fun testPurl(identifier: Identifier): String? =
+    "pkg:${identifier.type}/${identifier.namespace}/${identifier.name}@${identifier.version}"
+        .takeUnless { identifier == sampleProject }
+
 internal fun curate(concludedLicense: String) =
     LicenseFindingCuration(
         path = "**",
