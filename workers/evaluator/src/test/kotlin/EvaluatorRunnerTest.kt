@@ -49,12 +49,15 @@ import org.eclipse.apoapsis.ortserver.config.ConfigException
 import org.eclipse.apoapsis.ortserver.config.ConfigManager
 import org.eclipse.apoapsis.ortserver.config.Path
 import org.eclipse.apoapsis.ortserver.config.ResolvedConfigContext
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.ResolvedFileFindings
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.ProviderPluginConfiguration
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.ResolvableProviderPluginConfig
 import org.eclipse.apoapsis.ortserver.model.ResolvableSecret
 import org.eclipse.apoapsis.ortserver.model.SecretSource
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFinding
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
 import org.eclipse.apoapsis.ortserver.model.runs.repository.RuleViolationResolution as ServerRuleViolationResolution
 import org.eclipse.apoapsis.ortserver.model.runs.repository.RuleViolationResolutionReason as ServerRuleViolationResolutionReason
@@ -197,6 +200,51 @@ class EvaluatorRunnerTest : WordSpec({
                     "LicenseRef-detected1-concluded AND LicenseRef-detected2 AND LicenseRef-detected3"
                 effectiveLicense shouldBe "LicenseRef-concluded"
             }
+        }
+
+        "resolve the configurations applied to the findings of the resolved files" {
+            val ruleSet = testRuleSet.copy(evaluatorRules = PACKAGE_CONFIGURATION_RULES)
+            adminConfigService.initRuleSet(ruleSet)
+
+            val resolvedFiles = OrtTestData.scanResult.summary.licenseFindings.mapIndexed { index, finding ->
+                ResolvedFileFindings(
+                    identifier = OrtTestData.pkgIdentifier.mapToModel(),
+                    path = finding.location.path,
+                    licenseFindings = mapOf(index + 1L to finding.mapToModel()),
+                    copyrightFindings = emptyMap()
+                )
+            }
+
+            val result = runner.run(
+                OrtTestData.result,
+                EvaluatorJobConfiguration(),
+                createWorkerContext(),
+                resolvedFiles
+            )
+
+            // The package configuration of the test data excludes the path of LicenseRef-detected-excluded, which is
+            // the first finding, and curates LicenseRef-detected1, which is the second finding.
+            result.findingConfigurations.shouldNotBeNull() should containExactly(
+                ResolvedFindingConfigurations(
+                    identifier = OrtTestData.pkgIdentifier.mapToModel(),
+                    licenseFindingCurations = mapOf(
+                        ResolvedFinding("file1", 2) to OrtTestData.licenseFindingCuration.mapToModel()
+                    ),
+                    pathExcludes = mapOf("excluded/file" to setOf(OrtTestData.pathExclude.mapToModel()))
+                )
+            )
+        }
+
+        "not resolve the configurations applied to the findings if there are no resolved files" {
+            adminConfigService.initRuleSet(testRuleSet)
+
+            val result = runner.run(
+                OrtTestData.result,
+                EvaluatorJobConfiguration(),
+                createWorkerContext()
+            )
+
+            result.findingConfigurations should beNull()
         }
 
         "resolve the licenses of the projects" {

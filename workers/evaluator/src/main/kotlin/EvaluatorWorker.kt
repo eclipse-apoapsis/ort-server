@@ -19,6 +19,8 @@
 
 package org.eclipse.apoapsis.ortserver.workers.evaluator
 
+import kotlin.coroutines.cancellation.CancellationException
+
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
@@ -64,7 +66,13 @@ internal class EvaluatorWorker(
 
             val ortResult = ortRunService.generateOrtResult(ortRun)
 
-            val evaluatorRunnerResult = runner.run(ortResult, job.configuration, context)
+            // The resolved files are only used to display the findings, so loading them must not fail the job.
+            val resolvedFiles = runCatching { ortRunService.getResolvedFileFindings(ortRun.id) }.onFailure {
+                if (it is CancellationException) throw it
+                logger.error("Could not load the resolved files with findings for evaluator job '$jobId'.", it)
+            }.getOrNull()
+
+            val evaluatorRunnerResult = runner.run(ortResult, job.configuration, context, resolvedFiles)
 
             db.transaction {
                 getValidEvaluatorJob(job.id)
@@ -77,6 +85,17 @@ internal class EvaluatorWorker(
                     ortRunService.storeIssues(ortRun.id, it)
                 }
                 ortRunService.storeResolvedItems(ortRun.id, evaluatorRunnerResult.resolvedItems)
+            }
+
+            // Storing the configurations applied to the findings must not fail the evaluator job either, so this is
+            // done in a separate transaction that does not roll back the result of the evaluator run.
+            evaluatorRunnerResult.findingConfigurations?.also { configurations ->
+                runCatching {
+                    db.transaction { ortRunService.storeResolvedFindingConfigurations(ortRun.id, configurations) }
+                }.onFailure {
+                    if (it is CancellationException) throw it
+                    logger.error("Could not store the data resolved for the findings for evaluator job '$jobId'.", it)
+                }
             }
 
             val allRuleViolations = evaluatorRunnerResult.evaluatorRun.violations

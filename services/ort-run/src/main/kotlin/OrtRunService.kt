@@ -24,11 +24,14 @@ import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportNotFoundException
 import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportStorageService
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.GetResolvedFindingsForOrtRunQuery
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.ResolvedFileFindings
 import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.GetFindingsForScannerRunQuery
 import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.ScanResultFindings
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFiles as storeResolvedFilesInDb
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFindingConfigurations as storeResolvedFindingConfigurationsInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedLicenseExpressions as storeResolvedLicenseExpressionsInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses as storeResolvedPackageLicensesInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProjectLicenses as storeResolvedProjectLicensesInDb
@@ -69,6 +72,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.Package
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
@@ -609,6 +613,24 @@ class OrtRunService(
      */
     suspend fun storeResolvedLicenseExpressions(ortRunId: Long, licensesByExpression: Map<String, Set<String>>) {
         db.transaction { storeResolvedLicenseExpressionsInDb(ortRunId, licensesByExpression) }
+    }
+
+    /**
+     * Return the resolved files of the ORT run with the given [ortRunId] with their license and copyright findings,
+     * associated by their database IDs, or null if the findings of the run were not resolved.
+     */
+    suspend fun getResolvedFileFindings(ortRunId: Long): List<ResolvedFileFindings>? =
+        db.transaction { GetResolvedFindingsForOrtRunQuery(ortRunId).execute() }
+
+    /**
+     * Store how ORT applies the configuration of the ORT run with the given [ortRunId] to the findings of its resolved
+     * files, and mark the findings of the scanner run as configured.
+     */
+    suspend fun storeResolvedFindingConfigurations(
+        ortRunId: Long,
+        configurations: List<ResolvedFindingConfigurations>
+    ) {
+        db.transaction { storeResolvedFindingConfigurationsInDb(ortRunId, configurations) }
     }
 
     /** Store the provided resolved [packageCurations] associated with the [ortRunId]. */

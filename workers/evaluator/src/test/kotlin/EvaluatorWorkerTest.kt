@@ -41,6 +41,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.components.resolutions.ruleviolations.RuleViolationResolutionService
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.ResolvedFileFindings
 import org.eclipse.apoapsis.ortserver.dao.test.mockkTransaction
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJob
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
@@ -54,9 +55,11 @@ import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.repository.IssueResolution
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerRun
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
@@ -125,6 +128,7 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { storeEvaluatorRun(any()) } returns mockk()
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
             coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+            coEvery { getResolvedFileFindings(any()) } returns null
             coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -182,7 +186,7 @@ class EvaluatorWorkerTest : StringSpec({
             resolvedProjectLicenses = resolvedProjectLicenses
         )
         val runner = mockk<EvaluatorRunner>()
-        coEvery { runner.run(any(), any(), any()) } returns evaluatorResult
+        coEvery { runner.run(any(), any(), any(), any()) } returns evaluatorResult
 
         val worker = EvaluatorWorker(
             mockk(),
@@ -236,6 +240,7 @@ class EvaluatorWorkerTest : StringSpec({
         val ortRunService = mockk<OrtRunService> {
             coEvery { generateOrtResult(any(), failIfRepoInfoMissing = true) } returns OrtResult.EMPTY
             coEvery { getEvaluatorJob(any()) } returns evaluatorJob
+            coEvery { getResolvedFileFindings(any()) } returns null
             coEvery { startEvaluatorJob(any()) } returns evaluatorJob
         }
 
@@ -248,7 +253,7 @@ class EvaluatorWorkerTest : StringSpec({
         }
 
         val runner = mockk<EvaluatorRunner>()
-        coEvery { runner.run(any(), any(), any()) } throws testException
+        coEvery { runner.run(any(), any(), any(), any()) } throws testException
 
         val worker = EvaluatorWorker(mockk(), runner, ortRunService, mockContextFactory(context), environmentService)
 
@@ -262,6 +267,7 @@ class EvaluatorWorkerTest : StringSpec({
                 ortRunService.storeEvaluatorRun(any())
                 ortRunService.storeResolvedPackageLicenses(any(), any())
                 ortRunService.storeResolvedProjectLicenses(any(), any())
+                ortRunService.storeResolvedFindingConfigurations(any(), any())
             }
         }
     }
@@ -292,6 +298,7 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { storeEvaluatorRun(any()) } returns mockk()
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
             coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+            coEvery { getResolvedFileFindings(any()) } returns null
             coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -307,7 +314,7 @@ class EvaluatorWorkerTest : StringSpec({
         }
 
         val runner = spyk(EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>(), mockk()))
-        coEvery { runner.run(any(), any(), any()) } returns EvaluatorRunnerResult(
+        coEvery { runner.run(any(), any(), any(), any()) } returns EvaluatorRunnerResult(
             OrtTestData.evaluatorRun, emptyList(), ResolvedItemsResult.EMPTY, emptyList(), emptyList()
         )
         val worker = EvaluatorWorker(
@@ -355,6 +362,7 @@ class EvaluatorWorkerTest : StringSpec({
             coEvery { storeEvaluatorRun(any()) } returns mockk()
             coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
             coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+            coEvery { getResolvedFileFindings(any()) } returns null
             coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -380,7 +388,7 @@ class EvaluatorWorkerTest : StringSpec({
         }.mapKeys { (violation, _) -> violation.mapToModel() }
 
         val runner = spyk(EvaluatorRunner(mockk(), mockk(), mockk<RuleViolationResolutionService>(), mockk()))
-        coEvery { runner.run(any(), any(), any()) } returns EvaluatorRunnerResult(
+        coEvery { runner.run(any(), any(), any(), any()) } returns EvaluatorRunnerResult(
             OrtTestData.evaluatorRun,
             emptyList(),
             ResolvedItemsResult(ruleViolations = resolvedViolations),
@@ -454,6 +462,116 @@ class EvaluatorWorkerTest : StringSpec({
         }
     }
 
+    "The configurations applied to the findings should be stored if the findings are resolved" {
+        val identifier = Identifier("Maven", "com.example", "package", "1.0")
+        val resolvedFiles = listOf(ResolvedFileFindings(identifier, "LICENSE", emptyMap(), emptyMap()))
+        val findingConfigurations = listOf(
+            ResolvedFindingConfigurations(
+                identifier = identifier,
+                pathExcludes = mapOf("LICENSE" to setOf(PathExclude("LICENSE", "OTHER")))
+            )
+        )
+
+        val ortRunService = mockOrtRunService().apply {
+            coEvery { getResolvedFileFindings(ORT_RUN_ID) } returns resolvedFiles
+            coEvery { storeResolvedFindingConfigurations(any(), any()) } just runs
+        }
+
+        val context = mockk<WorkerContext> {
+            every { this@mockk.ortRun } returns mockOrtRun()
+        }
+
+        val environmentService = mockk<EnvironmentService> {
+            coEvery { setupAuthenticationForCurrentRun(context) } just runs
+        }
+
+        val runner = mockk<EvaluatorRunner> {
+            coEvery { run(any(), any(), any(), resolvedFiles) } returns EvaluatorRunnerResult(
+                evaluatorRun = OrtTestData.evaluatorRun.copy(violations = emptyList()),
+                packageConfigurations = emptyList(),
+                resolvedItems = ResolvedItemsResult.EMPTY,
+                resolvedPackageLicenses = emptyList(),
+                resolvedProjectLicenses = emptyList(),
+                findingConfigurations = findingConfigurations
+            )
+        }
+
+        val worker = EvaluatorWorker(mockk(), runner, ortRunService, mockContextFactory(context), environmentService)
+
+        mockkTransaction {
+            worker.run(EVALUATOR_JOB_ID, TRACE_ID) shouldBe RunResult.Success
+
+            coVerify(exactly = 1) {
+                ortRunService.storeResolvedFindingConfigurations(ORT_RUN_ID, findingConfigurations)
+            }
+        }
+    }
+
+    "The configurations applied to the findings should not be stored if they were not resolved" {
+        val ortRunService = mockOrtRunService()
+
+        val result = runWorker(
+            ortRunService,
+            EvaluatorRunnerResult(
+                evaluatorRun = OrtTestData.evaluatorRun.copy(violations = emptyList()),
+                packageConfigurations = emptyList(),
+                resolvedItems = ResolvedItemsResult.EMPTY,
+                resolvedPackageLicenses = emptyList(),
+                resolvedProjectLicenses = emptyList()
+            )
+        )
+
+        result shouldBe RunResult.Success
+
+        coVerify(exactly = 0) { ortRunService.storeResolvedFindingConfigurations(any(), any()) }
+    }
+
+    "The evaluator job should not fail if the configurations applied to the findings cannot be stored" {
+        val ortRunService = mockOrtRunService().apply {
+            coEvery { storeResolvedFindingConfigurations(any(), any()) } throws IllegalStateException("Test exception.")
+        }
+
+        val result = runWorker(
+            ortRunService,
+            EvaluatorRunnerResult(
+                evaluatorRun = OrtTestData.evaluatorRun.copy(violations = emptyList()),
+                packageConfigurations = emptyList(),
+                resolvedItems = ResolvedItemsResult.EMPTY,
+                resolvedPackageLicenses = emptyList(),
+                resolvedProjectLicenses = emptyList(),
+                findingConfigurations = emptyList()
+            )
+        )
+
+        result shouldBe RunResult.Success
+
+        coVerify(exactly = 1) {
+            ortRunService.storeEvaluatorRun(any())
+            ortRunService.storeResolvedFindingConfigurations(ORT_RUN_ID, emptyList())
+        }
+    }
+
+    "The evaluator job should not fail if the resolved files with findings cannot be loaded" {
+        val ortRunService = mockOrtRunService().apply {
+            coEvery { getResolvedFileFindings(any()) } throws IllegalStateException("Test exception.")
+        }
+
+        val result = runWorker(
+            ortRunService,
+            EvaluatorRunnerResult(
+                evaluatorRun = OrtTestData.evaluatorRun.copy(violations = emptyList()),
+                packageConfigurations = emptyList(),
+                resolvedItems = ResolvedItemsResult.EMPTY,
+                resolvedPackageLicenses = emptyList(),
+                resolvedProjectLicenses = emptyList()
+            )
+        )
+
+        result shouldBe RunResult.Success
+
+        coVerify(exactly = 1) { ortRunService.storeEvaluatorRun(any()) }
+    }
+
     "An ignore result should be returned for an invalid job" {
         val invalidJob = evaluatorJob.copy(status = JobStatus.FINISHED)
         val ortRunService = mockk<OrtRunService> {
@@ -510,6 +628,7 @@ private fun mockOrtRunService() = mockk<OrtRunService> {
     coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
     coEvery { storeResolvedItems(any(), any()) } just runs
     coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+    coEvery { getResolvedFileFindings(any()) } returns null
     coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
     coEvery { storeIssues(any(), any()) } just runs
 }
@@ -525,7 +644,7 @@ private suspend fun runWorker(ortRunService: OrtRunService, runnerResult: Evalua
     }
 
     val runner = mockk<EvaluatorRunner> {
-        coEvery { run(any(), any(), any()) } returns runnerResult
+        coEvery { run(any(), any(), any(), any()) } returns runnerResult
     }
 
     val worker = EvaluatorWorker(mockk(), runner, ortRunService, mockContextFactory(context), environmentService)

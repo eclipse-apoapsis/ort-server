@@ -23,12 +23,15 @@ import org.eclipse.apoapsis.ortserver.components.adminconfig.AdminConfigService
 import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionService
 import org.eclipse.apoapsis.ortserver.components.resolutions.ruleviolations.RuleViolationResolutionService
 import org.eclipse.apoapsis.ortserver.config.Path
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.ResolvedFileFindings
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.RepositoryId
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
+import org.eclipse.apoapsis.ortserver.services.ortrun.resolveFindingConfigurations
 import org.eclipse.apoapsis.ortserver.services.ortrun.resolveLicenses
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
 import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
@@ -42,6 +45,7 @@ import org.ossreviewtoolkit.model.Identifier
 import org.ossreviewtoolkit.model.OrtResult
 import org.ossreviewtoolkit.model.config.CopyrightGarbage
 import org.ossreviewtoolkit.model.config.PackageConfiguration
+import org.ossreviewtoolkit.model.licenses.DefaultLicenseInfoProvider
 import org.ossreviewtoolkit.model.licenses.LicenseClassifications
 import org.ossreviewtoolkit.model.utils.FileArchiver
 import org.ossreviewtoolkit.plugins.packageconfigurationproviders.api.CompositePackageConfigurationProvider
@@ -73,11 +77,15 @@ class EvaluatorRunner(
      * The rule set script and the license classifications file are downloaded from the configuration using the
      * respective paths specified in [config]. In case the path to the license classifications file is not provided,
      * an empty [LicenseClassifications] is passed to the Evaluator.
+     *
+     * If the [resolvedFiles] of the ORT run with their findings are provided, it is also resolved how ORT applies the
+     * configuration of the run to these findings.
      */
     suspend fun run(
         ortResult: OrtResult,
         config: EvaluatorJobConfiguration,
-        workerContext: WorkerContext
+        workerContext: WorkerContext,
+        resolvedFiles: List<ResolvedFileFindings>? = null
     ): EvaluatorRunnerResult {
         val ruleSetName = workerContext.ortRun.resolvedJobConfigs?.ruleSet
         if (ruleSetName == null) {
@@ -143,6 +151,22 @@ class EvaluatorRunner(
         val evaluatorRun = evaluator.runScript(script)
         val resolvedLicenses = resolvedOrtResult.resolveLicenses(licenseInfoResolver, issueSource = "Evaluator")
 
+        // Resolving the configurations applied to the findings must not fail the evaluator job, as they are only used
+        // to display the findings.
+        val findingConfigurations = resolvedFiles?.let { files ->
+            runCatching {
+                resolveFindingConfigurations(
+                    licenseInfoProvider = DefaultLicenseInfoProvider(resolvedOrtResult),
+                    copyrightGarbage = copyrightGarbage,
+                    files = files,
+                    resolvedLicenses = resolvedLicenses.packageLicenses + resolvedLicenses.projectLicenses,
+                    licenseFilePatterns = licenseInfoResolver.licenseFilePatterns
+                )
+            }.onFailure {
+                logger.error("Could not resolve the configurations applied to the findings.", it)
+            }.getOrNull()
+        }
+
         val resolvedItems = resolutionProvider.matchResolutions(
             issuesByIdentifier = resolvedLicenses.issues.groupBy(
                 { it.identifier?.mapToOrt() ?: Identifier.EMPTY },
@@ -158,7 +182,8 @@ class EvaluatorRunner(
             resolvedItems,
             resolvedLicenses.packageLicenses,
             resolvedLicenses.projectLicenses,
-            resolvedLicenses.issues
+            resolvedLicenses.issues,
+            findingConfigurations
         )
     }
 }
@@ -189,5 +214,11 @@ data class EvaluatorRunnerResult(
      * The issues that occurred during the evaluation, in addition to the rule violations found by the rules. Rules
      * cannot create issues, so these are created by the evaluator worker itself.
      */
-    val issues: List<Issue> = emptyList()
+    val issues: List<Issue> = emptyList(),
+
+    /**
+     * How ORT applies the configuration of the ORT run to the findings of its resolved files, or null if the findings
+     * of the run are not resolved, or if this could not be resolved.
+     */
+    val findingConfigurations: List<ResolvedFindingConfigurations>? = null
 )
