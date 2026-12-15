@@ -45,6 +45,7 @@ import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.components.resolutions.issues.IssueResolutionService
 import org.eclipse.apoapsis.ortserver.config.ConfigManager
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.ResolvedFileFindings
 import org.eclipse.apoapsis.ortserver.dao.test.mockkTransaction
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJob
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
@@ -59,10 +60,12 @@ import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsR
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.reporter.Report
 import org.eclipse.apoapsis.ortserver.model.runs.reporter.ReporterRun
+import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerRun
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
@@ -106,6 +109,7 @@ private val reporterJob = ReporterJob(
     errorMessage = null
 )
 
+@Suppress("LargeClass")
 class ReporterWorkerTest : StringSpec({
     fun mockContext(): WorkerContext =
         mockk<WorkerContext>(relaxed = true) {
@@ -490,6 +494,7 @@ class ReporterWorkerTest : StringSpec({
             coEvery { getAdvisorRunForOrtRun(ORT_RUN_ID) } returns advisorRun
             coEvery { getAnalyzerRunForOrtRun(ORT_RUN_ID) } returns analyzerRun
             coEvery { getEvaluatorJobForOrtRun(ORT_RUN_ID) } returns null // No evaluator job
+            coEvery { getResolvedFileFindings(ORT_RUN_ID) } returns null
             coEvery { getHierarchyForOrtRun(ORT_RUN_ID) } returns hierarchy
             coEvery { getOrtRepositoryInformation(ortRun) } returns mockk()
             coEvery { getOrtRun(ORT_RUN_ID) } returns ortRun
@@ -556,7 +561,7 @@ class ReporterWorkerTest : StringSpec({
         }
     }
 
-    "The resolved package and project licenses should be stored if no evaluator job is configured" {
+    "The resolved licenses and finding configurations should be stored if no evaluator job is configured" {
         val analyzerRun = mockk<AnalyzerRun>()
         val advisorRun = mockk<AdvisorRun>()
         val scannerRun = mockk<ScannerRun>()
@@ -581,6 +586,262 @@ class ReporterWorkerTest : StringSpec({
             coEvery { getAdvisorRunForOrtRun(ORT_RUN_ID) } returns advisorRun
             coEvery { getAnalyzerRunForOrtRun(ORT_RUN_ID) } returns analyzerRun
             coEvery { getEvaluatorJobForOrtRun(ORT_RUN_ID) } returns null // No evaluator job
+            coEvery { getResolvedFileFindings(ORT_RUN_ID) } returns null
+            coEvery { getHierarchyForOrtRun(ORT_RUN_ID) } returns hierarchy
+            coEvery { getOrtRepositoryInformation(ortRun) } returns mockk()
+            coEvery { getOrtRun(ORT_RUN_ID) } returns ortRun
+            coEvery { getReporterJob(REPORTER_JOB_ID) } returns reporterJob
+            coEvery { getResolvedConfiguration(ortRun) } returns ResolvedConfiguration()
+            coEvery { getScannerRunForOrtRun(ORT_RUN_ID) } returns scannerRun
+            coEvery { startReporterJob(REPORTER_JOB_ID) } returns reporterJob
+            coEvery { storeReporterRun(any()) } just runs
+            coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
+            coEvery { storeResolvedItems(any(), any()) } just runs
+            coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+            coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
+        }
+
+        val context = mockk<WorkerContext> {
+            every { this@mockk.configManager } returns mockConfigManager()
+            every { this@mockk.ortRun } returns ortRun
+        }
+        val contextFactory = mockContextFactory(context)
+
+        val environmentService = mockk<EnvironmentService> {
+            coEvery { setupAuthenticationForCurrentRun(context) } just runs
+        }
+
+        val resolvedPackageLicenses = listOf(
+            ResolvedLicenses(
+                identifier = OrtTestData.pkgIdentifier.mapToModel(),
+                concludedLicense = null,
+                declaredLicense = "MIT",
+                detectedLicense = null,
+                effectiveLicense = "MIT",
+                appliedLicenseChoices = emptyList()
+            )
+        )
+        val resolvedProjectLicenses = listOf(
+            ResolvedLicenses(
+                identifier = OrtTestData.project.id.mapToModel(),
+                concludedLicense = null,
+                declaredLicense = "Apache-2.0",
+                detectedLicense = null,
+                effectiveLicense = "Apache-2.0",
+                appliedLicenseChoices = emptyList()
+            )
+        )
+        val resolvedFiles = listOf(
+            ResolvedFileFindings(OrtTestData.pkgIdentifier.mapToModel(), "LICENSE", emptyMap(), emptyMap())
+        )
+        val findingConfigurations = listOf(
+            ResolvedFindingConfigurations(
+                identifier = OrtTestData.pkgIdentifier.mapToModel(),
+                pathExcludes = mapOf("LICENSE" to setOf(PathExclude("LICENSE", "OTHER")))
+            )
+        )
+        val runnerResult = ReporterRunnerResult(
+            reports = mapOf("report.html" to 12345L),
+            resolvedPackageConfigurations = emptyList(),
+            resolvedItems = null,
+            resolvedPackageLicenses = resolvedPackageLicenses,
+            resolvedProjectLicenses = resolvedProjectLicenses,
+            issues = emptyList(),
+            findingConfigurations = findingConfigurations
+        )
+        coEvery { ortRunService.getResolvedFileFindings(ORT_RUN_ID) } returns resolvedFiles
+        coEvery { ortRunService.storeResolvedFindingConfigurations(any(), any()) } just runs
+        coEvery { ortRunService.updateIssueHowToFixTexts(any(), any()) } returns 0
+
+        val runner = mockk<ReporterRunner> {
+            coEvery {
+                run(any(), reporterJob.configuration, null, context, resolvedFiles)
+            } returns runnerResult
+        }
+
+        val link = ReportDownloadLink("https://report.example.org/ap1/$ORT_RUN_ID/someToken", Instant.DISTANT_FUTURE)
+        val linkGenerator = mockk<ReportDownloadLinkGenerator> {
+            every { generateLink(ORT_RUN_ID) } returns link
+        }
+
+        val worker = ReporterWorker(
+            contextFactory,
+            mockk(),
+            environmentService,
+            runner,
+            ortRunService,
+            linkGenerator,
+            mockk(relaxed = true),
+            mockIssueResolutionService()
+        )
+
+        mockkTransaction {
+            val result = worker.run(REPORTER_JOB_ID, TRACE_ID)
+
+            result shouldBe RunResult.Success
+        }
+
+        coVerify(exactly = 1) {
+            ortRunService.storeResolvedPackageLicenses(ORT_RUN_ID, resolvedPackageLicenses)
+            ortRunService.storeResolvedProjectLicenses(ORT_RUN_ID, resolvedProjectLicenses)
+            ortRunService.storeResolvedFindingConfigurations(ORT_RUN_ID, findingConfigurations)
+        }
+    }
+
+    "The reporter job should not fail if the configurations applied to the findings cannot be stored" {
+        val analyzerRun = mockk<AnalyzerRun>()
+        val advisorRun = mockk<AdvisorRun>()
+        val scannerRun = mockk<ScannerRun>()
+        val hierarchy = mockk<Hierarchy>()
+        val ortRun = mockk<OrtRun> {
+            every { id } returns ORT_RUN_ID
+            every { labels } returns mapOf("projectName" to "Test project")
+            every { organizationId } returns ORGANIZATION_ID
+            every { repositoryId } returns REPOSITORY_ID
+            every { resolvedJobConfigContext } returns ""
+            every { resolvedJobConfigs } returns null
+            every { revision } returns "main"
+        }
+
+        every { analyzerRun.mapToOrt() } returns mockk()
+        every { advisorRun.mapToOrt() } returns mockk()
+        every { scannerRun.mapToOrt() } returns mockk()
+        every { ortRun.mapToOrt(any(), any(), any(), any(), any(), any()) } returns OrtTestData.result
+
+        val ortRunService = mockk<OrtRunService> {
+            coEvery { generateOrtResult(ortRun, failIfRepoInfoMissing = false) } returns OrtTestData.result
+            coEvery { getAdvisorRunForOrtRun(ORT_RUN_ID) } returns advisorRun
+            coEvery { getAnalyzerRunForOrtRun(ORT_RUN_ID) } returns analyzerRun
+            coEvery { getEvaluatorJobForOrtRun(ORT_RUN_ID) } returns null // No evaluator job
+            coEvery { getResolvedFileFindings(ORT_RUN_ID) } returns null
+            coEvery { getHierarchyForOrtRun(ORT_RUN_ID) } returns hierarchy
+            coEvery { getOrtRepositoryInformation(ortRun) } returns mockk()
+            coEvery { getOrtRun(ORT_RUN_ID) } returns ortRun
+            coEvery { getReporterJob(REPORTER_JOB_ID) } returns reporterJob
+            coEvery { getResolvedConfiguration(ortRun) } returns ResolvedConfiguration()
+            coEvery { getScannerRunForOrtRun(ORT_RUN_ID) } returns scannerRun
+            coEvery { startReporterJob(REPORTER_JOB_ID) } returns reporterJob
+            coEvery { storeReporterRun(any()) } just runs
+            coEvery { storeResolvedPackageConfigurations(any(), any()) } just runs
+            coEvery { storeResolvedItems(any(), any()) } just runs
+            coEvery { storeResolvedPackageLicenses(any(), any()) } just runs
+            coEvery { storeResolvedProjectLicenses(any(), any()) } just runs
+        }
+
+        val context = mockk<WorkerContext> {
+            every { this@mockk.configManager } returns mockConfigManager()
+            every { this@mockk.ortRun } returns ortRun
+        }
+        val contextFactory = mockContextFactory(context)
+
+        val environmentService = mockk<EnvironmentService> {
+            coEvery { setupAuthenticationForCurrentRun(context) } just runs
+        }
+
+        val resolvedPackageLicenses = listOf(
+            ResolvedLicenses(
+                identifier = OrtTestData.pkgIdentifier.mapToModel(),
+                concludedLicense = null,
+                declaredLicense = "MIT",
+                detectedLicense = null,
+                effectiveLicense = "MIT",
+                appliedLicenseChoices = emptyList()
+            )
+        )
+        val resolvedProjectLicenses = listOf(
+            ResolvedLicenses(
+                identifier = OrtTestData.project.id.mapToModel(),
+                concludedLicense = null,
+                declaredLicense = "Apache-2.0",
+                detectedLicense = null,
+                effectiveLicense = "Apache-2.0",
+                appliedLicenseChoices = emptyList()
+            )
+        )
+        val resolvedFiles = listOf(
+            ResolvedFileFindings(OrtTestData.pkgIdentifier.mapToModel(), "LICENSE", emptyMap(), emptyMap())
+        )
+        val findingConfigurations = listOf(
+            ResolvedFindingConfigurations(
+                identifier = OrtTestData.pkgIdentifier.mapToModel(),
+                pathExcludes = mapOf("LICENSE" to setOf(PathExclude("LICENSE", "OTHER")))
+            )
+        )
+        val runnerResult = ReporterRunnerResult(
+            reports = mapOf("report.html" to 12345L),
+            resolvedPackageConfigurations = emptyList(),
+            resolvedItems = null,
+            resolvedPackageLicenses = resolvedPackageLicenses,
+            resolvedProjectLicenses = resolvedProjectLicenses,
+            issues = emptyList(),
+            findingConfigurations = findingConfigurations
+        )
+        coEvery { ortRunService.getResolvedFileFindings(ORT_RUN_ID) } returns resolvedFiles
+        coEvery {
+            ortRunService.storeResolvedFindingConfigurations(any(), any())
+        } throws IllegalStateException("Test exception.")
+        coEvery { ortRunService.updateIssueHowToFixTexts(any(), any()) } returns 0
+
+        val runner = mockk<ReporterRunner> {
+            coEvery {
+                run(any(), reporterJob.configuration, null, context, resolvedFiles)
+            } returns runnerResult
+        }
+
+        val link = ReportDownloadLink("https://report.example.org/ap1/$ORT_RUN_ID/someToken", Instant.DISTANT_FUTURE)
+        val linkGenerator = mockk<ReportDownloadLinkGenerator> {
+            every { generateLink(ORT_RUN_ID) } returns link
+        }
+
+        val worker = ReporterWorker(
+            contextFactory,
+            mockk(),
+            environmentService,
+            runner,
+            ortRunService,
+            linkGenerator,
+            mockk(relaxed = true),
+            mockIssueResolutionService()
+        )
+
+        mockkTransaction {
+            val result = worker.run(REPORTER_JOB_ID, TRACE_ID)
+
+            result shouldBe RunResult.Success
+        }
+
+        coVerify(exactly = 1) {
+            ortRunService.storeReporterRun(any())
+            ortRunService.storeResolvedFindingConfigurations(ORT_RUN_ID, findingConfigurations)
+        }
+    }
+
+    "The reporter job should not fail if the resolved files with findings cannot be loaded" {
+        val analyzerRun = mockk<AnalyzerRun>()
+        val advisorRun = mockk<AdvisorRun>()
+        val scannerRun = mockk<ScannerRun>()
+        val hierarchy = mockk<Hierarchy>()
+        val ortRun = mockk<OrtRun> {
+            every { id } returns ORT_RUN_ID
+            every { labels } returns mapOf("projectName" to "Test project")
+            every { organizationId } returns ORGANIZATION_ID
+            every { repositoryId } returns REPOSITORY_ID
+            every { resolvedJobConfigContext } returns ""
+            every { resolvedJobConfigs } returns null
+            every { revision } returns "main"
+        }
+
+        every { analyzerRun.mapToOrt() } returns mockk()
+        every { advisorRun.mapToOrt() } returns mockk()
+        every { scannerRun.mapToOrt() } returns mockk()
+        every { ortRun.mapToOrt(any(), any(), any(), any(), any(), any()) } returns OrtTestData.result
+
+        val ortRunService = mockk<OrtRunService> {
+            coEvery { generateOrtResult(ortRun, failIfRepoInfoMissing = false) } returns OrtTestData.result
+            coEvery { getAdvisorRunForOrtRun(ORT_RUN_ID) } returns advisorRun
+            coEvery { getAnalyzerRunForOrtRun(ORT_RUN_ID) } returns analyzerRun
+            coEvery { getEvaluatorJobForOrtRun(ORT_RUN_ID) } returns null // No evaluator job
+            coEvery { getResolvedFileFindings(ORT_RUN_ID) } returns null
             coEvery { getHierarchyForOrtRun(ORT_RUN_ID) } returns hierarchy
             coEvery { getOrtRepositoryInformation(ortRun) } returns mockk()
             coEvery { getOrtRun(ORT_RUN_ID) } returns ortRun
@@ -633,11 +894,12 @@ class ReporterWorkerTest : StringSpec({
             resolvedProjectLicenses = resolvedProjectLicenses,
             issues = emptyList()
         )
+        coEvery { ortRunService.getResolvedFileFindings(ORT_RUN_ID) } throws IllegalStateException("Test exception.")
         coEvery { ortRunService.updateIssueHowToFixTexts(any(), any()) } returns 0
 
         val runner = mockk<ReporterRunner> {
             coEvery {
-                run(any(), reporterJob.configuration, null, context)
+                run(any(), reporterJob.configuration, null, context, null)
             } returns runnerResult
         }
 
@@ -663,10 +925,8 @@ class ReporterWorkerTest : StringSpec({
             result shouldBe RunResult.Success
         }
 
-        coVerify(exactly = 1) {
-            ortRunService.storeResolvedPackageLicenses(ORT_RUN_ID, resolvedPackageLicenses)
-            ortRunService.storeResolvedProjectLicenses(ORT_RUN_ID, resolvedProjectLicenses)
-        }
+        coVerify(exactly = 1) { ortRunService.storeReporterRun(any()) }
+        coVerify(exactly = 0) { ortRunService.storeResolvedFindingConfigurations(any(), any()) }
     }
 
     "An ignored result should be returned for an invalid job" {

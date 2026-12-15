@@ -39,15 +39,18 @@ import org.eclipse.apoapsis.ortserver.components.adminconfig.ReporterAsset
 import org.eclipse.apoapsis.ortserver.components.adminconfig.ReporterConfig
 import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportStorageService
 import org.eclipse.apoapsis.ortserver.config.Path
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.ResolvedFileFindings
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.PluginConfig
 import org.eclipse.apoapsis.ortserver.model.ReporterJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsResult
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
+import org.eclipse.apoapsis.ortserver.services.ortrun.resolveFindingConfigurations
 import org.eclipse.apoapsis.ortserver.services.ortrun.resolveLicenses
 import org.eclipse.apoapsis.ortserver.shared.coroutines.Virtual
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
@@ -62,6 +65,7 @@ import org.ossreviewtoolkit.model.OrtResult
 import org.ossreviewtoolkit.model.config.CopyrightGarbage
 import org.ossreviewtoolkit.model.config.PackageConfiguration
 import org.ossreviewtoolkit.model.config.Resolutions
+import org.ossreviewtoolkit.model.licenses.DefaultLicenseInfoProvider
 import org.ossreviewtoolkit.model.licenses.LicenseClassifications
 import org.ossreviewtoolkit.model.licenses.LicenseInfoResolver
 import org.ossreviewtoolkit.model.utils.DefaultResolutionProvider
@@ -105,7 +109,8 @@ class ReporterRunner(
         ortResult: OrtResult,
         config: ReporterJobConfiguration,
         evaluatorConfig: EvaluatorJobConfiguration?,
-        context: WorkerContext
+        context: WorkerContext,
+        resolvedFiles: List<ResolvedFileFindings>? = null
     ): ReporterRunnerResult {
         val adminConfig = adminConfigService.loadAdminConfig(context.resolvedConfigurationContext)
         val ruleSet = adminConfig.getRuleSet(context.ortRun.resolvedJobConfigs?.ruleSet)
@@ -198,6 +203,25 @@ class ReporterRunner(
         val resolvedLicenses = resolvedOrtResult.takeIf { evaluatorConfig == null }
             ?.resolveLicenses(licenseInfoResolver, issueSource = "Reporter")
 
+        // Like the licenses, only resolve the configurations applied to the findings of the resolved files if not
+        // already resolved by the evaluator. This must not fail the reporter job, as they are only used to display the
+        // findings.
+        val findingConfigurations = resolvedLicenses?.let { licenses ->
+            resolvedFiles?.let { files ->
+                runCatching {
+                    resolveFindingConfigurations(
+                        licenseInfoProvider = DefaultLicenseInfoProvider(resolvedOrtResult),
+                        copyrightGarbage = copyrightGarbage,
+                        files = files,
+                        resolvedLicenses = licenses.packageLicenses + licenses.projectLicenses,
+                        licenseFilePatterns = licenseInfoResolver.licenseFilePatterns
+                    )
+                }.onFailure {
+                    logger.error("Could not resolve the configurations applied to the findings.", it)
+                }.getOrNull()
+            }
+        }
+
         val issues = buildList {
             howToFixTexts.failureIssue?.let(::add)
             addAll(reportIssues)
@@ -217,7 +241,8 @@ class ReporterRunner(
             resolvedPackageLicenses = resolvedLicenses?.packageLicenses,
             resolvedProjectLicenses = resolvedLicenses?.projectLicenses,
             issues = issues,
-            issuesWithHowToFix = issuesWithHowToFix
+            issuesWithHowToFix = issuesWithHowToFix,
+            findingConfigurations = findingConfigurations
         )
     }
 
@@ -445,7 +470,13 @@ data class ReporterRunnerResult(
     val issues: List<Issue> = emptyList(),
 
     /** The issues of the ORT run for which a how-to-fix text was calculated, with the how-to-fix text set. */
-    val issuesWithHowToFix: List<Issue> = emptyList()
+    val issuesWithHowToFix: List<Issue> = emptyList(),
+
+    /**
+     * How ORT applies the configuration of the ORT run to the findings of its resolved files, or null if this was
+     * already resolved by the evaluator, if the findings of the run are not resolved, or if this could not be resolved.
+     */
+    val findingConfigurations: List<ResolvedFindingConfigurations>? = null
 )
 
 private data class HowToFixTexts(
