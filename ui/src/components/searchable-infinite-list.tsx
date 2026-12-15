@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/command';
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
@@ -37,6 +38,11 @@ import { cn } from '@/lib/utils';
 type SearchableInfiniteListProps<TItem> = {
   /** What opens the list, for example a chevron or a combobox button. */
   trigger: ReactNode;
+  /**
+   * Places the trigger inside a larger element that the list then opens under, for a trigger that
+   * is only one part of a control.
+   */
+  renderAnchor?: (trigger: ReactNode) => ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   list: InfiniteList<TItem>;
@@ -71,6 +77,7 @@ type SearchableInfiniteListProps<TItem> = {
  */
 export function SearchableInfiniteList<TItem>({
   trigger,
+  renderAnchor,
   open,
   onOpenChange,
   list,
@@ -104,9 +111,15 @@ export function SearchableInfiniteList<TItem>({
     }
   }, [inView, hasNextPage, isFetchingNextPage]);
 
+  const popoverTrigger = <PopoverTrigger asChild>{trigger}</PopoverTrigger>;
+
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      {renderAnchor ? (
+        <PopoverAnchor asChild>{renderAnchor(popoverTrigger)}</PopoverAnchor>
+      ) : (
+        popoverTrigger
+      )}
       <PopoverContent
         align={align}
         className={cn(
