@@ -46,6 +46,7 @@ import {
   FormMessage,
 } from '@/components/ui/form.tsx';
 import { Input } from '@/components/ui/input.tsx';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { ApiError } from '@/lib/api-error';
 import { toast, toastError } from '@/lib/toast';
 
@@ -108,8 +109,8 @@ const EditInfrastructureServicePage = () => {
     },
   });
 
-  const onSubmit = (values: FormSchema) => {
-    mutateAsync({
+  const onSubmit = async (values: FormSchema) => {
+    await mutateAsync({
       path: {
         repositoryId: Number.parseInt(params.repoId),
         serviceName: params.serviceName,
@@ -133,6 +134,7 @@ const EditInfrastructureServicePage = () => {
       <SheetSection title='Service details'>
         <Card className='max-w-2xl'>
           <Form {...form}>
+            <UnsavedChangesGuard control={form.control} />
             <form
               onSubmit={form.handleSubmit(onSubmit)}
               className='flex flex-col gap-6'

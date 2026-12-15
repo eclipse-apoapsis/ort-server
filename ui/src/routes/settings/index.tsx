@@ -34,6 +34,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { toast } from '@/lib/toast';
 import { packageIdTypeSchema } from '@/schemas';
 import { useUserSettingsStore } from '@/store/user-settings.store';
@@ -57,6 +58,8 @@ const SettingsPage = () => {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setPackageIdType(values.packageIdType);
+    // The form stays on the page, with the saved values as its new starting point.
+    form.reset(values);
     toast.info('Preferences', {
       description: `Preferences saved to browser cookies.`,
     });
@@ -72,6 +75,7 @@ const SettingsPage = () => {
         <Card className='max-w-2xl'>
           <CardContent>
             <Form {...form}>
+              <UnsavedChangesGuard control={form.control} />
               <form
                 onSubmit={form.handleSubmit(onSubmit)}
                 className='space-y-8'

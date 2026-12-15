@@ -42,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { getRepositoryTypeLabel } from '@/lib/types';
 import { repositoryFormSchema, type RepositoryFormValues } from '@/schemas';
 
@@ -83,6 +84,7 @@ export const EditRepositoryForm = ({
   return (
     <Card className='max-w-2xl'>
       <Form {...form}>
+        <UnsavedChangesGuard control={form.control} />
         <form
           onSubmit={form.handleSubmit(submit)}
           className='flex flex-col gap-6'

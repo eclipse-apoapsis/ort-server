@@ -189,6 +189,7 @@ describe('RepositorySettingsPage', () => {
       )
     );
     expect(mocks.navigate).toHaveBeenCalledWith({
+      ignoreBlocker: true,
       to: '/organizations/$orgId/products/$productId',
       params: { orgId: '1', productId: '2' },
     });

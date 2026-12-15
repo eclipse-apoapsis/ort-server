@@ -160,6 +160,19 @@ describe('usePluginSelection', () => {
   });
 
   describe('setAllSelected', () => {
+    it.each([true, false])(
+      'counts selecting or clearing all plugins (%s) as a change',
+      (selected) => {
+        const { selection, dirtyFields } = renderSelection({
+          defaultValues: { plugins: ['C'] },
+        });
+
+        act(() => selection().setAllSelected(selected));
+
+        expect(dirtyFields().plugins).toBeTruthy();
+      }
+    );
+
     it('enables all plugins in their original order and sets missing scopes', () => {
       const { selection, values } = renderSelection({
         withScannerScope: true,

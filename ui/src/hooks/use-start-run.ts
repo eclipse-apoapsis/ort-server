@@ -105,6 +105,10 @@ export function useStartRun({
     isStarting: mutation.isPending,
     isLoading:
       organization.isPending || product.isPending || repository.isPending,
-    loadError: organization.error ?? product.error ?? repository.error,
+    // Only a failed first load is an error of the form. A failed later reload keeps the loaded
+    // data, and with it the form and the changes in it.
+    loadError: [organization, product, repository].find(
+      (query) => query.isLoadingError
+    )?.error,
   };
 }

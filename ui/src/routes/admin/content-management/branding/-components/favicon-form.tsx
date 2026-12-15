@@ -25,7 +25,6 @@ import { z } from 'zod';
 
 import {
   getServerSettingByKeyOptions,
-  getServerSettingByKeyQueryKey,
   setServerSettingByKeyMutation,
 } from '@/api/@tanstack/react-query.gen';
 import { LoadError } from '@/components/load-error';
@@ -48,8 +47,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { ApiError } from '@/lib/api-error';
 import { toast, toastError } from '@/lib/toast';
+import { showSavedSetting } from './show-saved-setting';
 
 // In both URL fields, a valid URL or an empty string is accepted
 const formSchema = z.object({
@@ -62,8 +63,8 @@ export function FaviconForm() {
 
   const {
     data: dbFavicon,
-    isFetching: isFaviconFetching,
-    isError: isFaviconError,
+    isPending: isFaviconLoading,
+    isLoadingError: isFaviconError,
     error: faviconError,
   } = useQuery({
     ...getServerSettingByKeyOptions({ path: { key: 'FAVICON_URL' } }),
@@ -81,11 +82,6 @@ export function FaviconForm() {
     {
       ...setServerSettingByKeyMutation(),
       onSuccess() {
-        queryClient.invalidateQueries({
-          queryKey: getServerSettingByKeyQueryKey({
-            path: { key: 'FAVICON_URL' },
-          }),
-        });
         toast.info('Favicon saved', {
           description: `The favicon was saved successfully.`,
         });
@@ -106,9 +102,17 @@ export function FaviconForm() {
         key: 'FAVICON_URL',
       },
     });
+    showSavedSetting(queryClient, 'FAVICON_URL', {
+      isEnabled: values.isEnabled,
+      value: values.faviconUrl,
+    });
   }
 
-  if (isFaviconFetching) {
+  // The fields and Reset wait while saving, as the form starts over from the saved setting
+  // afterwards.
+  const isSaving = form.formState.isSubmitting;
+
+  if (isFaviconLoading) {
     return <LoadingIndicator />;
   }
 
@@ -125,6 +129,7 @@ export function FaviconForm() {
       </p>
       <Card className='max-w-2xl'>
         <Form {...form}>
+          <UnsavedChangesGuard control={form.control} />
           <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
             <CardContent className='space-y-4'>
               <FormField
@@ -133,7 +138,7 @@ export function FaviconForm() {
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} disabled={isSaving} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -148,6 +153,7 @@ export function FaviconForm() {
                       <Switch
                         checked={field.value}
                         onCheckedChange={field.onChange}
+                        disabled={isSaving}
                       />
                     </FormControl>
                     <FormLabel>Enable customization</FormLabel>
@@ -163,6 +169,7 @@ export function FaviconForm() {
                     type='button'
                     variant='outline'
                     onClick={() => form.reset()}
+                    disabled={isSaving}
                   >
                     Reset
                   </Button>

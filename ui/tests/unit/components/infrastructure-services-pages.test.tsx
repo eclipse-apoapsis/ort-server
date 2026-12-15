@@ -357,6 +357,45 @@ describe('infrastructure services pages', () => {
     );
   });
 
+  it('returns to the services after creating a service without asking to discard changes', async () => {
+    // The answer arrives only after the page has rendered again, as it does from a server.
+    let answer: (value: { data: InfrastructureService }) => void = () => {};
+    mocks.postOrganizationInfrastructureService.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    const level = createLevels[0]!;
+    const CreateComponent = level.route.options.component!;
+    const { user } = renderInteractiveWithRouter(<CreateComponent />, {
+      path: level.path,
+      routes: [
+        ...level.routes,
+        {
+          path: '/organizations/$orgId/infrastructure-services/',
+          component: () => <div>Services</div>,
+        },
+      ],
+      withQueryClient: true,
+    });
+
+    await user.type(await screen.findByLabelText('Name'), 'central');
+    await user.type(
+      screen.getByLabelText('URL Prefix'),
+      'https://repo.example.com'
+    );
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() =>
+      expect(mocks.postOrganizationInfrastructureService).toHaveBeenCalled()
+    );
+    answer({ data: services[0]! });
+
+    expect(await screen.findByText('Services')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('alertdialog', { name: 'Discard unsaved changes?' })
+    ).not.toBeInTheDocument();
+  });
+
   it.each(editLevels)(
     'opens the same help for a field of the $level edit form as the create form',
     async (level) => {

@@ -40,6 +40,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { useUser } from '@/hooks/use-user';
 import { ApiError } from '@/lib/api-error';
 import { productCreated } from '@/lib/entity-cache';
@@ -101,6 +102,7 @@ const CreateProductPage = () => {
       <SheetSection title='Product details'>
         <Card className='max-w-2xl'>
           <Form {...form}>
+            <UnsavedChangesGuard control={form.control} />
             <form
               onSubmit={form.handleSubmit(onSubmit)}
               className='flex flex-col gap-6'

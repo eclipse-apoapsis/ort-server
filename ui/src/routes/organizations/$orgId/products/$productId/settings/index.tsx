@@ -51,6 +51,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { useProductPermission } from '@/hooks/use-authorization';
 import { ApiError } from '@/lib/api-error';
 import { productDeleted, productUpdated } from '@/lib/entity-cache';
@@ -129,6 +130,8 @@ const ProductSettingsPage = () => {
       });
       productDeleted(queryClient, product);
       navigate({
+        // The deletion has been confirmed, so unsaved changes in the form do not hold it up.
+        ignoreBlocker: true,
         to: '/organizations/$orgId',
         params: { orgId: params.orgId },
       });
@@ -155,6 +158,7 @@ const ProductSettingsPage = () => {
       <SheetSection title='Edit product'>
         <Card className='max-w-2xl'>
           <Form {...form}>
+            <UnsavedChangesGuard control={form.control} />
             <form
               onSubmit={form.handleSubmit(onSubmit)}
               className='flex flex-col gap-6'

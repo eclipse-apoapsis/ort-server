@@ -53,6 +53,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { useDebounce } from '@/hooks/use-debounce';
 import { jobConfigFields, runConfigFields } from '@/lib/job-config-fields';
 import type {
@@ -208,7 +209,9 @@ export const CreateRunForm = ({
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     values: pluginDefaults,
-    resetOptions: { keepDirtyValues: true, keepTouched: true },
+    // `keepDirty` keeps the form counted as changed when the defaults arrive after an edit, so
+    // that leaving it still asks first.
+    resetOptions: { keepDirtyValues: true, keepDirty: true, keepTouched: true },
   });
 
   // Dirty values kept by React Hook Form can still refer to removed plugins.
@@ -405,6 +408,7 @@ export const CreateRunForm = ({
         </div>
       </CardHeader>
       <Form {...form}>
+        <UnsavedChangesGuard control={form.control} />
         <form
           onSubmit={form.handleSubmit(submitForm, onValidationFailed)}
           // Only the create button creates a run, not Enter in a text field.

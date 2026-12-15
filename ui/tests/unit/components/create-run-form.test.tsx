@@ -19,7 +19,7 @@
 
 // @vitest-environment jsdom
 
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -608,6 +608,31 @@ describe('CreateRunForm', () => {
         }),
       })
     );
+  });
+
+  it('asks before leaving with an edit made before the plugin defaults arrived', async () => {
+    const { router, user } = renderSwappableForm(
+      [],
+      [advisorPlugin, scannerPlugin, ...packageManagerPlugins],
+      vi.fn(),
+      rerun,
+      true
+    );
+    await user.type(await screen.findByLabelText('Revision'), 'feature');
+    await user.click(screen.getByRole('button', { name: 'Swap plugins' }));
+
+    act(() => {
+      router.navigate({
+        to: '/organizations/$orgId/products/$productId/repositories/$repoId/create-run',
+        params: { orgId: '1', productId: '2', repoId: '4' },
+      });
+    });
+
+    expect(
+      await screen.findByRole('alertdialog', {
+        name: 'Discard unsaved changes?',
+      })
+    ).toBeVisible();
   });
 
   it('keeps typed option overrides and clears obsolete validation errors on a plugin change', async () => {

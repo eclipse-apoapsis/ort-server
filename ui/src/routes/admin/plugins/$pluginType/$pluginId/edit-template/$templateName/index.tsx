@@ -40,6 +40,7 @@ import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { ApiError } from '@/lib/api-error';
 import { queryClient, routePrefetchStaleTime } from '@/lib/query-client';
 import { toast, toastError } from '@/lib/toast';
@@ -183,6 +184,7 @@ const EditTemplate = () => {
       <SheetSection title='Template details'>
         <Card className='max-w-2xl'>
           <Form {...form}>
+            <UnsavedChangesGuard control={form.control} />
             <form onSubmit={form.handleSubmit(onSubmit)}>
               <CardContent className='space-y-4'>
                 <div className='grid gap-2'>

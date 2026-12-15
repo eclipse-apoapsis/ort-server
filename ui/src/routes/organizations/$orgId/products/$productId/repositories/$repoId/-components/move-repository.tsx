@@ -105,6 +105,8 @@ export const MoveRepository = ({
     onSuccess(data) {
       repositoryMoved(queryClient, data, Number.parseInt(params.productId!));
       navigate({
+        // The move has been confirmed, so unsaved changes in the form do not hold it up.
+        ignoreBlocker: true,
         to: '/organizations/$orgId/products/$productId/repositories/$repoId',
         params: {
           orgId: String(selectedOrg?.id),
