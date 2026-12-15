@@ -61,6 +61,8 @@ import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseCategory
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseClassifications
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.reporter.Report
@@ -68,6 +70,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.reporter.ReporterRun
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerRun
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
+import org.eclipse.apoapsis.ortserver.services.ortrun.ResolvedFindingLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.shared.orttestdata.OrtTestData
@@ -561,7 +564,7 @@ class ReporterWorkerTest : StringSpec({
         }
     }
 
-    "The resolved licenses and finding configurations should be stored if no evaluator job is configured" {
+    "The licenses and finding data resolved by the reporter should be stored if no evaluator job is configured" {
         val analyzerRun = mockk<AnalyzerRun>()
         val advisorRun = mockk<AdvisorRun>()
         val scannerRun = mockk<ScannerRun>()
@@ -640,6 +643,13 @@ class ReporterWorkerTest : StringSpec({
                 pathExcludes = mapOf("LICENSE" to setOf(PathExclude("LICENSE", "OTHER")))
             )
         )
+        val findingLicenses = ResolvedFindingLicenses(
+            licensesByExpression = mapOf("MIT" to setOf("MIT")),
+            classifications = ResolvedLicenseClassifications(
+                categories = setOf(ResolvedLicenseCategory("permissive")),
+                categorizations = mapOf("MIT" to setOf("permissive"))
+            )
+        )
         val runnerResult = ReporterRunnerResult(
             reports = mapOf("report.html" to 12345L),
             resolvedPackageConfigurations = emptyList(),
@@ -647,10 +657,13 @@ class ReporterWorkerTest : StringSpec({
             resolvedPackageLicenses = resolvedPackageLicenses,
             resolvedProjectLicenses = resolvedProjectLicenses,
             issues = emptyList(),
-            findingConfigurations = findingConfigurations
+            findingConfigurations = findingConfigurations,
+            findingLicenses = findingLicenses
         )
         coEvery { ortRunService.getResolvedFileFindings(ORT_RUN_ID) } returns resolvedFiles
         coEvery { ortRunService.storeResolvedFindingConfigurations(any(), any()) } just runs
+        coEvery { ortRunService.storeResolvedLicenseExpressions(any(), any()) } just runs
+        coEvery { ortRunService.storeResolvedLicenseClassifications(any(), any()) } just runs
         coEvery { ortRunService.updateIssueHowToFixTexts(any(), any()) } returns 0
 
         val runner = mockk<ReporterRunner> {
@@ -685,6 +698,8 @@ class ReporterWorkerTest : StringSpec({
             ortRunService.storeResolvedPackageLicenses(ORT_RUN_ID, resolvedPackageLicenses)
             ortRunService.storeResolvedProjectLicenses(ORT_RUN_ID, resolvedProjectLicenses)
             ortRunService.storeResolvedFindingConfigurations(ORT_RUN_ID, findingConfigurations)
+            ortRunService.storeResolvedLicenseExpressions(ORT_RUN_ID, findingLicenses.licensesByExpression)
+            ortRunService.storeResolvedLicenseClassifications(ORT_RUN_ID, findingLicenses.classifications)
         }
     }
 

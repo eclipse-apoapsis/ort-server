@@ -87,6 +87,9 @@ import org.eclipse.apoapsis.ortserver.model.SecretSource
 import org.eclipse.apoapsis.ortserver.model.Severity
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFinding
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseCategory
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseClassifications
+import org.eclipse.apoapsis.ortserver.services.ortrun.ResolvedFindingLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.shared.orttestdata.OrtTestData
@@ -101,6 +104,7 @@ import org.ossreviewtoolkit.model.config.CopyrightGarbage
 import org.ossreviewtoolkit.model.config.IssueResolution
 import org.ossreviewtoolkit.model.config.IssueResolutionReason
 import org.ossreviewtoolkit.model.config.Resolutions
+import org.ossreviewtoolkit.model.licenses.LicenseCategorization
 import org.ossreviewtoolkit.model.licenses.LicenseCategory
 import org.ossreviewtoolkit.model.licenses.LicenseClassifications
 import org.ossreviewtoolkit.model.utils.DefaultResolutionProvider
@@ -118,6 +122,7 @@ import org.ossreviewtoolkit.reporter.ReporterInput
 import org.ossreviewtoolkit.utils.common.enumSetOf
 import org.ossreviewtoolkit.utils.ort.Environment
 import org.ossreviewtoolkit.utils.ort.ORT_HOW_TO_FIX_TEXT_PROVIDER_FILENAME
+import org.ossreviewtoolkit.utils.spdxexpression.SpdxSingleLicenseExpression
 
 private const val RUN_ID = 20230522093727L
 private const val ORGANIZATION_ID = 20250707045021L
@@ -134,7 +139,10 @@ private val ruleSet = RuleSetTemplate(
 private val copyrightGarbage = CopyrightGarbage(setOf("copyrightFoo", "copyrightBar"))
 
 private val licenseClassifications = LicenseClassifications(
-    categories = listOf(LicenseCategory("testLicense"))
+    categories = listOf(LicenseCategory("testLicense")),
+    categorizations = listOf(
+        LicenseCategorization(SpdxSingleLicenseExpression.parse("LicenseRef-detected3"), setOf("testLicense"))
+    )
 )
 
 private val resolutions = Resolutions(
@@ -676,6 +684,37 @@ class ReporterRunnerTest : WordSpec({
             )
         }
 
+        "resolve the licenses of the findings with their classifications if no evaluator job is configured" {
+            val runner = createRunner(config = testReportConfig)
+
+            val reporter = reporterFactoryMock(TEST_REPORT_FORMAT)
+            mockReporterFactoryAll(TEST_REPORT_FORMAT to reporter)
+
+            val result = runner.run(
+                ortResult = OrtTestData.result,
+                config = ReporterJobConfiguration(formats = listOf(TEST_REPORT_FORMAT)),
+                evaluatorConfig = null,
+                mockContext(),
+                resolvedFiles = createResolvedFiles()
+            )
+
+            // The license of the last finding of the test data is categorized by the license classifications, and
+            // the license of the second finding is curated by the package configuration.
+            result.findingLicenses shouldBe ResolvedFindingLicenses(
+                licensesByExpression = listOf(
+                    "LicenseRef-detected-excluded",
+                    "LicenseRef-detected1",
+                    "LicenseRef-detected2",
+                    "LicenseRef-detected3",
+                    "LicenseRef-detected1-concluded"
+                ).associateWith { setOf(it) },
+                classifications = ResolvedLicenseClassifications(
+                    categories = setOf(ResolvedLicenseCategory("testLicense")),
+                    categorizations = mapOf("LicenseRef-detected3" to setOf("testLicense"))
+                )
+            )
+        }
+
         "not resolve the configurations applied to the findings if they were resolved by the evaluator" {
             val runner = createRunner(config = testReportConfig)
 
@@ -691,6 +730,7 @@ class ReporterRunnerTest : WordSpec({
             )
 
             result.findingConfigurations should beNull()
+            result.findingLicenses should beNull()
         }
 
         "not resolve the configurations applied to the findings if there are no resolved files" {
@@ -707,6 +747,7 @@ class ReporterRunnerTest : WordSpec({
             )
 
             result.findingConfigurations should beNull()
+            result.findingLicenses should beNull()
         }
 
         "resolve secrets in the package configuration provider configurations" {

@@ -48,9 +48,11 @@ import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsR
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
+import org.eclipse.apoapsis.ortserver.services.ortrun.ResolvedFindingLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.services.ortrun.resolveFindingConfigurations
+import org.eclipse.apoapsis.ortserver.services.ortrun.resolveFindingLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.resolveLicenses
 import org.eclipse.apoapsis.ortserver.shared.coroutines.Virtual
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
@@ -222,6 +224,16 @@ class ReporterRunner(
             }
         }
 
+        // Like the configurations applied to the findings, the licenses of the findings and their classifications are
+        // only used to display the findings, so resolving them must not fail the reporter job.
+        val findingLicenses = findingConfigurations?.let { configurations ->
+            runCatching {
+                resolveFindingLicenses(licenseClassifications, resolvedFiles.orEmpty(), configurations)
+            }.onFailure {
+                logger.error("Could not resolve the licenses of the findings and their classifications.", it)
+            }.getOrNull()
+        }
+
         val issues = buildList {
             howToFixTexts.failureIssue?.let(::add)
             addAll(reportIssues)
@@ -242,7 +254,8 @@ class ReporterRunner(
             resolvedProjectLicenses = resolvedLicenses?.projectLicenses,
             issues = issues,
             issuesWithHowToFix = issuesWithHowToFix,
-            findingConfigurations = findingConfigurations
+            findingConfigurations = findingConfigurations,
+            findingLicenses = findingLicenses
         )
     }
 
@@ -476,7 +489,13 @@ data class ReporterRunnerResult(
      * How ORT applies the configuration of the ORT run to the findings of its resolved files, or null if this was
      * already resolved by the evaluator, if the findings of the run are not resolved, or if this could not be resolved.
      */
-    val findingConfigurations: List<ResolvedFindingConfigurations>? = null
+    val findingConfigurations: List<ResolvedFindingConfigurations>? = null,
+
+    /**
+     * The licenses of the findings of the resolved files with their license classifications, or null if the
+     * [findingConfigurations] are null, or if they could not be resolved.
+     */
+    val findingLicenses: ResolvedFindingLicenses? = null
 )
 
 private data class HowToFixTexts(
