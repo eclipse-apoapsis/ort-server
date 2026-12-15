@@ -126,6 +126,7 @@ const ActionCell = ({ row }: AppCellContext<Secret, unknown>) => {
       </Tooltip>
       <DeleteDialog
         thingName={'secret'}
+        thingLabel={row.original.name}
         uiComponent={<DeleteIconButton />}
         disabled={canWriteSecrets !== true}
         onDelete={() =>

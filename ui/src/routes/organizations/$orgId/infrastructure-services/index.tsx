@@ -100,6 +100,7 @@ const ActionCell = ({
 
       <DeleteDialog
         thingName={'infrastructure service'}
+        thingLabel={row.original.name}
         uiComponent={<DeleteIconButton />}
         disabled={canWrite !== true}
         onDelete={() =>

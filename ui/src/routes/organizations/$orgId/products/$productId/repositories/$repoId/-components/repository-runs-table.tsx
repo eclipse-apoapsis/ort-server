@@ -16,12 +16,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * License-Filename: LICENSE
  */
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  useSuspenseQuery,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Timer } from 'lucide-react';
 
@@ -242,14 +237,6 @@ const CreatedCell = ({ summary }: { summary: OrtRunSummary }) => (
 const RunActions = ({ summary }: { summary: OrtRunSummary }) => {
   const queryClient = useQueryClient();
 
-  const repository = useSuspenseQuery({
-    ...getRepositoryOptions({
-      path: {
-        repositoryId: summary.repositoryId,
-      },
-    }),
-  });
-
   const { isAllowed: canTriggerRun } = useRepositoryPermission(
     summary.repositoryId,
     'TRIGGER_ORT_RUN'
@@ -293,13 +280,8 @@ const RunActions = ({ summary }: { summary: OrtRunSummary }) => {
         compact
       />
       <DeleteDialog
-        thingName={
-          <>
-            run with index <span className='font-bold'>{summary.index}</span>
-            from repository{' '}
-            <span className='font-bold'>{repository.data.url}</span>
-          </>
-        }
+        thingName='run'
+        thingLabel={summary.index}
         uiComponent={<DeleteIconButton />}
         onDelete={handleDelete}
         disabled={canDeleteRun === false}

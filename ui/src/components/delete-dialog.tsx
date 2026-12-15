@@ -42,6 +42,13 @@ interface DeleteDialogProps {
   thingName: ReactNode;
 
   /**
+   * An optional name of the item to delete, such as the name of a secret. Without a
+   * {@link thingId}, the dialog names the item with it, so that the user sees what is about to
+   * be deleted.
+   */
+  thingLabel?: ReactNode;
+
+  /**
    * An optional ID for the thing to delete. If set, this is used to confirm the
    * deletion by the user by entering the ID.
    */
@@ -93,6 +100,7 @@ interface DeleteDialogProps {
 
 export const DeleteDialog = ({
   thingName,
+  thingLabel,
   thingId,
   description,
   itemName,
@@ -147,6 +155,19 @@ export const DeleteDialog = ({
           </div>
         </AlertDialogHeader>
         <div className='flex flex-col gap-2 overflow-auto wrap-break-word'>
+          {!thingId && (
+            <AlertDialogDescription className='text-foreground'>
+              {thingLabel ? (
+                <>
+                  Delete the {thingName}{' '}
+                  <span className='font-semibold'>{thingLabel}</span>
+                </>
+              ) : (
+                <>Delete this {thingName}</>
+              )}
+              {itemName ? ` from the ${itemName}` : ''}?
+            </AlertDialogDescription>
+          )}
           <AlertDialogDescription>
             {description ??
               'Note that deletion is irreversible and might have unwanted side effects.'}
