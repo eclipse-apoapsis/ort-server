@@ -129,11 +129,14 @@ class ScannerWorker(
                     it.getKnownProvenancesWithoutVcsPath().values
                 }
 
-                resolveFiles(
+                val findings = ortRunService.getScanResultFindings(scannerRunId)
+                val files = resolveFiles(
                     scannerRunResult.scannerRun,
-                    ortRunService.getScanResultFindings(scannerRunId),
+                    findings,
                     ortRunService.getFileLists(provenances)
                 )
+
+                files to getSingleLicenses(files, findings)
             }.onFailure {
                 if (it is CancellationException) throw it
                 logger.error("Could not resolve the files with findings for scanner job '$jobId'.", it)
@@ -150,9 +153,12 @@ class ScannerWorker(
 
             // Storing the files must not fail the scanner job either, so this is done in a separate transaction that
             // does not roll back the result of the scanner run.
-            resolvedFiles?.also { files ->
+            resolvedFiles?.also { (files, licensesByExpression) ->
                 runCatching {
-                    db.transaction { ortRunService.storeResolvedFiles(scannerJob.ortRunId, files) }
+                    db.transaction {
+                        ortRunService.storeResolvedFiles(scannerJob.ortRunId, files)
+                        ortRunService.storeResolvedLicenseExpressions(scannerJob.ortRunId, licensesByExpression)
+                    }
                 }.onFailure {
                     if (it is CancellationException) throw it
                     logger.error("Could not store the files with findings for scanner job '$jobId'.", it)

@@ -23,6 +23,7 @@ import io.kotest.core.spec.style.WordSpec
 import io.kotest.matchers.collections.beEmpty
 import io.kotest.matchers.collections.containExactlyInAnyOrder
 import io.kotest.matchers.should
+import io.kotest.matchers.shouldBe
 
 import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.ScanResultFindings
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
@@ -251,6 +252,24 @@ class ResolvedFilesResolverTest : WordSpec({
             )
 
             resolveFiles(scannerRun, listOf(findings)) should beEmpty()
+        }
+    }
+
+    "getSingleLicenses" should {
+        "return the single licenses of the expressions of the findings assigned to the files" {
+            val provenance = repositoryProvenance("package")
+            val findings = findings(
+                provenance,
+                1L to license("Apache-2.0 OR MIT", "LICENSE"),
+                2L to license("MIT", "src/a.c"),
+                3L to license("GPL-2.0-only", "ignored/a.c")
+            )
+            val files = listOf(file("LICENSE", setOf(1L)), file("src/a.c", setOf(2L)))
+
+            getSingleLicenses(files, listOf(findings)) shouldBe mapOf(
+                "Apache-2.0 OR MIT" to setOf("Apache-2.0", "MIT"),
+                "MIT" to setOf("MIT")
+            )
         }
     }
 })

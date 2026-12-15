@@ -143,6 +143,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScanResultFindings(any()) } returns emptyList()
             coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { storeResolvedLicenseExpressions(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -250,6 +251,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScanResultFindings(any()) } returns emptyList()
             coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { storeResolvedLicenseExpressions(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -492,6 +494,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScanResultFindings(any()) } returns emptyList()
             coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { storeResolvedLicenseExpressions(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -569,6 +572,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScanResultFindings(any()) } returns emptyList()
             coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { storeResolvedLicenseExpressions(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -671,6 +675,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScanResultFindings(any()) } returns emptyList()
             coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { storeResolvedLicenseExpressions(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), capture(resolvedItemsSlot)) } just runs
         }
@@ -788,6 +793,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScanResultFindings(any()) } returns emptyList()
             coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { storeResolvedLicenseExpressions(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), capture(resolvedItemsSlot)) } just runs
         }
@@ -917,6 +923,7 @@ class ScannerWorkerTest : StringSpec({
             )
             coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { storeResolvedLicenseExpressions(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -949,6 +956,7 @@ class ScannerWorkerTest : StringSpec({
 
             coVerify(exactly = 1) {
                 ortRunService.getFileLists(setOf(provenance))
+                ortRunService.storeResolvedLicenseExpressions(ORT_RUN_ID, mapOf("MIT" to setOf("MIT")))
                 ortRunService.storeResolvedFiles(
                     ORT_RUN_ID,
                     listOf(
@@ -1007,6 +1015,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScanResultFindings(any()) } throws IllegalStateException("Test exception.")
             coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
+            coEvery { storeResolvedLicenseExpressions(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
         }
@@ -1039,6 +1048,7 @@ class ScannerWorkerTest : StringSpec({
 
             coVerify(exactly = 1) { ortRunService.finalizeScannerRun(any(), any()) }
             coVerify(exactly = 0) { ortRunService.storeResolvedFiles(any(), any()) }
+            coVerify(exactly = 0) { ortRunService.storeResolvedLicenseExpressions(any(), any()) }
         }
     }
 

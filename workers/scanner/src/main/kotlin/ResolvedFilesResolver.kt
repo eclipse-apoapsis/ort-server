@@ -21,6 +21,7 @@ package org.eclipse.apoapsis.ortserver.workers.scanner
 
 import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.ScanResultFindings
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.services.ortrun.getSingleLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 
@@ -158,6 +159,23 @@ internal fun resolveFiles(
             )
         }
     }
+}
+
+/**
+ * Return the license expressions of the stored license [findings] that are assigned to the resolved [files], with the
+ * single licenses they consist of.
+ */
+internal fun getSingleLicenses(
+    files: Collection<ResolvedFile>,
+    findings: Collection<ScanResultFindings>
+): Map<String, Set<String>> {
+    val licenseFindingIds = files.flatMapTo(mutableSetOf()) { it.licenseFindingIds }
+
+    val expressions = findings.flatMapTo(mutableSetOf()) { result ->
+        result.licenseFindings.filterKeys { it in licenseFindingIds }.values.map { it.spdxLicense }
+    }
+
+    return getSingleLicenses(expressions)
 }
 
 /** The IDs of the stored findings of a provenance and scanner. */
