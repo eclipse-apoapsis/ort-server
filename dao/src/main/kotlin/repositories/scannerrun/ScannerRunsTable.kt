@@ -45,6 +45,12 @@ object ScannerRunsTable : LongIdTable("scanner_runs") {
 
     /** Whether the findings ORT assigns to the packages and projects were stored for the ORT run. */
     val findingsResolved = bool("findings_resolved").default(false)
+
+    /**
+     * Whether it was stored for the ORT run how ORT applies the configuration of the run to the resolved findings,
+     * which is done by the evaluator or the reporter.
+     */
+    val findingsConfigured = bool("findings_configured").default(false)
 }
 
 class ScannerRunDao(id: EntityID<Long>) : LongEntity(id) {
@@ -60,6 +66,7 @@ class ScannerRunDao(id: EntityID<Long>) : LongEntity(id) {
     var startTime by ScannerRunsTable.startTime.transformToDatabasePrecision()
     var endTime by ScannerRunsTable.endTime.transformToDatabasePrecision()
     var findingsResolved by ScannerRunsTable.findingsResolved
+    var findingsConfigured by ScannerRunsTable.findingsConfigured
 
     val config by ScannerConfigurationDao optionalBackReferencedOn ScannerConfigurationsTable.scannerRunId
 
