@@ -24,8 +24,11 @@ import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportNotFoundException
 import org.eclipse.apoapsis.ortserver.components.reportstorage.ReportStorageService
+import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.GetFindingsForScannerRunQuery
+import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.ScanResultFindings
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunDao
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFiles as storeResolvedFilesInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses as storeResolvedPackageLicensesInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProjectLicenses as storeResolvedProjectLicensesInDb
 import org.eclipse.apoapsis.ortserver.dao.tables.NestedRepositoriesTable
@@ -64,6 +67,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.Package
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
@@ -573,6 +577,21 @@ class OrtRunService(
      */
     suspend fun storeResolvedProjectLicenses(ortRunId: Long, projectLicenses: List<ResolvedLicenses>) {
         db.transaction { storeResolvedProjectLicensesInDb(ortRunId, projectLicenses) }
+    }
+
+    /**
+     * Return the license and copyright findings of all scan results of the scanner run with the given [scannerRunId],
+     * associated by their database IDs.
+     */
+    suspend fun getScanResultFindings(scannerRunId: Long): List<ScanResultFindings> =
+        db.transaction { GetFindingsForScannerRunQuery(scannerRunId).execute() }
+
+    /**
+     * Store the [files] with the findings that ORT assigns to the packages and projects of the ORT run with the given
+     * [ortRunId], and mark the findings of the scanner run as resolved.
+     */
+    suspend fun storeResolvedFiles(ortRunId: Long, files: List<ResolvedFile>) {
+        db.transaction { storeResolvedFilesInDb(ortRunId, files) }
     }
 
     /** Store the provided resolved [packageCurations] associated with the [ortRunId]. */
