@@ -40,8 +40,8 @@ vi.mock('@tanstack/react-query', () => ({
   useQuery: () => mocks.queryState,
 }));
 
-vi.mock('@/api/@tanstack/react-query.gen', () => ({
-  getRunDetectedLicensesForIdentifierOptions: mocks.getOptions,
+vi.mock('@/components/licenses/detected-expressions', () => ({
+  getDetectedExpressionsOptions: mocks.getOptions,
 }));
 
 vi.mock('@/components/licenses', () => ({
@@ -240,17 +240,15 @@ describe('LicensesAccordion', () => {
     expect(container).toHaveTextContent(/Apache-2\.0,.*GPL-2\.0-only/);
   });
 
-  it('passes the raw identifier to the generated client for URL encoding', async () => {
+  it('requests the detected expressions of the identifier', async () => {
     mocks.queryState.data = ['MIT'];
 
     await renderAccordion();
 
-    expect(mocks.getOptions).toHaveBeenCalledWith({
-      path: {
-        runId: 42,
-        identifier: 'Maven:com.example:some library:1.0/rc%1',
-      },
-    });
+    expect(mocks.getOptions).toHaveBeenCalledWith(
+      42,
+      'Maven:com.example:some library:1.0/rc%1'
+    );
   });
 
   it('renders one link for a detected license', async () => {
@@ -275,12 +273,10 @@ describe('LicensesAccordion', () => {
 
     await renderAccordion(projectIdentifier, 84);
 
-    expect(mocks.getOptions).toHaveBeenCalledWith({
-      path: {
-        runId: 84,
-        identifier: 'Gradle::example-project:',
-      },
-    });
+    expect(mocks.getOptions).toHaveBeenCalledWith(
+      84,
+      'Gradle::example-project:'
+    );
     expect(defaultParseSearch(getLinkUrls()[0]!.search)).toMatchObject({
       expression: 'MIT',
       pkg: 'Gradle::example-project:',
