@@ -30,7 +30,6 @@ import org.eclipse.apoapsis.ortserver.components.authorization.routes.Authentica
 import org.eclipse.apoapsis.ortserver.components.authorization.routes.authorizationRoutes
 import org.eclipse.apoapsis.ortserver.components.dependencygraph.dependencyGraphRoutes
 import org.eclipse.apoapsis.ortserver.components.infrastructureservices.infrastructureServicesRoutes
-import org.eclipse.apoapsis.ortserver.components.licensefindings.licenseFindingRoutes
 import org.eclipse.apoapsis.ortserver.components.pluginmanager.pluginManagerRoutes
 import org.eclipse.apoapsis.ortserver.components.provenancefilestorage.provenanceFileStorageRoutes
 import org.eclipse.apoapsis.ortserver.components.resolutions.routes.resolutionRoutes
@@ -69,7 +68,6 @@ fun Application.configureRouting() {
                     authorizationRoutes()
                     dependencyGraphRoutes(get(), get(), get(), get())
                     infrastructureServicesRoutes(get())
-                    licenseFindingRoutes(get(), get())
                     organizations()
                     pluginManagerRoutes(get(), get(), get(), get(), get())
                     products()
