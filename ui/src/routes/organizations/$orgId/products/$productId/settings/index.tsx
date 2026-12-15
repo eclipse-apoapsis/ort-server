@@ -89,12 +89,8 @@ const ProductSettingsPage = () => {
       });
       productUpdated(queryClient, data);
       // The breadcrumb, and through it the document title, is written by the loader of the parent
-      // route, which navigating between its children does not re-run.
+      // route, which saving on this page does not re-run.
       await router.invalidate();
-      navigate({
-        to: '/organizations/$orgId/products/$productId',
-        params: { orgId: params.orgId, productId: params.productId },
-      });
     },
     onError(error: ApiError) {
       toastError(error.message, error);
@@ -110,7 +106,7 @@ const ProductSettingsPage = () => {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    await mutateAsync({
+    const saved = await mutateAsync({
       path: {
         productId: product.id,
       },
@@ -118,7 +114,11 @@ const ProductSettingsPage = () => {
         name: values.name,
         description: values.description,
       },
-    });
+    }).catch(() => undefined);
+    // The mutation has reported the error. The changes stay in the form to be saved again.
+    if (!saved) return;
+    // Stay on the page with the saved values as the new starting point of the form.
+    form.reset({ name: saved.name, description: saved.description || '' });
   }
 
   const { mutateAsync: deleteProduct } = useMutation({
@@ -167,7 +167,7 @@ const ProductSettingsPage = () => {
                     <FormItem>
                       <FormLabel>Name</FormLabel>
                       <FormControl autoFocus>
-                        <Input {...field} />
+                        <Input {...field} disabled={isPending} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -180,7 +180,7 @@ const ProductSettingsPage = () => {
                     <FormItem>
                       <FormLabel>Description</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} disabled={isPending} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -192,14 +192,10 @@ const ProductSettingsPage = () => {
                   <Button
                     type='button'
                     variant='outline'
-                    onClick={() =>
-                      navigate({
-                        to: '/organizations/' + params.orgId,
-                      })
-                    }
-                    disabled={isPending}
+                    onClick={() => form.reset()}
+                    disabled={isPending || !form.formState.isDirty}
                   >
-                    Cancel
+                    Reset
                   </Button>
                   <Button type='submit' disabled={isPending}>
                     {isPending ? (
@@ -208,7 +204,7 @@ const ProductSettingsPage = () => {
                         <Loader2 size={16} className='mx-3 animate-spin' />
                       </>
                     ) : (
-                      'Submit'
+                      'Save'
                     )}
                   </Button>
                 </div>

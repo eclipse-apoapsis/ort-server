@@ -28,6 +28,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 
+import type { Repository } from '@/api';
 import {
   getRepositoryInfrastructureServicesQueryKey,
   getRepositoryOptions,
@@ -51,6 +52,13 @@ import { toast, toastError } from '@/lib/toast';
 import { EditRepositoryForm } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/settings/-components/edit-repository-form';
 import { MoveRepository } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/-components';
 import type { RepositoryFormValues } from '@/schemas';
+
+const toFormValues = (repository: Repository): RepositoryFormValues => ({
+  description: repository.description || '',
+  name: repository.name || '',
+  url: repository.url,
+  type: repository.type,
+});
 
 export const RepositorySettingsPage = () => {
   const params = Route.useParams();
@@ -81,29 +89,24 @@ export const RepositorySettingsPage = () => {
       });
       repositoryUpdated(queryClient, data);
       // The breadcrumb, and through it the document title, is written by the loader of the parent
-      // route, which navigating between its children does not re-run.
+      // route, which saving on this page does not re-run.
       await router.invalidate();
-      navigate({
-        to: '/organizations/$orgId/products/$productId/repositories/$repoId',
-        params: {
-          orgId: params.orgId,
-          productId: params.productId,
-          repoId: params.repoId,
-        },
-      });
     },
     onError(error: ApiError) {
       toastError(error.message, error);
     },
   });
 
-  async function onSubmit(values: RepositoryFormValues) {
-    await mutateAsync({
+  async function onSubmit(
+    values: RepositoryFormValues
+  ): Promise<RepositoryFormValues> {
+    const saved = await mutateAsync({
       path: {
         repositoryId: repository.id,
       },
       body: values,
     });
+    return toFormValues(saved);
   }
 
   async function handleDelete() {
@@ -179,22 +182,8 @@ export const RepositorySettingsPage = () => {
       />
       <SheetSection title='Edit repository'>
         <EditRepositoryForm
-          defaultValues={{
-            description: repository.description || '',
-            name: repository.name || '',
-            url: repository.url,
-            type: repository.type,
-          }}
+          defaultValues={toFormValues(repository)}
           isPending={isPending}
-          onCancel={() =>
-            navigate({
-              to:
-                '/organizations/' +
-                params.orgId +
-                '/products/' +
-                params.productId,
-            })
-          }
           onSubmit={onSubmit}
         />
       </SheetSection>

@@ -150,7 +150,6 @@ const levels = [
     patchEntity: mocks.patchOrganization,
     deleteEntity: mocks.deleteOrganization,
     requestPath: { organizationId: 1 },
-    entityPath: '/organizations/1',
     parentPath: '/organizations',
     listKey: getOrganizationsQueryKey(),
   },
@@ -177,7 +176,6 @@ const levels = [
     patchEntity: mocks.patchProduct,
     deleteEntity: mocks.deleteProduct,
     requestPath: { productId: 2 },
-    entityPath: '/organizations/1/products/2',
     parentPath: '/organizations/1',
     listKey: getOrganizationProductsQueryKey({ path: { organizationId: 1 } }),
   },
@@ -231,7 +229,7 @@ const rename = async (
   const nameInput = await screen.findByLabelText('Name');
   await user.clear(nameInput);
   if (name) await user.type(nameInput, name);
-  await user.click(screen.getByRole('button', { name: 'Submit' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
 };
 
 describe('hierarchy entity pages', () => {
@@ -267,17 +265,20 @@ describe('hierarchy entity pages', () => {
   });
 
   describe.each(levels)('$level settings', (level) => {
-    it('renames the entity and shows the new name in the breadcrumb', async () => {
+    it('renames the entity, stays on the page and shows the new name in the breadcrumb', async () => {
       const { router, breadcrumbs, user } = renderRoutes(level);
       await waitFor(() =>
         expect(breadcrumbs[level.breadcrumb]).toBe(level.entity.name)
       );
+      const settingsPath = router.state.location.pathname;
 
       await rename(user, 'Renamed');
 
       await waitFor(() =>
-        expect(router.state.location.pathname).toBe(level.entityPath)
+        expect(breadcrumbs[level.breadcrumb]).toBe('Renamed')
       );
+      expect(router.state.location.pathname).toBe(settingsPath);
+      expect(screen.getByLabelText('Name')).toHaveValue('Renamed');
       expect(level.patchEntity).toHaveBeenCalledWith(
         expect.objectContaining({
           path: level.requestPath,
@@ -325,7 +326,7 @@ describe('hierarchy entity pages', () => {
   });
 
   describe('repository settings', () => {
-    it('renames the repository and shows the new name in the breadcrumb', async () => {
+    it('renames the repository, stays on the page and shows the new name in the breadcrumb', async () => {
       const { router, breadcrumbs, user } = renderRoutes({
         path: '/organizations/1/products/2/repositories/3/settings',
         routes: [
@@ -352,10 +353,9 @@ describe('hierarchy entity pages', () => {
 
       await rename(user, 'Renamed');
 
-      await waitFor(() =>
-        expect(router.state.location.pathname).toBe(
-          '/organizations/1/products/2/repositories/3'
-        )
+      await waitFor(() => expect(breadcrumbs.repo).toBe('Renamed'));
+      expect(router.state.location.pathname).toBe(
+        '/organizations/1/products/2/repositories/3/settings'
       );
       expect(mocks.patchRepository).toHaveBeenCalledWith(
         expect.objectContaining({

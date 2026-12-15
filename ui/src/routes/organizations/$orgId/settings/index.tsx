@@ -89,12 +89,8 @@ const OrganizationSettingsPage = () => {
       });
       organizationUpdated(queryClient, data);
       // The breadcrumb, and through it the document title, is written by the loader of the parent
-      // route, which navigating between its children does not re-run.
+      // route, which saving on this page does not re-run.
       await router.invalidate();
-      navigate({
-        to: '/organizations/$orgId',
-        params: { orgId: params.orgId },
-      });
     },
     onError(error: ApiError) {
       toastError(error.message, error);
@@ -110,7 +106,7 @@ const OrganizationSettingsPage = () => {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    await mutateAsync({
+    const saved = await mutateAsync({
       path: {
         organizationId: organization.id,
       },
@@ -118,7 +114,11 @@ const OrganizationSettingsPage = () => {
         name: values.name,
         description: values.description,
       },
-    });
+    }).catch(() => undefined);
+    // The mutation has reported the error. The changes stay in the form to be saved again.
+    if (!saved) return;
+    // Stay on the page with the saved values as the new starting point of the form.
+    form.reset({ name: saved.name, description: saved.description || '' });
   }
 
   const { mutateAsync: deleteOrganization } = useMutation({
@@ -166,7 +166,7 @@ const OrganizationSettingsPage = () => {
                     <FormItem>
                       <FormLabel>Name</FormLabel>
                       <FormControl autoFocus>
-                        <Input {...field} />
+                        <Input {...field} disabled={isPending} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -179,7 +179,7 @@ const OrganizationSettingsPage = () => {
                     <FormItem>
                       <FormLabel>Description</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} disabled={isPending} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -191,14 +191,10 @@ const OrganizationSettingsPage = () => {
                   <Button
                     type='button'
                     variant='outline'
-                    onClick={() =>
-                      navigate({
-                        to: '/organizations',
-                      })
-                    }
-                    disabled={isPending}
+                    onClick={() => form.reset()}
+                    disabled={isPending || !form.formState.isDirty}
                   >
-                    Cancel
+                    Reset
                   </Button>
                   <Button type='submit' disabled={isPending}>
                     {isPending ? (
@@ -207,7 +203,7 @@ const OrganizationSettingsPage = () => {
                         <Loader2 size={16} className='mx-3 animate-spin' />
                       </>
                     ) : (
-                      'Submit'
+                      'Save'
                     )}
                   </Button>
                 </div>
