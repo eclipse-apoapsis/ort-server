@@ -90,10 +90,14 @@ class OrtServerScanResultStorageTest : WordSpec() {
             provenance
         }
 
-    /** Create a [PackageProvenanceDao] for the given [vcsInfo] and associate it with [scannerRun]. */
+    /**
+     * Create a [PackageProvenanceDao] for the given [vcsInfo] and [resolvedRevision] and associate it with
+     * [scannerRun].
+     */
     private suspend fun createPackageProvenanceForVcs(
         scannerRun: ScannerRun,
-        vcsInfo: VcsInfo
+        vcsInfo: VcsInfo,
+        resolvedRevision: String = vcsInfo.revision
     ): PackageProvenanceDao =
         dbExtension.db.transaction {
             val identifier = IdentifierDao.getOrPut(
@@ -103,7 +107,7 @@ class OrtServerScanResultStorageTest : WordSpec() {
             val provenance = PackageProvenanceDao.new {
                 this.identifier = identifier
                 this.vcs = vcsDao
-                this.resolvedRevision = vcsInfo.revision
+                this.resolvedRevision = resolvedRevision
             }
             ScannerRunsPackageProvenancesTable.insertIfNotExists(scannerRun.id, provenance.id.value)
             provenance
@@ -127,6 +131,16 @@ class OrtServerScanResultStorageTest : WordSpec() {
                         (ScanResultPackageProvenancesTable.packageProvenanceId eq packageProvenance.id)
             }.count()
             count shouldBe 1L
+        }
+    }
+
+    /** Assert that [ScanResultPackageProvenancesTable] contains no row for [packageProvenance]. */
+    private suspend fun verifyNoJunctionRow(packageProvenance: PackageProvenanceDao) {
+        dbExtension.db.transaction {
+            val count = ScanResultPackageProvenancesTable.selectAll().where {
+                ScanResultPackageProvenancesTable.packageProvenanceId eq packageProvenance.id
+            }.count()
+            count shouldBe 0L
         }
     }
 
@@ -338,6 +352,38 @@ class OrtServerScanResultStorageTest : WordSpec() {
                 scanResultStorage.write(scanResult)
 
                 verifyJunctionRow(scanResult, packageProvenance)
+            }
+
+            // The following two tests document a known bug: The link requires the VCS info of the package to have the
+            // resolved revision and an empty path. As a result, such packages have no detected licenses. This will be
+            // fixed by storing the assignment of the findings to the packages as resolved by ORT.
+            "not link a VCS-provenance scan result to a package provenance with a tag revision" {
+                val vcsInfo = createVcsInfo()
+                val packageProvenance = createPackageProvenanceForVcs(
+                    scannerRun,
+                    vcsInfo.copy(revision = "v1.0.0"),
+                    resolvedRevision = vcsInfo.revision
+                )
+                val scanResult = createScanResult(
+                    "ScanCode",
+                    createIssue("source"),
+                    createRepositoryProvenance(vcsInfo.copy(revision = "v1.0.0"), vcsInfo.revision)
+                )
+
+                scanResultStorage.write(scanResult)
+
+                verifyNoJunctionRow(packageProvenance)
+            }
+
+            "not link a VCS-provenance scan result to a package provenance with a VCS path" {
+                val vcsInfo = createVcsInfo()
+                val packageProvenance = createPackageProvenanceForVcs(scannerRun, vcsInfo.copy(path = "module"))
+                val scanResult =
+                    createScanResult("ScanCode", createIssue("source"), createRepositoryProvenance(vcsInfo))
+
+                scanResultStorage.write(scanResult)
+
+                verifyNoJunctionRow(packageProvenance)
             }
 
             "link a cached (reused) scan result to the new scanner run's package provenance" {
