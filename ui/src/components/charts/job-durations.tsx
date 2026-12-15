@@ -27,6 +27,7 @@ import {
   RunsFilterForm,
   type RunsFilterValues,
 } from '@/components/form/runs-filter-form';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { SheetSection } from '@/components/page-header';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -35,7 +36,6 @@ import { config } from '@/config';
 import { convertDurationToHms } from '@/helpers/calculate-duration';
 import { layoutRunDurations, RUN_JOBS } from '@/helpers/run-jobs';
 import { useNow } from '@/hooks/use-now';
-import { toastError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 type JobDurationsProps = {
@@ -94,14 +94,6 @@ export const JobDurations = ({
         false)
   );
 
-  // Once per error rather than on every render, as the clock renders the chart every second. The
-  // runs on the page are those of the runs list, which tells about their errors itself.
-  useEffect(() => {
-    if (runsError && !showsVisibleRuns) {
-      toastError('Unable to load data', runsError);
-    }
-  }, [runsError, showsVisibleRuns]);
-
   // Whether the list goes on below what it shows. Scrollbars that show only while scrolling, as
   // in Firefox and on macOS and phones, do not tell, so the list fades out at its bottom.
   const listRef = useRef<HTMLUListElement>(null);
@@ -119,8 +111,11 @@ export const JobDurations = ({
     return <LoadingIndicator />;
   }
 
+  // The runs on the page are those of the runs list, which shows their error itself.
   if (runsIsError) {
-    return;
+    return showsVisibleRuns ? null : (
+      <LoadError what='run durations' error={runsError} />
+    );
   }
 
   if (runs.pagination.totalCount === 0) {

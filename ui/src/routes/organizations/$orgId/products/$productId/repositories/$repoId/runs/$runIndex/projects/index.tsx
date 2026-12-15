@@ -53,6 +53,7 @@ import {
   LicensesAccordion,
   SpdxExpressionBadgeGroup,
 } from '@/components/licenses';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { RenderProperty } from '@/components/render-property';
 import { Button } from '@/components/ui/button';
@@ -81,7 +82,6 @@ import {
   requestPreparedData,
 } from '@/lib/prepared-data';
 import { routePrefetchStaleTime } from '@/lib/query-client';
-import { toastError } from '@/lib/toast';
 import { getRepositoryTypeLabel } from '@/lib/types';
 import {
   declaredLicenseSearchParameterSchema,
@@ -611,8 +611,9 @@ const ProjectsComponent = () => {
   }
 
   if (isError || totalIsError || licensesIsError) {
-    toastError('Unable to load data', error || totalError || licensesError);
-    return;
+    return (
+      <LoadError what='projects' error={error || totalError || licensesError} />
+    );
   }
 
   const filtersInUse = columnFilters.length > 0;

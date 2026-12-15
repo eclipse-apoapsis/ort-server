@@ -25,6 +25,7 @@ import { useEffect, useRef } from 'react';
 import { DetectedLicense, PackageIdentifier } from '@/api';
 import { getRunPackagesWithDetectedLicenseOptions } from '@/api/@tanstack/react-query.gen';
 import { DataTable } from '@/components/data-table/data-table';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,7 +47,6 @@ import {
   panelKey,
   scrollOpenedPanelIntoView,
 } from '@/lib/scroll';
-import { toastError } from '@/lib/toast';
 import {
   licensePackagesTableStateSchema,
   packageIdTypeSchema,
@@ -226,8 +226,7 @@ export const DetectedLicensePackagesTable = ({
   }
 
   if (isError) {
-    toastError('Unable to load data', error);
-    return <></>;
+    return <LoadError what='packages' error={error} />;
   }
 
   const filtersInUse =

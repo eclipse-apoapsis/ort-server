@@ -33,6 +33,7 @@ import { zSeverity } from '@/api/zod.gen';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { MarkItems } from '@/components/data-table/mark-items';
 import { FormattedValue } from '@/components/formatted-value';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Resolutions } from '@/components/resolutions';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
@@ -74,7 +75,6 @@ import {
 import type { AppRow } from '@/hooks/use-app-table';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { ACTION_COLUMN_SIZE } from '@/lib/constants';
-import { toastError } from '@/lib/toast';
 import {
   ItemResolved,
   itemResolvedSchema,
@@ -429,8 +429,7 @@ const IssuesComponent = () => {
   }
 
   if (isError || totalIsError) {
-    toastError('Unable to load data', error || totalError);
-    return;
+    return <LoadError what='issues' error={error || totalError} />;
   }
   const filtersInUse =
     totalIssues.pagination.totalCount !== issues.pagination.totalCount;

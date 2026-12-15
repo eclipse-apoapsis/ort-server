@@ -35,13 +35,30 @@ export const getRequestErrorDetails = (
 ): RequestErrorDetails | undefined => {
   if (!(error instanceof AxiosError)) return undefined;
 
+  // The body is the server's, or a proxy's in front of it, so its fields are checked, not trusted.
   const data = error.response?.data as
-    { message?: string; cause?: string } | undefined;
+    { message?: unknown; cause?: unknown } | undefined;
+  const message = typeof data?.message === 'string' ? data.message : undefined;
+  const cause = typeof data?.cause === 'string' ? data.cause : undefined;
 
   return {
-    message: data?.message || error.message,
-    cause: data?.cause,
+    message: message || error.message,
+    cause,
   };
+};
+
+/**
+ * The message to show for an error: the server's message and cause of a failed request on
+ * separate lines, or the message of any other error.
+ */
+export const getErrorMessage = (error: unknown): string => {
+  const details = getRequestErrorDetails(error);
+  if (details) {
+    return [details.message, details.cause].filter(Boolean).join('\n');
+  }
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === 'string' && error) return error;
+  return 'Unknown error.';
 };
 
 function wordWrap(text: string, width = 75): string {
@@ -68,7 +85,8 @@ function wordWrap(text: string, width = 75): string {
 
 /**
  * The text to copy for an error, so that it can be passed on to someone else: the title, the
- * message and the cause, each wrapped at 75 characters.
+ * message and the cause, each wrapped at 75 characters. An error that is not a failed request
+ * has only its own message.
  */
 export function getErrorCopyText(title: string, error: unknown): string {
   const details = getRequestErrorDetails(error);
@@ -80,6 +98,12 @@ export function getErrorCopyText(title: string, error: unknown): string {
     ];
     if (cause) parts.push(`Cause:\n${wordWrap(cause)}`);
     return parts.join('\n\n');
+  }
+  if (
+    (error instanceof Error && error.message) ||
+    (typeof error === 'string' && error)
+  ) {
+    return `Title:\n${wordWrap(title)}\n\nMessage:\n${wordWrap(getErrorMessage(error))}`;
   }
   return `Title:\n${wordWrap(title)}\n\nMessage:\nAn unknown error occurred.\n\nCause:\nPlease try again.`;
 }

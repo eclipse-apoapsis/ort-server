@@ -20,8 +20,8 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, type ReactNode } from 'react';
 
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
-import { toastError } from '@/lib/toast';
 
 export interface PermissionGuardProps {
   children: ReactNode;
@@ -48,14 +48,12 @@ export const PermissionGuard = ({
     }
   }, [isForbidden, navigate]);
 
-  useEffect(() => {
-    if (error) {
-      toastError('Unable to load permissions', error);
-    }
-  }, [error]);
-
   if (isLoading) {
     return <LoadingIndicator />;
+  }
+
+  if (error) {
+    return <LoadError what='permissions' error={error} />;
   }
 
   if (isForbidden || isAllowed === undefined) {

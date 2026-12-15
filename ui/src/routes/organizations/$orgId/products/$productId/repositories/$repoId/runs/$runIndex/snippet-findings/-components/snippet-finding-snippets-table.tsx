@@ -27,6 +27,7 @@ import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { HelpButton } from '@/components/help/help-button';
 import { SpdxExpressionBadgeGroup } from '@/components/licenses';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import {
   convertToBackendSorting,
@@ -38,7 +39,6 @@ import {
   selectNoTableState,
   useAppTable,
 } from '@/hooks/use-app-table';
-import { toastError } from '@/lib/toast';
 import { formatLineRange } from '@/lib/utils';
 
 const snippetColumnHelper = createAppColumnHelper<SnippetSource>();
@@ -211,8 +211,7 @@ export const SnippetFindingSnippetsTable = ({
   }
 
   if (isError) {
-    toastError('Unable to load data', error);
-    return <></>;
+    return <LoadError what='snippets' error={error} />;
   }
 
   return (

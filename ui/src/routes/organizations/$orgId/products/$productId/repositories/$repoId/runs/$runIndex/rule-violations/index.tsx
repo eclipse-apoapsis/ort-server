@@ -34,6 +34,7 @@ import { zSeverity } from '@/api/zod.gen';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { MarkItems } from '@/components/data-table/mark-items';
 import { FormattedValue } from '@/components/formatted-value';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
 import { Resolutions } from '@/components/resolutions';
@@ -74,7 +75,6 @@ import {
 import type { AppRow } from '@/hooks/use-app-table';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { ACTION_COLUMN_SIZE } from '@/lib/constants';
-import { toastError } from '@/lib/toast';
 import {
   ItemResolved,
   itemResolvedSchema,
@@ -485,8 +485,12 @@ const RuleViolationsComponent = () => {
   }
 
   if (isError || totalIsError || rulesIsError) {
-    toastError('Unable to load data', error || totalError || rulesError);
-    return;
+    return (
+      <LoadError
+        what='rule violations'
+        error={error || totalError || rulesError}
+      />
+    );
   }
 
   const filtersInUse = columnFilters.length > 0;

@@ -32,6 +32,7 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { MarkItems } from '@/components/data-table/mark-items';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Button } from '@/components/ui/button';
 import {
@@ -54,7 +55,6 @@ import {
 } from '@/hooks/use-app-table';
 import type { AppRow } from '@/hooks/use-app-table';
 import { ACTION_COLUMN_SIZE } from '@/lib/constants';
-import { toastError } from '@/lib/toast';
 import {
   advisorSearchParameterSchema,
   markedSearchParameterSchema,
@@ -301,8 +301,12 @@ const HealthMetricsComponent = () => {
   );
 
   if (isError || totalIsError || advisorsIsError) {
-    toastError('Unable to load data', error || totalError || advisorsError);
-    return;
+    return (
+      <LoadError
+        what='health metrics'
+        error={error || totalError || advisorsError}
+      />
+    );
   }
   const filtersInUse =
     totalHealthMetrics.pagination.totalCount !==

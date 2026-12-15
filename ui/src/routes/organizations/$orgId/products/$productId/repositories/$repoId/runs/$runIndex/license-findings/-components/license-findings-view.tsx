@@ -34,6 +34,7 @@ import {
 } from '@/components/data-table/data-table';
 import { HelpButton } from '@/components/help/help-button';
 import { SpdxExpressionBadgeGroup } from '@/components/licenses';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Button } from '@/components/ui/button';
 import {
@@ -58,7 +59,6 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { useInfiniteList } from '@/hooks/use-infinite-list';
 import { DROPDOWN_PAGE_SIZE } from '@/lib/constants';
 import { KEEP_SCROLL_POSITION, markPanelOpened, panelKey } from '@/lib/scroll';
-import { toastError } from '@/lib/toast';
 import { useUserSettingsStore } from '@/store/user-settings.store';
 import { DetectedLicensePackagesTable } from './detected-license-packages-table';
 import {
@@ -279,8 +279,7 @@ export const LicenseFindingsView = () => {
   if (needsNormalization) return <LoadingIndicator />;
 
   if (isError) {
-    toastError('Unable to load data', error);
-    return;
+    return <LoadError what='detected licenses' error={error} />;
   }
 
   const filtersInUse =

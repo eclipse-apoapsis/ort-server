@@ -28,12 +28,12 @@ import {
 import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { JobDurations } from '@/components/charts/job-durations';
 import { RepositoryFavoriteButton } from '@/components/favorite-button';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent } from '@/components/ui/tooltip';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
-import { toastError } from '@/lib/toast';
 import { getRepositoryTypeLabel } from '@/lib/types';
 import {
   CompareRunsButton,
@@ -69,8 +69,7 @@ const RepositoryRunsComponent = () => {
   }
 
   if (repoIsError) {
-    toastError('Unable to load data', repoError);
-    return;
+    return <LoadError what='the repository' error={repoError} />;
   }
 
   return (

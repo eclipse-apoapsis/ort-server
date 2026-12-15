@@ -33,6 +33,7 @@ import { zVulnerabilityRating } from '@/api/zod.gen';
 import { VulnerabilityMetrics } from '@/components/charts/vulnerability-metrics';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { MarkItems } from '@/components/data-table/mark-items';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
 import { Resolutions } from '@/components/resolutions';
@@ -100,7 +101,6 @@ import {
 import type { AppRow } from '@/hooks/use-app-table';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { ACTION_COLUMN_SIZE } from '@/lib/constants';
-import { toastError } from '@/lib/toast';
 import {
   advisorSearchParameterSchema,
   externalIdSearchParameterSchema,
@@ -660,8 +660,12 @@ const VulnerabilitiesComponent = () => {
   );
 
   if (isError || totalIsError || advisorsIsError) {
-    toastError('Unable to load data', error || totalError || advisorsError);
-    return;
+    return (
+      <LoadError
+        what='vulnerabilities'
+        error={error || totalError || advisorsError}
+      />
+    );
   }
   const filtersInUse =
     totalVulnerabilities.pagination.totalCount !==

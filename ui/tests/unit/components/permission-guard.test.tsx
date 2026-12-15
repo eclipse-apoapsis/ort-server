@@ -28,13 +28,10 @@ import type { UserInfo } from '@/api';
 import { getUserInfo } from '@/api/sdk.gen';
 import { PermissionGuard } from '@/components/authorization/permission-guard';
 import { RequireOrganizationPermission } from '@/components/authorization/require-permission';
-import { toastError } from '@/lib/toast';
 
 const navigate = vi.hoisted(() => vi.fn());
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
-
-vi.mock('@/lib/toast', () => ({ toastError: vi.fn() }));
 
 vi.mock('@/api/sdk.gen', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/sdk.gen')>()),
@@ -80,19 +77,25 @@ describe('PermissionGuard', () => {
     });
   });
 
-  it('reports an error that arrives later once', () => {
-    const error = new Error('Forbidden');
-    const { rerender } = render(guard({ isAllowed: true }));
+  it('shows an error that arrives later in place of the page', () => {
+    const error = new Error('Unavailable');
+    const queryClient = new QueryClient();
+    const tree = (props: Parameters<typeof guard>[0]) => (
+      <QueryClientProvider client={queryClient}>
+        {guard(props)}
+      </QueryClientProvider>
+    );
+    const { rerender } = render(tree({ isAllowed: true }));
 
     expect(screen.getByText('Protected')).toBeInTheDocument();
 
-    rerender(guard({ isAllowed: true, error }));
-    rerender(guard({ isAllowed: true, error }));
+    rerender(tree({ isAllowed: true, error }));
 
-    expect(toastError).toHaveBeenCalledExactlyOnceWith(
-      'Unable to load permissions',
-      error
+    expect(screen.queryByText('Protected')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Could not load permissions.'
     );
+    expect(screen.getByRole('alert')).toHaveTextContent('Unavailable');
     expect(navigate).not.toHaveBeenCalled();
   });
 });

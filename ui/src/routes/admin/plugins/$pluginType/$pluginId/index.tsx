@@ -43,6 +43,7 @@ import {
 import { zPluginType } from '@/api/zod.gen';
 import { DeleteDialog } from '@/components/delete-dialog.tsx';
 import { DeleteIconButton } from '@/components/delete-icon-button.tsx';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator.tsx';
 import { PageHeader, SheetSection } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge.tsx';
@@ -450,8 +451,7 @@ const PluginTemplatesComponent = () => {
   }
 
   if (pluginTemplatesIsError) {
-    toastError('Failed to load plugin templates', pluginTemplatesError);
-    return;
+    return <LoadError what='plugin templates' error={pluginTemplatesError} />;
   }
 
   return (

@@ -54,10 +54,16 @@ const signedInAs = (name: string): AuthContextProps =>
     signoutRedirect: vi.fn(),
   }) as unknown as AuthContextProps;
 
-const renderHeader = () => {
-  vi.mocked(getServerSettingByKey).mockResolvedValue({
-    data: { isEnabled: false, value: null },
-  } as Awaited<ReturnType<typeof getServerSettingByKey>>);
+const renderHeader = ({ settingsFail = false } = {}) => {
+  if (settingsFail) {
+    vi.mocked(getServerSettingByKey).mockRejectedValue(
+      new Error('Settings unavailable')
+    );
+  } else {
+    vi.mocked(getServerSettingByKey).mockResolvedValue({
+      data: { isEnabled: false, value: null },
+    } as Awaited<ReturnType<typeof getServerSettingByKey>>);
+  }
   vi.mocked(getSuperuser).mockResolvedValue({
     data: false,
   } as Awaited<ReturnType<typeof getSuperuser>>);
@@ -114,5 +120,16 @@ describe('Header', () => {
 
     expect(first.signoutRedirect).not.toHaveBeenCalled();
     expect(second.signoutRedirect).toHaveBeenCalled();
+  });
+
+  it('stays with the default product name when the settings cannot be loaded', async () => {
+    auth.current = signedInAs('Ada Lovelace');
+    document.title = '';
+    renderHeader({ settingsFail: true });
+
+    expect(
+      await screen.findByRole('button', { name: /Toggle user menu/ })
+    ).toBeInTheDocument();
+    expect(document.title).toBe('ORT Server');
   });
 });
