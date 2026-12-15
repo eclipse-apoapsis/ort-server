@@ -41,6 +41,7 @@ import {
   removeTemplateFromOrganizationMutation,
 } from '@/api/@tanstack/react-query.gen';
 import { zPluginType } from '@/api/zod.gen';
+import { ConfirmDialog } from '@/components/confirm-dialog.tsx';
 import { DeleteDialog } from '@/components/delete-dialog.tsx';
 import { DeleteIconButton } from '@/components/delete-icon-button.tsx';
 import { NotFoundPage } from '@/components/error-component';
@@ -77,6 +78,11 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
   // costs no request for the organizations of any of them.
   const [isSelectorUsed, setIsSelectorUsed] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  // Whether the template is to become global, remembered when the confirmation opens, so that
+  // a refresh of the templates while it is open does not turn it into the opposite change.
+  const [requestedGlobal, setRequestedGlobal] = useState<boolean | null>(null);
+  // The organizations whose removal from the template waits for a confirmation.
+  const [pendingRemovalIds, setPendingRemovalIds] = useState<number[]>([]);
 
   const filter = toSearchFilter(useDebounce(searchTerm, 300));
 
@@ -122,9 +128,9 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
     ...deletePluginTemplateMutation(),
   });
 
-  const toggleIsGlobal = () => {
-    if (template.isGlobal) {
-      disableGlobal(
+  const setGlobal = (makeGlobal: boolean) => {
+    if (!makeGlobal) {
+      return disableGlobal(
         {
           path: {
             pluginType: template.pluginType,
@@ -153,7 +159,7 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
         }
       );
     } else {
-      enableGlobal(
+      return enableGlobal(
         {
           path: {
             pluginType: template.pluginType,
@@ -295,9 +301,31 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
           <span className='text-sm'>Global Template</span>
           <Switch
             checked={template.isGlobal}
-            onCheckedChange={() => toggleIsGlobal()}
+            onCheckedChange={setRequestedGlobal}
           />
         </div>
+        <ConfirmDialog
+          open={requestedGlobal !== null}
+          onOpenChange={(open) => {
+            if (!open) setRequestedGlobal(null);
+          }}
+          title={
+            requestedGlobal === false
+              ? `Stop using ${template.name} as the global template?`
+              : `Make ${template.name} the global template?`
+          }
+          description={
+            requestedGlobal === false
+              ? 'Organizations without an assigned template no longer use this template.'
+              : 'All organizations that do not have another template assigned use this template.'
+          }
+          confirmLabel={
+            requestedGlobal === false ? 'Make not global' : 'Make global'
+          }
+          onConfirm={async () => {
+            await setGlobal(requestedGlobal !== false);
+          }}
+        />
 
         <p className='text-muted-foreground mb-1 text-sm'>
           {template.isGlobal
@@ -352,8 +380,44 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
                 });
               }
             }
-            for (const id of oldIds) {
-              if (!newIds.includes(id)) {
+            // Removing an organization waits for a confirmation. Until then, the selector shows the
+            // assigned organizations again.
+            const removedIds = oldIds.filter((id) => !newIds.includes(id));
+            if (removedIds.length > 0) setPendingRemovalIds(removedIds);
+          }}
+        />
+        <ConfirmDialog
+          open={pendingRemovalIds.length > 0}
+          onOpenChange={(open) => {
+            if (!open) setPendingRemovalIds([]);
+          }}
+          // Many names would make the title too long for the dialog, so they are counted instead.
+          title={`Remove ${
+            pendingRemovalIds.length > 3
+              ? `${pendingRemovalIds.length} organizations`
+              : pendingRemovalIds
+                  .map(
+                    (id) =>
+                      assignedOptions.find(
+                        (option) => option.value === id.toString()
+                      )?.label ?? id.toString()
+                  )
+                  .join(', ')
+          } from ${template.name}?`}
+          description={
+            template.isGlobal
+              ? pendingRemovalIds.length > 1
+                ? 'These organizations still use the template while it is global, unless another template is assigned to them.'
+                : 'The organization still uses the template while it is global, unless another template is assigned to it.'
+              : pendingRemovalIds.length > 1
+                ? 'The template no longer applies to the runs of these organizations.'
+                : 'The template no longer applies to the runs of this organization.'
+          }
+          confirmLabel='Remove'
+          destructive
+          onConfirm={async () => {
+            const results = await Promise.allSettled(
+              pendingRemovalIds.map((id) =>
                 removeOrganization({
                   path: {
                     pluginType: template.pluginType,
@@ -361,8 +425,17 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
                     templateName: template.name,
                   },
                   query: { organizationId: id },
-                });
-              }
+                })
+              )
+            );
+            // Keep the dialog open for the organizations that could not be removed, so trying
+            // again does not repeat the removals that succeeded.
+            const failedIds = pendingRemovalIds.filter(
+              (_, index) => results[index]?.status === 'rejected'
+            );
+            if (failedIds.length > 0) {
+              setPendingRemovalIds(failedIds);
+              throw new Error('Not all organizations could be removed.');
             }
           }}
         />

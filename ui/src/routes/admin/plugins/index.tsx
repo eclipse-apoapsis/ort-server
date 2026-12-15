@@ -19,6 +19,7 @@
 
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { useState } from 'react';
 
 import { PluginAvailability, PluginDescriptor } from '@/api';
 import {
@@ -28,6 +29,7 @@ import {
   getInstalledPluginsQueryKey,
   restrictPluginMutation,
 } from '@/api/@tanstack/react-query.gen';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
 import { PageHeader } from '@/components/page-header';
@@ -48,6 +50,24 @@ import {
 import { ApiError } from '@/lib/api-error';
 import { queryClient, routePrefetchStaleTime } from '@/lib/query-client.ts';
 import { toast, toastError } from '@/lib/toast';
+
+const availabilityLabels: Record<PluginAvailability, string> = {
+  ENABLED: 'Enabled',
+  RESTRICTED: 'Restricted',
+  DISABLED: 'Disabled',
+};
+
+const availabilityConsequences: Record<PluginAvailability, string> = {
+  ENABLED: 'All organizations can use the plugin in their runs.',
+  RESTRICTED:
+    'Only organizations that have a template of the plugin assigned can use it in their runs. A global template of the plugin counts as assigned to every organization.',
+  DISABLED: 'No organization can use the plugin in new runs.',
+};
+
+type AvailabilityChange = {
+  plugin: PluginDescriptor;
+  availability: PluginAvailability;
+};
 
 type PluginListProps = {
   value: string;
@@ -75,6 +95,8 @@ const PluginList = ({
   );
 
   const isMutating = isEnabling || isDisabling || isRestricting;
+  const [requestedChange, setRequestedChange] =
+    useState<AvailabilityChange | null>(null);
 
   const handleAvailabilityChange = (
     plugin: PluginDescriptor,
@@ -96,18 +118,19 @@ const PluginList = ({
       toastError(apiError.message, apiError);
     };
 
+    // The returned promise lets the confirmation wait for the change.
     if (availability === 'ENABLED') {
-      enablePlugin(
+      return enablePlugin(
         { path },
         { onSuccess: () => onSuccess('Enabled'), onError }
       );
     } else if (availability === 'RESTRICTED') {
-      restrictPlugin(
+      return restrictPlugin(
         { path },
         { onSuccess: () => onSuccess('Restricted'), onError }
       );
     } else {
-      disablePlugin(
+      return disablePlugin(
         { path },
         { onSuccess: () => onSuccess('Disabled'), onError }
       );
@@ -138,7 +161,7 @@ const PluginList = ({
               <PluginAvailabilityToggle
                 availability={plugin.availability}
                 onAvailabilityChange={(availability) =>
-                  handleAvailabilityChange(plugin, availability)
+                  setRequestedChange({ plugin, availability })
                 }
                 disabled={isMutating}
               />
@@ -158,6 +181,34 @@ const PluginList = ({
             </CardContent>
           </Card>
         ))}
+        <ConfirmDialog
+          open={requestedChange !== null}
+          onOpenChange={(open) => {
+            if (!open) setRequestedChange(null);
+          }}
+          title={
+            requestedChange &&
+            `Change ${requestedChange.plugin.displayName} from ${availabilityLabels[requestedChange.plugin.availability]} to ${availabilityLabels[requestedChange.availability]}?`
+          }
+          description={
+            requestedChange &&
+            availabilityConsequences[requestedChange.availability]
+          }
+          confirmLabel={
+            requestedChange
+              ? `Set to ${availabilityLabels[requestedChange.availability]}`
+              : 'Change'
+          }
+          destructive={requestedChange?.availability === 'DISABLED'}
+          onConfirm={async () => {
+            if (requestedChange) {
+              await handleAvailabilityChange(
+                requestedChange.plugin,
+                requestedChange.availability
+              );
+            }
+          }}
+        />
       </AccordionContent>
     </AccordionItem>
   );
