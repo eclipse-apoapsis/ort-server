@@ -40,6 +40,8 @@ import {
   getUsersQueryKey,
   putSuperuserMutation,
 } from '@/api/@tanstack/react-query.gen';
+import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
@@ -63,6 +65,7 @@ import {
   selectNoTableState,
   useAppTable,
 } from '@/hooks/use-app-table';
+import { useUser } from '@/hooks/use-user';
 import { ApiError } from '@/lib/api-error';
 import { routePrefetchStaleTime } from '@/lib/query-client';
 import { toast, toastError } from '@/lib/toast';
@@ -92,6 +95,8 @@ const getUsersOptionsForSearch = ({
 };
 
 const columnHelper = createAppColumnHelper<UserWithSuperuserStatus>();
+
+const ownAccountReason = "You can't change your own account here.";
 
 const columns = columnHelper.columns([
   columnHelper.accessor('user.username', {
@@ -132,6 +137,12 @@ const columns = columnHelper.columns([
     size: 80,
     cell: function CellComponent({ row }) {
       const queryClient = useQueryClient();
+      const currentUsername = useUser().username;
+      // The superuser role the user is to have, remembered when the confirmation opens, so
+      // that a refresh of the list while it is open does not turn it into the opposite change.
+      const [requestedSuperuser, setRequestedSuperuser] = useState<
+        boolean | null
+      >(null);
 
       const { mutateAsync: putSuperuser } = useMutation({
         ...putSuperuserMutation(),
@@ -178,55 +189,78 @@ const columns = columnHelper.columns([
         },
       });
 
+      const { username } = row.original.user;
+      const isSuperuser = row.original.isSuperuser;
+      const isOwnAccount = username === currentUsername;
+
+      const removingSuperuser = requestedSuperuser === false;
+
+      const changeSuperuser = async () => {
+        if (removingSuperuser) {
+          await deleteSuperuser({ path: { username } });
+        } else {
+          await putSuperuser({ path: { username } });
+        }
+      };
+
       return (
         <div className='flex gap-2'>
-          {row.original.isSuperuser ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size='sm'
-                  variant='outline'
-                  className='h-8 px-2'
-                  onClick={() =>
-                    deleteSuperuser({
-                      path: { username: row.original.user.username },
-                    })
-                  }
-                >
-                  <span className='sr-only'>Remove superuser</span>
+          <Tooltip>
+            <ActionTooltipTrigger disabled={isOwnAccount}>
+              <Button
+                size='sm'
+                variant='outline'
+                className='h-8 px-2'
+                disabled={isOwnAccount}
+                onClick={() => setRequestedSuperuser(!isSuperuser)}
+              >
+                <span className='sr-only'>
+                  {isSuperuser ? 'Remove superuser' : 'Make superuser'}
+                </span>
+                {isSuperuser ? (
                   <ShieldMinus className='h-4 w-4' />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Remove superuser role</TooltipContent>
-            </Tooltip>
-          ) : (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size='sm'
-                  variant='outline'
-                  className='h-8 px-2'
-                  onClick={() =>
-                    putSuperuser({
-                      path: { username: row.original.user.username },
-                    })
-                  }
-                >
-                  <span className='sr-only'>Make superuser</span>
+                ) : (
                   <ShieldPlus className='h-4 w-4' />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Add superuser role</TooltipContent>
-            </Tooltip>
-          )}
+                )}
+              </Button>
+            </ActionTooltipTrigger>
+            <TooltipContent>
+              {isOwnAccount
+                ? ownAccountReason
+                : isSuperuser
+                  ? 'Remove superuser role'
+                  : 'Add superuser role'}
+            </TooltipContent>
+          </Tooltip>
+          <ConfirmDialog
+            open={requestedSuperuser !== null}
+            onOpenChange={(open) => {
+              if (!open) setRequestedSuperuser(null);
+            }}
+            title={
+              removingSuperuser
+                ? `Remove the superuser role from ${username}?`
+                : `Make ${username} a superuser?`
+            }
+            description={
+              removingSuperuser
+                ? `${username} loses administrative access to the whole server immediately.`
+                : `${username} gets full administrative access across the server, including every organization, immediately.`
+            }
+            confirmLabel={
+              removingSuperuser ? 'Remove superuser role' : 'Make superuser'
+            }
+            destructive={removingSuperuser}
+            onConfirm={changeSuperuser}
+          />
 
           <DeleteDialog
             thingName={'user'}
-            thingId={row.original.user.username}
+            thingId={username}
             uiComponent={<DeleteIconButton />}
-            onDelete={() =>
-              delUser({ query: { username: row.original.user.username } })
-            }
+            disabled={isOwnAccount}
+            disabledTooltip={ownAccountReason}
+            onDelete={() => delUser({ query: { username } })}
           />
         </div>
       );
@@ -325,6 +359,9 @@ const Users = () => {
     {
       data: users.data,
       columns,
+      // A row belongs to its user, so an open confirmation stays with that user when the list
+      // changes under it.
+      getRowId: (row) => row.user.username,
       pageCount: Math.ceil(users.pagination.totalCount / pageSize),
       state: {
         pagination: {
