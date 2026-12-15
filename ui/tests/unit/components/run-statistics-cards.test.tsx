@@ -296,6 +296,7 @@ describe('run statistics boundary', () => {
       'Rule Violations',
       'Vulnerabilities',
       'Packages',
+      'Detected Licenses',
       'Issues',
     ]);
   });

@@ -30,6 +30,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { config } from '@/config';
 import { isRunFinished } from '@/helpers/job-helpers';
 import { RUN_JOBS } from '@/helpers/run-jobs';
+import { DetectedLicensesStatisticsCard } from './-components/detected-licenses-statistics-card';
 import {
   RuleViolationsPreview,
   VulnerabilitiesPreview,
@@ -50,6 +51,7 @@ export const RunStatisticsFallback = ({
     <StatisticsCard title='Rule Violations' value={value} />
     <StatisticsCard title='Vulnerabilities' value={value} />
     <StatisticsCard title='Packages' value={value} />
+    <StatisticsCard title='Detected Licenses' value={value} />
     <StatisticsCard title='Issues' value={value} />
   </StatisticsRow>
 );
@@ -146,6 +148,22 @@ const RunComponent = () => {
               jobIncluded={jobConfigs.analyzer != null}
               runId={ortRun.id}
               status={ortRun.jobs.analyzer?.status}
+            />
+          </Link>
+          <Link
+            to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings'
+            params={{
+              orgId: params.orgId,
+              productId: params.productId,
+              repoId: params.repoId,
+              runIndex: params.runIndex,
+            }}
+          >
+            <DetectedLicensesStatisticsCard
+              jobIncluded={jobConfigs.scanner != null}
+              runId={ortRun.id}
+              runFinished={isRunFinished(ortRun.status)}
+              status={ortRun.jobs.scanner?.status}
             />
           </Link>
           <Link
