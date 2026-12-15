@@ -29,6 +29,9 @@ object ResolvedCopyrightFindingsTable : Table("resolved_copyright_findings") {
     val resolvedFileId = reference("resolved_file_id", ResolvedFilesTable, onDelete = ReferenceOption.CASCADE)
     val copyrightFindingId = reference("copyright_finding_id", CopyrightFindingsTable)
 
+    /** Whether the statement of the finding is copyright garbage according to the configuration of the ORT run. */
+    val garbage = bool("garbage").default(false)
+
     override val primaryKey: PrimaryKey
         get() = PrimaryKey(resolvedFileId, copyrightFindingId, name = "${tableName}_pkey")
 }
