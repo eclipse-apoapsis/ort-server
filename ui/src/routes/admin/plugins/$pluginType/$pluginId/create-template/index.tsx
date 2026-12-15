@@ -31,8 +31,8 @@ import {
   getPluginTemplatesQueryKey,
 } from '@/api/@tanstack/react-query.gen';
 import { zPluginType } from '@/api/zod.gen';
+import { NotFoundPage } from '@/components/error-component';
 import { PageHeader, SheetSection } from '@/components/page-header';
-import { ToastError } from '@/components/toast-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import {
@@ -153,15 +153,11 @@ const CreateTemplate = () => {
   }
 
   if (plugin === undefined) {
-    toast.error('Unable to find plugin', {
-      description: <ToastError error='Plugin not found.' />,
-      duration: Infinity,
-      cancel: {
-        label: 'Dismiss',
-        onClick: () => {},
-      },
-    });
-    return;
+    return (
+      <NotFoundPage
+        description={`There is no ${getPluginTypeLabel(params.pluginType)} plugin with the ID "${params.pluginId}".`}
+      />
+    );
   }
 
   return (
