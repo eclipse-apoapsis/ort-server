@@ -87,11 +87,17 @@ internal class EvaluatorWorker(
                 ortRunService.storeResolvedItems(ortRun.id, evaluatorRunnerResult.resolvedItems)
             }
 
-            // Storing the configurations applied to the findings must not fail the evaluator job either, so this is
-            // done in a separate transaction that does not roll back the result of the evaluator run.
+            // Storing the configurations applied to the findings and their licenses must not fail the evaluator job
+            // either, so this is done in a separate transaction that does not roll back the result of the run.
             evaluatorRunnerResult.findingConfigurations?.also { configurations ->
                 runCatching {
-                    db.transaction { ortRunService.storeResolvedFindingConfigurations(ortRun.id, configurations) }
+                    db.transaction {
+                        ortRunService.storeResolvedFindingConfigurations(ortRun.id, configurations)
+                        evaluatorRunnerResult.findingLicenses?.also {
+                            ortRunService.storeResolvedLicenseExpressions(ortRun.id, it.licensesByExpression)
+                            ortRunService.storeResolvedLicenseClassifications(ortRun.id, it.classifications)
+                        }
+                    }
                 }.onFailure {
                     if (it is CancellationException) throw it
                     logger.error("Could not store the data resolved for the findings for evaluator job '$jobId'.", it)

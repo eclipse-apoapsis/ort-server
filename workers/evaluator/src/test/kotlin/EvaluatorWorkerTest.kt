@@ -56,6 +56,8 @@ import org.eclipse.apoapsis.ortserver.model.runs.EvaluatorRun
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseCategory
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseClassifications
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
 import org.eclipse.apoapsis.ortserver.model.runs.repository.IssueResolution
@@ -63,6 +65,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerRun
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
+import org.eclipse.apoapsis.ortserver.services.ortrun.ResolvedFindingLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.shared.orttestdata.OrtTestData
@@ -462,7 +465,7 @@ class EvaluatorWorkerTest : StringSpec({
         }
     }
 
-    "The configurations applied to the findings should be stored if the findings are resolved" {
+    "The configurations applied to the findings and their licenses should be stored if the findings are resolved" {
         val identifier = Identifier("Maven", "com.example", "package", "1.0")
         val resolvedFiles = listOf(ResolvedFileFindings(identifier, "LICENSE", emptyMap(), emptyMap()))
         val findingConfigurations = listOf(
@@ -472,9 +475,19 @@ class EvaluatorWorkerTest : StringSpec({
             )
         )
 
+        val findingLicenses = ResolvedFindingLicenses(
+            licensesByExpression = mapOf("MIT" to setOf("MIT")),
+            classifications = ResolvedLicenseClassifications(
+                categories = setOf(ResolvedLicenseCategory("permissive")),
+                categorizations = mapOf("MIT" to setOf("permissive"))
+            )
+        )
+
         val ortRunService = mockOrtRunService().apply {
             coEvery { getResolvedFileFindings(ORT_RUN_ID) } returns resolvedFiles
             coEvery { storeResolvedFindingConfigurations(any(), any()) } just runs
+            coEvery { storeResolvedLicenseExpressions(any(), any()) } just runs
+            coEvery { storeResolvedLicenseClassifications(any(), any()) } just runs
         }
 
         val context = mockk<WorkerContext> {
@@ -492,7 +505,8 @@ class EvaluatorWorkerTest : StringSpec({
                 resolvedItems = ResolvedItemsResult.EMPTY,
                 resolvedPackageLicenses = emptyList(),
                 resolvedProjectLicenses = emptyList(),
-                findingConfigurations = findingConfigurations
+                findingConfigurations = findingConfigurations,
+                findingLicenses = findingLicenses
             )
         }
 
@@ -503,11 +517,13 @@ class EvaluatorWorkerTest : StringSpec({
 
             coVerify(exactly = 1) {
                 ortRunService.storeResolvedFindingConfigurations(ORT_RUN_ID, findingConfigurations)
+                ortRunService.storeResolvedLicenseExpressions(ORT_RUN_ID, findingLicenses.licensesByExpression)
+                ortRunService.storeResolvedLicenseClassifications(ORT_RUN_ID, findingLicenses.classifications)
             }
         }
     }
 
-    "The configurations applied to the findings should not be stored if they were not resolved" {
+    "The configurations applied to the findings and their licenses should not be stored if they were not resolved" {
         val ortRunService = mockOrtRunService()
 
         val result = runWorker(
@@ -523,7 +539,11 @@ class EvaluatorWorkerTest : StringSpec({
 
         result shouldBe RunResult.Success
 
-        coVerify(exactly = 0) { ortRunService.storeResolvedFindingConfigurations(any(), any()) }
+        coVerify(exactly = 0) {
+            ortRunService.storeResolvedFindingConfigurations(any(), any())
+            ortRunService.storeResolvedLicenseExpressions(any(), any())
+            ortRunService.storeResolvedLicenseClassifications(any(), any())
+        }
     }
 
     "The evaluator job should not fail if the configurations applied to the findings cannot be stored" {

@@ -32,6 +32,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunDa
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFiles as storeResolvedFilesInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFindingConfigurations as storeResolvedFindingConfigurationsInDb
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedLicenseClassifications as storeResolvedLicenseClassificationsInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedLicenseExpressions as storeResolvedLicenseExpressionsInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses as storeResolvedPackageLicensesInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProjectLicenses as storeResolvedProjectLicensesInDb
@@ -73,6 +74,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.Package
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseClassifications
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
 import org.eclipse.apoapsis.ortserver.model.runs.ShortestDependencyPath
 import org.eclipse.apoapsis.ortserver.model.runs.advisor.AdvisorRun
@@ -631,6 +633,14 @@ class OrtRunService(
         configurations: List<ResolvedFindingConfigurations>
     ) {
         db.transaction { storeResolvedFindingConfigurationsInDb(ortRunId, configurations) }
+    }
+
+    /**
+     * Store the license [classifications] for the licenses of the license findings of the ORT run with the given
+     * [ortRunId].
+     */
+    suspend fun storeResolvedLicenseClassifications(ortRunId: Long, classifications: ResolvedLicenseClassifications) {
+        db.transaction { storeResolvedLicenseClassificationsInDb(ortRunId, classifications) }
     }
 
     /** Store the provided resolved [packageCurations] associated with the [ortRunId]. */
