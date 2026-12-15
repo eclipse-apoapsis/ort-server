@@ -181,17 +181,26 @@ internal class DetectedLicensesTestData(private val dbExtension: DatabaseTestExt
      *   excluded finding for MIT.
      * - The second library is excluded, and has findings for MIT and "Apache-2.0 OR MIT".
      *
+     * Each file has a copyright finding. Those of the project, of the curated finding, and of the excluded finding
+     * are matched to the license finding of their file. The license file of the first library has another copyright
+     * finding that is garbage.
+     *
      * All licenses but GPL-2.0-only and LicenseRef-unknown are permissive, and GPL-2.0-only is copyleft.
      */
     suspend fun createSampleProjection(configured: Boolean = true): DetectedLicensesProjection {
         val run = createRun(
             files = listOf(
-                TestFile(sampleProject, "LICENSE", listOf("MIT")),
-                TestFile(lib1, "LICENSE", listOf("Apache-2.0 OR MIT")),
-                TestFile(lib1, "src/a.c", listOf("GPL-2.0-only")),
-                TestFile(lib1, "src/b.c", listOf("LicenseRef-unknown")),
+                TestFile(sampleProject, "LICENSE", listOf("MIT"), listOf("Copyright (C) Project")),
+                TestFile(
+                    lib1,
+                    "LICENSE",
+                    listOf("Apache-2.0 OR MIT"),
+                    listOf("Copyright (C) Lib", "Copyright garbage")
+                ),
+                TestFile(lib1, "src/a.c", listOf("GPL-2.0-only"), listOf("Copyright (C) Author")),
+                TestFile(lib1, "src/b.c", listOf("LicenseRef-unknown"), listOf("Copyright (C) Unknown")),
                 TestFile(lib1, "src/test/t.c", listOf("MIT"), listOf("Copyright (C) Tester")),
-                TestFile(lib2, "LICENSE", listOf("MIT", "Apache-2.0 OR MIT"))
+                TestFile(lib2, "LICENSE", listOf("MIT", "Apache-2.0 OR MIT"), listOf("Copyright (C) Other"))
             ),
             projects = setOf(sampleProject),
             excluded = setOf(lib2)
@@ -200,7 +209,21 @@ internal class DetectedLicensesTestData(private val dbExtension: DatabaseTestExt
         configure(
             run,
             ResolvedFindingConfigurations(
+                identifier = sampleProject,
+                copyrightFindingMatches = mapOf(
+                    run.copyrightFinding(sampleProject, "LICENSE", "Copyright (C) Project") to
+                        setOf(run.licenseFinding(sampleProject, "LICENSE", "MIT"))
+                )
+            ),
+            ResolvedFindingConfigurations(
                 identifier = lib1,
+                copyrightFindingMatches = mapOf(
+                    run.copyrightFinding(lib1, "src/a.c", "Copyright (C) Author") to
+                        setOf(run.licenseFinding(lib1, "src/a.c", "GPL-2.0-only")),
+                    run.copyrightFinding(lib1, "src/test/t.c", "Copyright (C) Tester") to
+                        setOf(run.licenseFinding(lib1, "src/test/t.c", "MIT"))
+                ),
+                garbageCopyrightFindings = setOf(run.copyrightFinding(lib1, "LICENSE", "Copyright garbage")),
                 licenseFindingCurations = mapOf(
                     run.licenseFinding(lib1, "src/a.c", "GPL-2.0-only") to curate("BSD-3-Clause"),
                     run.licenseFinding(lib1, "src/b.c", "LicenseRef-unknown") to curate("NONE")
