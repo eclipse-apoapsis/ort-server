@@ -44,7 +44,11 @@ vi.mock('@/hooks/use-authorization', async (importOriginal) => ({
 const renderSwitcher = (path: string) =>
   renderInteractiveWithRouter(<OrgSwitcher />, {
     path,
-    routes: [{ path: '/organizations' }, { path: '/organizations/$orgId' }],
+    routes: [
+      { path: '/organizations' },
+      { path: '/organizations/$orgId' },
+      { path: '/organizations/$orgId/products/$productId' },
+    ],
     withQueryClient: true,
   });
 
@@ -86,11 +90,23 @@ describe('OrgSwitcher', () => {
   it('opens the chosen organization', async () => {
     const { router, user } = renderSwitcher('/organizations/1');
 
-    await user.click(await screen.findByRole('button', { name: /Fast Oy/ }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Switch organization' })
+    );
     await user.click(await screen.findByRole('option', { name: /Slow Ab/ }));
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/organizations/2')
+    );
+  });
+
+  it('leads back to the overview of the current organization', async () => {
+    const { router, user } = renderSwitcher('/organizations/1/products/3');
+
+    await user.click(await screen.findByRole('link', { name: /Fast Oy/ }));
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/organizations/1')
     );
   });
 });

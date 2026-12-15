@@ -18,7 +18,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -54,8 +54,9 @@ const Monogram = ({
 );
 
 /**
- * Switches the organization the rail is scoped to. Sits at the top of the rail and lists every
- * organization the user can see, with the way to all organizations and to a new one.
+ * Shows the organization the rail is scoped to and switches it. Sits at the top of the rail: its
+ * name leads to the overview of the organization, and its chevron lists every organization the user
+ * can see, with the way to all organizations and to a new one.
  */
 export const OrgSwitcher = () => {
   const navigate = useNavigate();
@@ -96,23 +97,39 @@ export const OrgSwitcher = () => {
         trigger={
           <button
             type='button'
-            className='border-rail-border hover:bg-rail-active data-[state=open]:bg-rail-active flex h-11 w-full items-center gap-2.5 rounded-sm border px-2 text-left transition-colors duration-100'
+            aria-label='Switch organization'
+            className='text-rail-muted hover:bg-rail-active hover:text-rail-highlight data-[state=open]:bg-rail-active data-[state=open]:text-rail-highlight grid w-8 shrink-0 place-items-center transition-colors duration-100'
           >
-            <Monogram
-              name={name}
-              className='bg-rail-active text-rail-highlight ring-rail-highlight/10 ring-1'
-            />
-            <span className='flex min-w-0 flex-1 flex-col'>
-              <span className='text-rail-muted text-3xs tracking-caps font-medium uppercase'>
-                Organization
-              </span>
-              <span className='text-rail-highlight truncate text-sm font-medium'>
-                {orgId === undefined ? 'All organizations' : (name ?? '…')}
-              </span>
-            </span>
-            <ChevronsUpDown className='text-rail-muted size-3.5 shrink-0' />
+            <ChevronsUpDown className='size-3.5' />
           </button>
         }
+        renderAnchor={(switchButton) => (
+          <div className='border-rail-border flex h-11 w-full overflow-hidden rounded-sm border'>
+            <Link
+              to={
+                orgId === undefined ? '/organizations' : '/organizations/$orgId'
+              }
+              params={
+                orgId === undefined ? undefined : { orgId: String(orgId) }
+              }
+              className='hover:bg-rail-active flex min-w-0 flex-1 items-center gap-2.5 px-2 transition-colors duration-100'
+            >
+              <Monogram
+                name={name}
+                className='bg-rail-active text-rail-highlight ring-rail-highlight/10 ring-1'
+              />
+              <span className='flex min-w-0 flex-1 flex-col'>
+                <span className='text-rail-muted text-3xs tracking-caps font-medium uppercase'>
+                  Organization
+                </span>
+                <span className='text-rail-highlight truncate text-sm font-medium'>
+                  {orgId === undefined ? 'All organizations' : (name ?? '…')}
+                </span>
+              </span>
+            </Link>
+            {switchButton}
+          </div>
+        )}
         list={organizations}
         getItemKey={(org) => org.id}
         renderItem={(org) => (
