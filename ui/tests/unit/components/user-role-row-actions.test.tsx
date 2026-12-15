@@ -19,7 +19,7 @@
 
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -84,7 +84,7 @@ describe('UserRoleRowActions', () => {
     }
   );
 
-  it('uses assignment labels and invokes the selected role callback', async () => {
+  it('assigns the picked role only after confirming the change', async () => {
     const user = userEvent.setup();
     const onAssignWriterRole = vi.fn().mockResolvedValue(undefined);
     render(
@@ -104,6 +104,39 @@ describe('UserRoleRowActions', () => {
       screen.getByRole('menuitem', { name: 'Assign WRITER role' })
     );
 
+    const dialog = screen.getByRole('alertdialog');
+    expect(
+      within(dialog).getByText("Change test-user's role from Reader to Writer?")
+    ).toBeVisible();
+    expect(onAssignWriterRole).not.toHaveBeenCalled();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Change role' })
+    );
+
     expect(onAssignWriterRole).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    );
+  });
+
+  it('assigns nothing when the change is cancelled', async () => {
+    const user = userEvent.setup();
+    const onAssignAdminRole = vi.fn().mockResolvedValue(undefined);
+    render(
+      <UserRoleRowActionsHarness
+        role='READER'
+        onAssignAdminRole={onAssignAdminRole}
+      />
+    );
+
+    await user.click(screen.getByRole('button'));
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Assign ADMIN role' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onAssignAdminRole).not.toHaveBeenCalled();
   });
 });
