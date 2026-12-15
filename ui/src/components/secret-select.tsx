@@ -20,6 +20,7 @@
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 
+import { AddOnLevelPage } from '@/components/add-on-level-page';
 import { SearchableInfiniteList } from '@/components/searchable-infinite-list';
 import { Button } from '@/components/ui/button';
 import { CommandItem } from '@/components/ui/command';
@@ -118,7 +119,20 @@ export const SecretSelect = ({
         </CommandItem>
       )}
       searchable={false}
-      emptyMessage='No secrets found.'
+      emptyMessage={
+        <>
+          No secrets found.{' '}
+          <AddOnLevelPage
+            page='secrets'
+            pageName='secrets page'
+            orgId={orgId}
+            productId={productId}
+            repoId={repositoryId}
+            permissions={permissions}
+            permission='WRITE_SECRETS'
+          />
+        </>
+      }
       errorMessage='Failed to load secrets'
     />
   );

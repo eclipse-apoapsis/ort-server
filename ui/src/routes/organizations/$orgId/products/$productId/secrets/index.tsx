@@ -38,6 +38,7 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { DataTable } from '@/components/data-table/data-table';
+import { EmptyList } from '@/components/data-table/no-results';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
 import { LoadError } from '@/components/load-error';
@@ -309,6 +310,13 @@ const ProductSecrets = () => {
         ) : (
           <DataTable
             table={table}
+            noResultsContent={
+              <EmptyList
+                nextStep={canWriteSecrets && 'Add one with "Add secret".'}
+              >
+                No secrets yet.
+              </EmptyList>
+            }
             setCurrentPageOptions={(currentPage) => {
               return {
                 to: Route.to,
@@ -359,6 +367,9 @@ const ProductSecrets = () => {
         ) : (
           <DataTable
             table={orgTable}
+            noResultsContent={
+              <EmptyList>The organization has no secrets.</EmptyList>
+            }
             setCurrentPageOptions={(currentPage) => {
               return {
                 to: Route.to,

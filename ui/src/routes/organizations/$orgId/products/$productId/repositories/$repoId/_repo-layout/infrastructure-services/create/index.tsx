@@ -18,13 +18,16 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { postRepositoryInfrastructureServiceMutation } from '@/api/@tanstack/react-query.gen';
+import {
+  getRepositoryInfrastructureServicesInfiniteQueryKey,
+  postRepositoryInfrastructureServiceMutation,
+} from '@/api/@tanstack/react-query.gen';
 import { withRepositoryPermission } from '@/components/authorization';
 import { MultiSelectField } from '@/components/form/multi-select-field.tsx';
 import { HelpButton } from '@/components/help/help-button';
@@ -61,11 +64,18 @@ type FormSchema = z.infer<typeof formSchema>;
 const CreateInfrastructureServicePage = () => {
   const navigate = useNavigate();
   const params = Route.useParams();
+  const queryClient = useQueryClient();
   const permissions = Route.useRouteContext().permissions;
 
   const { mutateAsync, isPending } = useMutation({
     ...postRepositoryInfrastructureServiceMutation(),
     onSuccess(data) {
+      // The services selects keep their lists for a long time, so that they offer the new one.
+      queryClient.invalidateQueries({
+        queryKey: getRepositoryInfrastructureServicesInfiniteQueryKey({
+          path: { repositoryId: Number.parseInt(params.repoId) },
+        }),
+      });
       toast.info('Create Infrastructure Service', {
         description: `New infrastructure service "${data.name}" created successfully.`,
       });

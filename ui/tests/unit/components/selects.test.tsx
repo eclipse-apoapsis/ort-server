@@ -42,6 +42,7 @@ import { InfrastructureServiceSelect } from '@/components/infrastructure-service
 import { SecretSelect } from '@/components/secret-select';
 import { Form, FormField, FormItem } from '@/components/ui/form';
 import MultipleSelector from '@/components/ui/multiple-selector';
+import { UseSecretsParams } from '@/hooks/use-secrets';
 import { OrganizationPermissions } from '@/lib/permissions';
 
 const permissions = vi.hoisted(() => ({
@@ -50,9 +51,29 @@ const permissions = vi.hoisted(() => ({
   repository: undefined,
 }));
 
+const followLink = vi.hoisted(() => vi.fn());
+
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ orgId: '1' }),
   useRouter: () => ({ options: { context: { permissions } } }),
+  Link: ({
+    children,
+    className,
+  }: {
+    children: ReactNode;
+    className: string;
+  }) => (
+    <a
+      href='/page'
+      className={className}
+      onClick={(event) => {
+        event.preventDefault();
+        followLink();
+      }}
+    >
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock('@/api/sdk.gen', async (importOriginal) => ({
@@ -129,23 +150,23 @@ describe.each([
   {
     name: 'SecretSelect',
     request: getOrganizationSecrets,
+    page: 'secrets page of the organization',
+    empty: 'No secrets found.',
     select: ({ value }: { value: string }) => (
       <SecretSelect
         value={value}
         onChange={() => {}}
         placeholder='Select a secret'
         orgId='1'
-        permissions={{
-          organization: new OrganizationPermissions(1, true, []),
-          product: undefined,
-          repository: undefined,
-        }}
+        permissions={permissions as UseSecretsParams['permissions']}
       />
     ),
   },
   {
     name: 'InfrastructureServiceSelect',
     request: getOrganizationInfrastructureServices,
+    page: 'infrastructure services page of the organization',
+    empty: 'No infrastructure services found.',
     select: ({ value }: { value: string }) => (
       <InfrastructureServiceSelect
         value={value}
@@ -154,7 +175,7 @@ describe.each([
       />
     ),
   },
-])('$name', ({ request, select }) => {
+])('$name', ({ request, select, page, empty }) => {
   beforeEach(() => {
     permissions.organization = new OrganizationPermissions(1, true, []);
     vi.stubGlobal(
@@ -189,5 +210,31 @@ describe.each([
     expect(
       await screen.findByRole('option', { name: 'second (Organization)' })
     ).toBeInTheDocument();
+  });
+
+  it('follows the link to the page where one is added with the keyboard', async () => {
+    const user = userEvent.setup();
+    (vi.mocked(request) as Mock).mockResolvedValue(pageOf());
+    renderInForm(select);
+
+    await user.click(screen.getByRole('combobox'));
+    const link = await screen.findByRole('link', { name: page });
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(followLink).toHaveBeenCalledOnce();
+  });
+
+  it('offers no link to a user who may not add one', async () => {
+    permissions.organization = new OrganizationPermissions(1, false, ['READ']);
+    const user = userEvent.setup();
+    (vi.mocked(request) as Mock).mockResolvedValue(pageOf());
+    renderInForm(select);
+
+    await user.click(screen.getByRole('combobox'));
+
+    expect(await screen.findByText(empty)).toBeVisible();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });

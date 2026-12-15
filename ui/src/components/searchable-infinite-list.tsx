@@ -44,7 +44,7 @@ type SearchableInfiniteListProps<TItem> = {
   renderItem: (item: TItem) => ReactNode;
   getItemKey: (item: TItem) => Key;
   /** Shown when the list has loaded without returning anything. */
-  emptyMessage: string;
+  emptyMessage: ReactNode;
   /** Shown in front of the reason when the list fails to load. */
   errorMessage: string;
   /**
@@ -135,11 +135,6 @@ export function SearchableInfiniteList<TItem>({
                 {`${errorMessage}: ${error?.message}`}
               </div>
             )}
-            {!isPending && !isError && items.length === 0 && (
-              <div className='text-muted-foreground py-6 text-center text-sm'>
-                {emptyMessage}
-              </div>
-            )}
             {items.length > 0 && (
               <CommandGroup>
                 {items.map((item) => (
@@ -161,6 +156,13 @@ export function SearchableInfiniteList<TItem>({
             )}
           </CommandList>
         </Command>
+        {/* Outside the command, whose list holds only options and which cancels Enter, so that a
+            link in the message can be followed. */}
+        {!isPending && !isError && items.length === 0 && (
+          <div className='text-muted-foreground py-6 text-center text-sm'>
+            {emptyMessage}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );
