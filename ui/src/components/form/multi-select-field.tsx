@@ -107,7 +107,8 @@ export const MultiSelectField = <
                   // so the field behind TName is always an Array<string>
                   // and options.map((option) => option.id) is also Array<string>,
                   // so this type cast is safe.
-                  enabledItems as FieldPathValue<TFieldValues, TName>
+                  enabledItems as FieldPathValue<TFieldValues, TName>,
+                  { shouldDirty: true }
                 );
               }}
             />

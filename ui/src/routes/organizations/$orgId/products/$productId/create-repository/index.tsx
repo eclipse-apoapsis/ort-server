@@ -48,6 +48,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { ApiError } from '@/lib/api-error';
 import { repositoryCreated } from '@/lib/entity-cache';
 import { createRepositoryAndCredentials } from '@/lib/repository-credentials';
@@ -89,6 +90,7 @@ export const CreateRepositoryForm = ({
       <SheetSection title='Repository details'>
         <Card className='max-w-2xl'>
           <Form {...form}>
+            <UnsavedChangesGuard control={form.control} />
             <form
               onSubmit={form.handleSubmit(onSubmit)}
               className='flex flex-col gap-6'

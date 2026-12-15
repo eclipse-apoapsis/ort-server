@@ -168,6 +168,8 @@ export const RepositorySettingsPage = () => {
 
     repositoryDeleted(queryClient, repository);
     navigate({
+      // The deletion has been confirmed, so unsaved changes in the form do not hold it up.
+      ignoreBlocker: true,
       to: '/organizations/$orgId/products/$productId',
       params: { orgId: params.orgId, productId: params.productId },
     });

@@ -25,7 +25,6 @@ import { z } from 'zod';
 
 import {
   getServerSettingByKeyOptions,
-  getServerSettingByKeyQueryKey,
   setServerSettingByKeyMutation,
 } from '@/api/@tanstack/react-query.gen';
 import { LoadError } from '@/components/load-error';
@@ -48,8 +47,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { ApiError } from '@/lib/api-error';
 import { toast, toastError } from '@/lib/toast';
+import { showSavedSetting } from './show-saved-setting';
 
 // In both URL fields, a valid URL or an empty string is accepted
 const formSchema = z.object({
@@ -63,8 +64,8 @@ export function HomeIconForm() {
 
   const {
     data: dbHomeIcon,
-    isFetching: isHomeIconFetching,
-    isError: isHomeIconError,
+    isPending: isHomeIconLoading,
+    isLoadingError: isHomeIconError,
     error: homeIconError,
   } = useQuery({
     ...getServerSettingByKeyOptions({ path: { key: 'HOME_ICON_URL' } }),
@@ -72,8 +73,8 @@ export function HomeIconForm() {
 
   const {
     data: dbHomeIconDark,
-    isFetching: isHomeIconDarkFetching,
-    isError: isHomeIconDarkError,
+    isPending: isHomeIconDarkLoading,
+    isLoadingError: isHomeIconDarkError,
     error: homeIconDarkError,
   } = useQuery({
     ...getServerSettingByKeyOptions({ path: { key: 'HOME_ICON_URL_DARK' } }),
@@ -91,11 +92,6 @@ export function HomeIconForm() {
   const { mutateAsync: saveHomeIcon, isPending: isLightPending } = useMutation({
     ...setServerSettingByKeyMutation(),
     onSuccess() {
-      queryClient.invalidateQueries({
-        queryKey: getServerSettingByKeyQueryKey({
-          path: { key: 'HOME_ICON_URL' },
-        }),
-      });
       toast.info('Home icon (light mode) saved', {
         description: `Home icon for light mode saved successfully.`,
       });
@@ -109,11 +105,6 @@ export function HomeIconForm() {
     useMutation({
       ...setServerSettingByKeyMutation(),
       onSuccess() {
-        queryClient.invalidateQueries({
-          queryKey: getServerSettingByKeyQueryKey({
-            path: { key: 'HOME_ICON_URL_DARK' },
-          }),
-        });
         toast.info('Home icon (dark mode) saved', {
           description: `Home icon for dark mode saved successfully.`,
         });
@@ -142,9 +133,23 @@ export function HomeIconForm() {
         key: 'HOME_ICON_URL_DARK',
       },
     });
+    // Both settings are shown only when both are saved. Showing one of them would start the whole
+    // form over from the saved settings and lose the other, unsaved one.
+    showSavedSetting(queryClient, 'HOME_ICON_URL', {
+      isEnabled: values.isEnabled,
+      value: values.iconUrl,
+    });
+    showSavedSetting(queryClient, 'HOME_ICON_URL_DARK', {
+      isEnabled: values.isEnabled,
+      value: values.iconUrlDark,
+    });
   }
 
-  if (isHomeIconFetching || isHomeIconDarkFetching) {
+  // The fields and Reset wait while saving, as the form starts over from the saved setting
+  // afterwards.
+  const isSaving = form.formState.isSubmitting;
+
+  if (isHomeIconLoading || isHomeIconDarkLoading) {
     return <LoadingIndicator />;
   }
 
@@ -168,6 +173,7 @@ export function HomeIconForm() {
       </p>
       <Card className='max-w-2xl'>
         <Form {...form}>
+          <UnsavedChangesGuard control={form.control} />
           <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
             <CardContent className='space-y-4'>
               <FormField
@@ -177,7 +183,7 @@ export function HomeIconForm() {
                   <FormItem>
                     <FormLabel>Light mode</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} disabled={isSaving} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -190,7 +196,7 @@ export function HomeIconForm() {
                   <FormItem>
                     <FormLabel>Dark mode</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} disabled={isSaving} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -205,6 +211,7 @@ export function HomeIconForm() {
                       <Switch
                         checked={field.value}
                         onCheckedChange={field.onChange}
+                        disabled={isSaving}
                       />
                     </FormControl>
                     <FormLabel>Enable customization</FormLabel>
@@ -220,6 +227,7 @@ export function HomeIconForm() {
                     type='button'
                     variant='outline'
                     onClick={() => form.reset()}
+                    disabled={isSaving}
                   >
                     Reset
                   </Button>

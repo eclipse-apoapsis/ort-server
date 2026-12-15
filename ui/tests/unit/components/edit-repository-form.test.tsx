@@ -27,6 +27,11 @@ import { HelpPanel } from '@/components/help/help-panel';
 import { EditRepositoryForm } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/settings/-components/edit-repository-form';
 import { renderInteractiveWithRouter } from '../fixtures/render-interactive';
 
+// The guard needs a router, which these tests of the form itself do without.
+vi.mock('@/components/unsaved-changes-guard', () => ({
+  UnsavedChangesGuard: () => null,
+}));
+
 const defaultValues = {
   description: '',
   name: '',

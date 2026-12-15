@@ -25,7 +25,6 @@ import { z } from 'zod';
 
 import {
   getServerSettingByKeyOptions,
-  getServerSettingByKeyQueryKey,
   setServerSettingByKeyMutation,
 } from '@/api/@tanstack/react-query.gen';
 import { LoadError } from '@/components/load-error';
@@ -47,8 +46,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { ApiError } from '@/lib/api-error';
 import { toast, toastError } from '@/lib/toast';
+import { showSavedSetting } from './show-saved-setting';
 
 const formSchema = z.object({
   footer: z.string().min(1, 'Footer must not be empty'),
@@ -60,9 +61,9 @@ export function FooterForm() {
 
   const {
     data: footer,
-    isFetching,
+    isPending: isSettingLoading,
     error,
-    isError,
+    isLoadingError: isError,
   } = useQuery({
     ...getServerSettingByKeyOptions({ path: { key: 'FOOTER' } }),
   });
@@ -78,9 +79,6 @@ export function FooterForm() {
   const { mutateAsync, isPending } = useMutation({
     ...setServerSettingByKeyMutation(),
     onSuccess() {
-      queryClient.invalidateQueries({
-        queryKey: getServerSettingByKeyQueryKey({ path: { key: 'FOOTER' } }),
-      });
       toast.info('Footer saved', {
         description: `Footer saved successfully.`,
       });
@@ -98,9 +96,17 @@ export function FooterForm() {
       },
       path: { key: 'FOOTER' },
     });
+    showSavedSetting(queryClient, 'FOOTER', {
+      isEnabled: values.isEnabled,
+      value: values.footer,
+    });
   }
 
-  if (isFetching) {
+  // The fields and Reset wait while saving, as the form starts over from the saved setting
+  // afterwards.
+  const isSaving = form.formState.isSubmitting;
+
+  if (isSettingLoading) {
     return <LoadingIndicator />;
   }
 
@@ -116,6 +122,7 @@ export function FooterForm() {
       </p>
       <Card className='max-w-2xl'>
         <Form {...form}>
+          <UnsavedChangesGuard control={form.control} />
           <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
             <CardContent className='space-y-4'>
               <FormField
@@ -129,6 +136,7 @@ export function FooterForm() {
                         rows={25}
                         className='border-input bg-muted/50 min-h-[200px] w-full rounded-md border p-2 font-mono text-sm'
                         {...field}
+                        disabled={isSaving}
                       />
                     </FormControl>
                     <FormMessage />
@@ -144,6 +152,7 @@ export function FooterForm() {
                       <Switch
                         checked={field.value}
                         onCheckedChange={field.onChange}
+                        disabled={isSaving}
                       />
                     </FormControl>
                     <FormLabel>Enable customization</FormLabel>
@@ -159,6 +168,7 @@ export function FooterForm() {
                     type='button'
                     variant='outline'
                     onClick={() => form.reset()}
+                    disabled={isSaving}
                   >
                     Reset
                   </Button>

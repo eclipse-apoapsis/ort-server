@@ -21,7 +21,12 @@
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { FormProvider, useForm } from 'react-hook-form';
+import {
+  FormProvider,
+  useForm,
+  useFormState,
+  type Control,
+} from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
 
 import { MultiSelectField } from '@/components/form/multi-select-field';
@@ -30,6 +35,13 @@ const options = [
   { id: 'scan', label: 'Scan' },
   { id: 'report', label: 'Report' },
 ];
+
+// Shows whether the form counts as changed, which decides whether leaving it asks first.
+const Changes = ({ control }: { control: Control<{ phases: string[] }> }) => {
+  const { isDirty } = useFormState({ control });
+
+  return <div>{isDirty ? 'Changed' : 'Unchanged'}</div>;
+};
 
 const MultiSelectHarness = () => {
   const form = useForm<{ phases: string[] }>({
@@ -44,6 +56,7 @@ const MultiSelectHarness = () => {
         label='Phases'
         options={options}
       />
+      <Changes control={form.control} />
     </FormProvider>
   );
 };
@@ -86,5 +99,16 @@ describe('MultiSelectField', () => {
 
     expect(screen.getByRole('checkbox', { name: 'Scan' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Report' })).not.toBeChecked();
+  });
+
+  it('counts selecting all options as a change to the form', async () => {
+    const user = userEvent.setup();
+    render(<MultiSelectHarness />);
+
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Enable/disable all' })
+    );
+
+    expect(screen.getByText('Changed')).toBeInTheDocument();
   });
 });

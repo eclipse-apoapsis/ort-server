@@ -51,6 +51,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { useOrganizationPermission } from '@/hooks/use-authorization';
 import { ApiError } from '@/lib/api-error';
 import { organizationDeleted, organizationUpdated } from '@/lib/entity-cache';
@@ -129,6 +130,8 @@ const OrganizationSettingsPage = () => {
       });
       organizationDeleted(queryClient, organizationId);
       navigate({
+        // The deletion has been confirmed, so unsaved changes in the form do not hold it up.
+        ignoreBlocker: true,
         to: '/organizations',
       });
     },
@@ -154,6 +157,7 @@ const OrganizationSettingsPage = () => {
       <SheetSection title='Edit organization'>
         <Card className='max-w-2xl'>
           <Form {...form}>
+            <UnsavedChangesGuard control={form.control} />
             <form
               onSubmit={form.handleSubmit(onSubmit)}
               className='flex flex-col gap-6'

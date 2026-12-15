@@ -140,19 +140,20 @@ export function usePluginSelection<
 
     keepDisplayOrder();
 
-    // TName only points at `string[]` fields, so the cast is safe. Unlike `setSelected`,
-    // this uses `form.setValue`, which does not mark the field as dirty or touched.
+    // TName only points at `string[]` fields, so the cast is safe. The field is marked as dirty,
+    // so that leaving the form asks first and the selection is kept if the plugins change.
     form.setValue(
       field.name,
-      nextSelectedPluginIds as FieldPathValue<TFieldValues, TName>
+      nextSelectedPluginIds as FieldPathValue<TFieldValues, TName>,
+      { shouldDirty: true }
     );
 
     if (selected) plugins.forEach((plugin) => applyEnabled(plugin.id));
   };
 
   // Select the given default plugins instead of the current selection, with their default scanner
-  // scopes. The display order is reset, so that the order of the defaults is shown. Unlike
-  // `setAllSelected`, this marks the selection and the scopes as dirty, so that they are kept
+  // scopes. The display order is reset, so that the order of the defaults is shown. This marks the
+  // selection and the scopes as dirty, so that they are kept
   // together if the available plugins change. As when a plugin is checked, the selection is
   // validated again after the form was submitted.
   const resetToDefaults = (

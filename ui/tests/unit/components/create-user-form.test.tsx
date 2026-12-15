@@ -25,6 +25,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { CreateUserForm } from '@/routes/admin/users/create-user';
 
+// The guard needs a router, which these tests of the form itself do without.
+vi.mock('@/components/unsaved-changes-guard', () => ({
+  UnsavedChangesGuard: () => null,
+}));
+
 vi.mock('@/hooks/use-in-view', () => ({
   useInView: () => ({ ref: vi.fn(), inView: false }),
 }));

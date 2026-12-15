@@ -25,7 +25,6 @@ import { z } from 'zod';
 
 import {
   getServerSettingByKeyOptions,
-  getServerSettingByKeyQueryKey,
   setServerSettingByKeyMutation,
 } from '@/api/@tanstack/react-query.gen';
 import { LoadError } from '@/components/load-error';
@@ -48,8 +47,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { ApiError } from '@/lib/api-error';
 import { toast, toastError } from '@/lib/toast';
+import { showSavedSetting } from './show-saved-setting';
 
 const formSchema = z.object({
   productName: z.string().min(1, 'Product name is required'),
@@ -61,8 +62,8 @@ export function ProductNameForm() {
 
   const {
     data: dbProductName,
-    isFetching,
-    isError,
+    isPending: isSettingLoading,
+    isLoadingError: isError,
     error,
   } = useQuery({
     ...getServerSettingByKeyOptions({ path: { key: 'MAIN_PRODUCT_NAME' } }),
@@ -79,11 +80,6 @@ export function ProductNameForm() {
   const { mutateAsync, isPending } = useMutation({
     ...setServerSettingByKeyMutation(),
     onSuccess() {
-      queryClient.invalidateQueries({
-        queryKey: getServerSettingByKeyQueryKey({
-          path: { key: 'MAIN_PRODUCT_NAME' },
-        }),
-      });
       toast.info('Product name saved', {
         description: `Product name saved successfully.`,
       });
@@ -103,9 +99,17 @@ export function ProductNameForm() {
         key: 'MAIN_PRODUCT_NAME',
       },
     });
+    showSavedSetting(queryClient, 'MAIN_PRODUCT_NAME', {
+      isEnabled: values.isEnabled,
+      value: values.productName,
+    });
   }
 
-  if (isFetching) {
+  // The fields and Reset wait while saving, as the form starts over from the saved setting
+  // afterwards.
+  const isSaving = form.formState.isSubmitting;
+
+  if (isSettingLoading) {
     return <LoadingIndicator />;
   }
 
@@ -121,6 +125,7 @@ export function ProductNameForm() {
       </p>
       <Card className='max-w-2xl'>
         <Form {...form}>
+          <UnsavedChangesGuard control={form.control} />
           <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
             <CardContent className='space-y-4'>
               <FormField
@@ -129,7 +134,7 @@ export function ProductNameForm() {
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} disabled={isSaving} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -144,6 +149,7 @@ export function ProductNameForm() {
                       <Switch
                         checked={field.value}
                         onCheckedChange={field.onChange}
+                        disabled={isSaving}
                       />
                     </FormControl>
                     <FormLabel>Enable customization</FormLabel>
@@ -159,6 +165,7 @@ export function ProductNameForm() {
                     type='button'
                     variant='outline'
                     onClick={() => form.reset()}
+                    disabled={isSaving}
                   >
                     Reset
                   </Button>

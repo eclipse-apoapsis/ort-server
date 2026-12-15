@@ -27,6 +27,11 @@ import { HelpPanel } from '@/components/help/help-panel';
 import { CreateRepositoryForm } from '@/routes/organizations/$orgId/products/$productId/create-repository';
 import { renderInteractiveWithRouter } from '../fixtures/render-interactive';
 
+// The guard needs a router, which these tests of the form itself do without.
+vi.mock('@/components/unsaved-changes-guard', () => ({
+  UnsavedChangesGuard: () => null,
+}));
+
 const repositoryUrl = 'https://example.com/repository.git';
 const passwordLabel = 'Password or Personal Access Token (PAT)';
 

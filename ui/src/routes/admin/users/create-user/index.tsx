@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import MultipleSelector, { Option } from '@/components/ui/multiple-selector';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useInfiniteList } from '@/hooks/use-infinite-list';
 import { ApiError } from '@/lib/api-error';
@@ -106,6 +107,7 @@ export const CreateUserForm = ({
       <SheetSection title='User details'>
         <Card className='max-w-2xl'>
           <Form {...form}>
+            <UnsavedChangesGuard control={form.control} />
             <form onSubmit={form.handleSubmit(onSubmit)}>
               <CardContent className='space-y-4'>
                 <FormField

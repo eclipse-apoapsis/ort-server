@@ -525,6 +525,28 @@ finished yet, will not finish because the run failed, or found nothing unresolve
   when there is a page to go back to, and "Home"; the error page also offers "Try again"
   and the copy button.
 
+### Confirmations and Unsaved Changes
+
+- **Changes that take effect at once and are hard to take back** ask first in a
+  `ConfirmDialog`: the question names the item and the change ("Change jdoe's role from
+  Reader to Admin?"), the description says what follows, and the confirming button names
+  the change ("Change role"), destructive when it removes or revokes something. The
+  dialog stays open while the change is made and when it fails. This holds for roles,
+  the superuser role, plugin availability, the global template and removing an
+  organization from a template; changes that only widen access and are undone with one
+  click, like adding an organization to a template, do not ask.
+- **Delete dialogs name the item**: "Delete the secret **db-password**?", or ask for the
+  name to be typed for organizations, products, repositories and users.
+- **Users cannot change their own access**: their own row has the role, superuser and
+  delete actions disabled, with the reason in the tooltip.
+- **Settings save in place**: the page stays and shows the saved values; "Reset" undoes
+  unsaved changes and is disabled while there are none.
+- **Leaving a changed form asks** "Discard unsaved changes?" with "Stay" and "Discard"
+  (`UnsavedChangesGuard`) on every page that is a form, and the browser asks before the
+  tab is closed. It does not ask while or after the form is saved, when only the search
+  parameters change, or when the form only filled in values itself. Filter and search
+  forms and forms in dialogs are not guarded.
+
 ## Do's and Don'ts
 
 ### Do:
