@@ -19,6 +19,7 @@
 
 package org.eclipse.apoapsis.ortserver.workers.reporter
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 
 import org.eclipse.apoapsis.ortserver.components.adminconfig.AdminConfigService
@@ -96,12 +97,20 @@ internal class ReporterWorker(
         contextFactory.withContext(job.ortRunId) { context ->
             environmentService.setupAuthenticationForCurrentRun(context)
 
-            val reporterRunnerResult = runner.run(
-                ortResult,
-                job.configuration,
-                ortRunService.getEvaluatorJobForOrtRun(ortRun.id)?.configuration,
-                context
-            )
+            val evaluatorConfig = ortRunService.getEvaluatorJobForOrtRun(ortRun.id)?.configuration
+
+            // The resolved files are only required if the evaluator did not already resolve the configurations applied
+            // to their findings. They are only used to display the findings, so loading them must not fail the job.
+            val resolvedFiles = if (evaluatorConfig == null) {
+                runCatching { ortRunService.getResolvedFileFindings(ortRun.id) }.onFailure {
+                    if (it is CancellationException) throw it
+                    logger.error("Could not load the resolved files with findings for reporter job '$jobId'.", it)
+                }.getOrNull()
+            } else {
+                null
+            }
+
+            val reporterRunnerResult = runner.run(ortResult, job.configuration, evaluatorConfig, context, resolvedFiles)
 
             val endTime = Clock.System.now()
 
@@ -157,6 +166,17 @@ internal class ReporterWorker(
                 }
                 ortRunService.updateIssueHowToFixTexts(ortRun.id, reporterRunnerResult.issuesWithHowToFix)
                 ortRunService.storeResolvedItems(ortRun.id, resolvedReporterItems)
+            }
+
+            // Storing the configurations applied to the findings must not fail the reporter job either, so this is
+            // done in a separate transaction that does not roll back the result of the reporter run.
+            reporterRunnerResult.findingConfigurations?.also { configurations ->
+                runCatching {
+                    db.transaction { ortRunService.storeResolvedFindingConfigurations(ortRun.id, configurations) }
+                }.onFailure {
+                    if (it is CancellationException) throw it
+                    logger.error("Could not store the data resolved for the findings for reporter job '$jobId'.", it)
+                }
             }
 
             val unresolvedIssues = reporterIssuesAsOrt.flatMap { entry ->

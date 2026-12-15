@@ -72,6 +72,7 @@ import org.eclipse.apoapsis.ortserver.config.ConfigException
 import org.eclipse.apoapsis.ortserver.config.ConfigManager
 import org.eclipse.apoapsis.ortserver.config.Path
 import org.eclipse.apoapsis.ortserver.config.ResolvedConfigContext
+import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.ResolvedFileFindings
 import org.eclipse.apoapsis.ortserver.model.EvaluatorJobConfiguration
 import org.eclipse.apoapsis.ortserver.model.JobConfigurations
 import org.eclipse.apoapsis.ortserver.model.OrtRun
@@ -84,6 +85,8 @@ import org.eclipse.apoapsis.ortserver.model.ResolvableProviderPluginConfig
 import org.eclipse.apoapsis.ortserver.model.ResolvableSecret
 import org.eclipse.apoapsis.ortserver.model.SecretSource
 import org.eclipse.apoapsis.ortserver.model.Severity
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFinding
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.shared.orttestdata.OrtTestData
@@ -644,6 +647,66 @@ class ReporterRunnerTest : WordSpec({
                 detectedLicense should beNull()
                 effectiveLicense shouldBe "LicenseRef-declared OR LicenseRef-mapped1 OR LicenseRef-mapped2"
             }
+        }
+
+        "resolve the configurations applied to the findings if no evaluator job is configured" {
+            val runner = createRunner(config = testReportConfig)
+
+            val reporter = reporterFactoryMock(TEST_REPORT_FORMAT)
+            mockReporterFactoryAll(TEST_REPORT_FORMAT to reporter)
+
+            val result = runner.run(
+                ortResult = OrtTestData.result,
+                config = ReporterJobConfiguration(formats = listOf(TEST_REPORT_FORMAT)),
+                evaluatorConfig = null,
+                mockContext(),
+                resolvedFiles = createResolvedFiles()
+            )
+
+            // The package configuration of the test data excludes the path of LicenseRef-detected-excluded, which is
+            // the first finding, and curates LicenseRef-detected1, which is the second finding.
+            result.findingConfigurations.shouldNotBeNull() should containExactly(
+                ResolvedFindingConfigurations(
+                    identifier = OrtTestData.pkgIdentifier.mapToModel(),
+                    licenseFindingCurations = mapOf(
+                        ResolvedFinding("file1", 2) to OrtTestData.licenseFindingCuration.mapToModel()
+                    ),
+                    pathExcludes = mapOf("excluded/file" to setOf(OrtTestData.pathExclude.mapToModel()))
+                )
+            )
+        }
+
+        "not resolve the configurations applied to the findings if they were resolved by the evaluator" {
+            val runner = createRunner(config = testReportConfig)
+
+            val reporter = reporterFactoryMock(TEST_REPORT_FORMAT)
+            mockReporterFactoryAll(TEST_REPORT_FORMAT to reporter)
+
+            val result = runner.run(
+                ortResult = OrtTestData.result,
+                config = ReporterJobConfiguration(formats = listOf(TEST_REPORT_FORMAT)),
+                evaluatorConfig = EvaluatorJobConfiguration(),
+                mockContext(),
+                resolvedFiles = createResolvedFiles()
+            )
+
+            result.findingConfigurations should beNull()
+        }
+
+        "not resolve the configurations applied to the findings if there are no resolved files" {
+            val runner = createRunner(config = testReportConfig)
+
+            val reporter = reporterFactoryMock(TEST_REPORT_FORMAT)
+            mockReporterFactoryAll(TEST_REPORT_FORMAT to reporter)
+
+            val result = runner.run(
+                ortResult = OrtTestData.result,
+                config = ReporterJobConfiguration(formats = listOf(TEST_REPORT_FORMAT)),
+                evaluatorConfig = null,
+                mockContext()
+            )
+
+            result.findingConfigurations should beNull()
         }
 
         "resolve secrets in the package configuration provider configurations" {
@@ -1417,3 +1480,14 @@ private fun CompositeLicenseFactProvider.getProviders(): List<LicenseFactProvide
     @Suppress("UNCHECKED_CAST")
     return providersProperty.get(this) as List<LicenseFactProvider>
 }
+
+/** Create the resolved files with the license findings of the package of the test data, which get the IDs 1 to 4. */
+private fun createResolvedFiles() =
+    OrtTestData.scanResult.summary.licenseFindings.mapIndexed { index, finding ->
+        ResolvedFileFindings(
+            identifier = OrtTestData.pkgIdentifier.mapToModel(),
+            path = finding.location.path,
+            licenseFindings = mapOf(index + 1L to finding.mapToModel()),
+            copyrightFindings = emptyMap()
+        )
+    }
