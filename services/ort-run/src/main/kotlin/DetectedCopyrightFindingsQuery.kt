@@ -28,6 +28,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedCopyrightF
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedCopyrightFindingsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedFilePathExcludesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedFilesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedLicenseExpressionLicensesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedLicenseFindingCurationsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.LicenseFindingCurationsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.CopyrightFindingsTable
@@ -44,9 +45,11 @@ import org.eclipse.apoapsis.ortserver.model.util.OrderField
 import org.eclipse.apoapsis.ortserver.services.utils.toSortOrder
 import org.eclipse.apoapsis.ortserver.services.utils.toSortOrderWithNullsLast
 
+import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
@@ -55,6 +58,7 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.jdbc.select
 
 private val files = ResolvedFilesTable
@@ -242,7 +246,56 @@ private fun DetectedLicensesProjection.matches(filters: DetectedCopyrightFilters
             (IdentifiersTable.version eq it.version)
     }
 
+    if (configured && (filters.license != null || filters.expression != null)) {
+        condition = condition and isMatchedTo(filters.license, filters.expression)
+    }
+
     return condition
+}
+
+/**
+ * Return a condition for the copyright findings of this projection that ORT matched to a license finding whose
+ * expression, after applying license finding curations, is the given [expression] and contains the given [license].
+ */
+private fun DetectedLicensesProjection.isMatchedTo(license: String?, expression: String?): Op<Boolean> {
+    val findingCurations = ResolvedLicenseFindingCurationsTable
+    val curations = LicenseFindingCurationsTable
+    val expressionLicenses = ResolvedLicenseExpressionLicensesTable
+
+    val curatedLicense = CustomFunction<String?>(
+        "NULLIF",
+        TextColumnType(),
+        curations.concludedLicense,
+        stringLiteral(REMOVED_LICENSE)
+    )
+    val matchedExpression =
+        CustomFunction<String>("COALESCE", TextColumnType(), curatedLicense, LicenseFindingsTable.license)
+
+    var isMatch = (matches.resolvedFileId eq findings.resolvedFileId) and
+        (matches.copyrightFindingId eq findings.copyrightFindingId)
+
+    expression?.also { isMatch = isMatch and (matchedExpression eq it) }
+
+    license?.also {
+        isMatch = isMatch and exists(
+            expressionLicenses.select(expressionLicenses.license).where {
+                (expressionLicenses.ortRunId eq ortRunId) and (expressionLicenses.expression eq matchedExpression) and
+                    (expressionLicenses.license eq it)
+            }
+        )
+    }
+
+    return exists(
+        matches
+            .join(LicenseFindingsTable, JoinType.INNER) { LicenseFindingsTable.id eq matches.licenseFindingId }
+            .join(findingCurations, JoinType.LEFT) {
+                (findingCurations.resolvedFileId eq matches.licenseResolvedFileId) and
+                    (findingCurations.licenseFindingId eq matches.licenseFindingId)
+            }
+            .join(curations, JoinType.LEFT) { curations.id eq findingCurations.licenseFindingCurationId }
+            .select(matches.licenseFindingId)
+            .where { isMatch }
+    )
 }
 
 /**

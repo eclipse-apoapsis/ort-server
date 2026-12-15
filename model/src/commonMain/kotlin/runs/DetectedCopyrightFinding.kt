@@ -53,7 +53,19 @@ data class DetectedCopyrightFilters(
      * Whether only findings of projects match, or only findings of packages. If null, findings of both match. If a
      * project is also a package of the run, it is a project.
      */
-    val isProject: Boolean? = null
+    val isProject: Boolean? = null,
+
+    /**
+     * A single license that the expression of a license finding must contain that the findings are matched to. Like
+     * the status, the matches are only known if the configuration was applied, otherwise this filter is ignored.
+     */
+    val license: String? = null,
+
+    /**
+     * The license expression of a license finding that the findings are matched to, after applying license finding
+     * curations. It is ignored like the [license] if the configuration was not applied.
+     */
+    val expression: String? = null
 )
 
 /** A copyright finding that ORT assigns to a package or project of an ORT run. */
