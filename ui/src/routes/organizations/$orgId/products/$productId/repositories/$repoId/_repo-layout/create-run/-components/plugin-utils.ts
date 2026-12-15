@@ -30,6 +30,7 @@ import {
 import { ADMIN_SECRET_VALUE } from '@/components/form/plugin-multi-select-field';
 import {
   getMissingRequiredOptions,
+  isOptionValueMissing,
   optionValueDiffersFromDefault,
   pluginOptionValueToFormValue,
 } from '@/helpers/plugin-options';
@@ -368,7 +369,8 @@ export function providerPluginConfigsToFormValues(
 
 /**
  * Convert the plugin config from form values to the payload format expected by the back-end. Configuration for plugins
- * which are not enabled is not included in the payload. Options matching their plugin defaults are omitted.
+ * which are not enabled is not included in the payload. Options without a value, including cleared ones, and options
+ * matching their plugin defaults are omitted.
  */
 export function createPluginPayload(
   config: Record<string, unknown> | undefined,
@@ -403,7 +405,7 @@ export function createPluginPayload(
           ) {
             convertedConfig.options = Object.fromEntries(
               Object.entries(pluginConfig.options as Record<string, unknown>)
-                .filter(([, optValue]) => optValue != null)
+                .filter(([, optValue]) => !isOptionValueMissing(optValue))
                 .filter(([optKey, optValue]) => {
                   const option = optionByName.get(optKey);
 

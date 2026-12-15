@@ -110,11 +110,11 @@ export function getMissingRequiredOptions(
 }
 
 /**
- * Check whether an option which is not fixed has a value other than its default. Only an option
- * without a value, `undefined` or `null`, counts as unchanged; an empty string or list is sent
- * as a value, so it differs from a default that is not empty. An option without a default
- * differs if it has any value. A secret option differs if it names a secret, and not the
- * placeholder for a secret provided by an administrator.
+ * Check whether an option which is not fixed has a value other than its default. An option
+ * without a value, see `isOptionValueMissing`, counts as unchanged, because it is not sent and
+ * the default applies. An option without a default differs if it has any value. A secret option
+ * differs if it names a secret, and not the placeholder for a secret provided by an
+ * administrator.
  */
 export function optionDiffersFromDefault(
   option: PreconfiguredPluginOption,
@@ -130,7 +130,7 @@ export function optionDiffersFromDefault(
     );
   }
 
-  if (value == null) return false;
+  if (isOptionValueMissing(value)) return false;
 
   return (
     option.defaultValue == null || optionValueDiffersFromDefault(option, value)

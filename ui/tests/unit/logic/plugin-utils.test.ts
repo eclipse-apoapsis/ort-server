@@ -159,6 +159,46 @@ it('createPluginPayload omits plugin configurations containing only default valu
   expect(payload).toBeUndefined();
 });
 
+it('createPluginPayload omits cleared options', () => {
+  const plugin = createPluginDescriptor({
+    id: 'Maven',
+    options: [
+      {
+        name: 'userSettingsFile',
+        description: 'The Maven settings file.',
+        type: 'STRING',
+        defaultValue: null,
+        isFixed: false,
+        isNullable: true,
+        isRequired: false,
+      },
+      {
+        name: 'profiles',
+        description: 'The Maven profiles to activate.',
+        type: 'STRING_LIST',
+        defaultValue: 'default',
+        isFixed: false,
+        isNullable: false,
+        isRequired: false,
+      },
+    ],
+  });
+
+  const payload = createPluginPayload(
+    {
+      Maven: {
+        options: { userSettingsFile: '', profiles: [] },
+        secrets: {},
+      },
+    },
+    ['Maven'],
+    [plugin],
+    'PACKAGE_MANAGER'
+  );
+
+  expect(payload).toBeUndefined();
+});
+
 it('createProviderPluginPayload creates provider configurations for selected plugins', () => {
   const payload = createProviderPluginPayload(
     {

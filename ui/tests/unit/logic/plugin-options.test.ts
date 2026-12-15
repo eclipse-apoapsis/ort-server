@@ -172,9 +172,9 @@ describe('differsFromDefaults', () => {
     ).toBe(false);
   });
 
-  it('is true for an option cleared to an empty string or list', () => {
-    expect(differsFromDefaults(plugin, { options: { free: '' } })).toBe(true);
-    expect(differsFromDefaults(plugin, { options: { list: [] } })).toBe(true);
+  it('is false for an option cleared to an empty string or list', () => {
+    expect(differsFromDefaults(plugin, { options: { free: '' } })).toBe(false);
+    expect(differsFromDefaults(plugin, { options: { list: [] } })).toBe(false);
   });
 
   it('is false when only a fixed option differs', () => {
@@ -220,16 +220,16 @@ describe('optionDiffersFromDefault', () => {
     expect(optionDiffersFromDefault(option, null)).toBe(false);
   });
 
-  it('is true for a value cleared from a default that is not empty', () => {
+  it('is false for a value cleared from a default that is not empty', () => {
     expect(
       optionDiffersFromDefault(createOption({ defaultValue: 'value' }), '')
-    ).toBe(true);
+    ).toBe(false);
     expect(
       optionDiffersFromDefault(
         createOption({ type: 'STRING_LIST', defaultValue: 'a,b' }),
         []
       )
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 
