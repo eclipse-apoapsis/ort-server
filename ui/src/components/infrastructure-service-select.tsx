@@ -21,6 +21,7 @@ import { useParams, useRouter } from '@tanstack/react-router';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 
+import { AddOnLevelPage } from '@/components/add-on-level-page';
 import { SearchableInfiniteList } from '@/components/searchable-infinite-list';
 import { Button } from '@/components/ui/button';
 import { CommandItem } from '@/components/ui/command';
@@ -117,7 +118,20 @@ export const InfrastructureServiceSelect = ({
         </CommandItem>
       )}
       searchable={false}
-      emptyMessage='No infrastructure services found.'
+      emptyMessage={
+        <>
+          No infrastructure services found.{' '}
+          <AddOnLevelPage
+            page='infrastructure-services'
+            pageName='infrastructure services page'
+            orgId={orgId}
+            productId={productId}
+            repoId={repoId}
+            permissions={permissions}
+            permission='WRITE'
+          />
+        </>
+      }
       errorMessage='Failed to load infrastructure services'
     />
   );

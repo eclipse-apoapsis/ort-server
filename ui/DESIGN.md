@@ -506,6 +506,25 @@ sorted by after the rating. It opens its page filtered to that finding, with the
 row open. A preview says in muted text when its job was not part of the run, has not
 finished yet, will not finish because the run failed, or found nothing unresolved.
 
+### Load Errors and Empty States
+
+- **Load errors** (`LoadError`) stand where the data goes, never as a toast over a blank
+  page: "Could not load secrets.", the server's message and cause in a mono block that
+  wraps and scrolls on its own, "Try again" and a button that copies the error. When one
+  section fails, the error stands in that section and the page header stays; when the
+  entity the page is about fails, the error stands in place of the page. Figures and
+  table cells, where a block would break the row, show a small "Retry" with the message
+  in its tooltip. Failed actions keep their toast.
+- **Empty lists** say in muted 14px text what is missing and, when the user may take it,
+  the next step in the words of the page's own button: "No secrets yet. Add one with
+  "Add secret"." (`EmptyList`). A select with nothing to choose links to the page where
+  an item is added.
+- **Filters that match nothing** say "Nothing matches the current filters." and offer
+  "Clear filters", which returns to the first page without the table's filters.
+- **Error pages** ("Something went wrong", "Page not found", "No access") offer "Go back",
+  when there is a page to go back to, and "Home"; the error page also offers "Try again"
+  and the copy button.
+
 ## Do's and Don'ts
 
 ### Do:

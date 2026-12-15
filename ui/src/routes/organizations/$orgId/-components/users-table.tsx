@@ -36,9 +36,11 @@ import {
   DisabledReasonTooltip,
 } from '@/components/action-tooltip-trigger';
 import { DataTable } from '@/components/data-table/data-table.tsx';
+import { EmptyList } from '@/components/data-table/no-results';
 import { DeleteDialog } from '@/components/delete-dialog.tsx';
 import { DeleteIconButton } from '@/components/delete-icon-button.tsx';
 import { LoadError } from '@/components/load-error';
+import { LoadingIndicator } from '@/components/loading-indicator';
 import {
   Tooltip,
   TooltipContent,
@@ -255,7 +257,11 @@ export const UsersTable = <
   const { page = 1, pageSize = 10 } = search;
   const pageIndex = page - 1;
 
-  const { data: usersWithRoles, error } = useQuery(
+  const {
+    data: usersWithRoles,
+    error,
+    isPending,
+  } = useQuery(
     usersOptions({
       limit: pageSize,
       offset: pageIndex * pageSize,
@@ -288,6 +294,20 @@ export const UsersTable = <
   return (
     <DataTable
       table={table}
+      noResultsContent={
+        isPending ? (
+          <LoadingIndicator />
+        ) : (
+          <EmptyList
+            nextStep={
+              actions.canManageRoles &&
+              'Give someone a role with "Assign role".'
+            }
+          >
+            {`No users have a role in this ${actions.level} yet.`}
+          </EmptyList>
+        )
+      }
       setCurrentPageOptions={(currentPage) => {
         return {
           search: { ...search, page: currentPage },

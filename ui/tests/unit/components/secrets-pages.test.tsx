@@ -258,6 +258,28 @@ describe('secrets pages', () => {
       expectQuery(mocks.getOrganizationSecrets, { limit: 5, offset: 5 });
     });
 
+    it('shows how to add a secret when there is none to a user who may', async () => {
+      serveSecrets(mocks.getOrganizationSecrets, 'organization', 0);
+      renderSecrets(level);
+
+      const card = await findCard('Secrets');
+
+      expect(
+        await card.findByText('No secrets yet. Add one with "Add secret".')
+      ).toBeVisible();
+    });
+
+    it('shows only that there is no secret to a user who may not add one', async () => {
+      grant({ organization: ['READ'] });
+      serveSecrets(mocks.getOrganizationSecrets, 'organization', 0);
+      renderSecrets(level);
+
+      const card = await findCard('Secrets');
+
+      expect(await card.findByText('No secrets yet.')).toBeVisible();
+      expect(card.queryByText(/Add one with/)).not.toBeInTheDocument();
+    });
+
     it('deletes a secret after confirmation and refreshes the secrets', async () => {
       const { user } = renderSecrets(level);
 

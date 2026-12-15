@@ -27,6 +27,7 @@ import {
   getProductRepositoriesOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { DataTable } from '@/components/data-table/data-table';
+import { EmptyList } from '@/components/data-table/no-results';
 import { RepositoryFavoriteButton } from '@/components/favorite-button';
 import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
@@ -35,6 +36,7 @@ import {
   selectNoTableState,
   useAppTable,
 } from '@/hooks/use-app-table';
+import { useProductPermission } from '@/hooks/use-authorization';
 import { useTablePrefsStore } from '@/store/table-prefs.store';
 import { LastJobStatus } from './last-job-status';
 import { LastRunDate } from './last-run-date';
@@ -51,6 +53,10 @@ export const ProductRepositoryTable = () => {
   const setRepoPageSize = useTablePrefsStore((state) => state.setRepoPageSize);
   const navigate = routeApi.useNavigate();
   const params = routeApi.useParams();
+  const { isAllowed: canCreateRepository } = useProductPermission(
+    Number.parseInt(params.productId),
+    'CREATE_REPOSITORY'
+  );
   const search = routeApi.useSearch();
 
   const pageIndex = search.page ? search.page - 1 : 0;
@@ -238,6 +244,13 @@ export const ProductRepositoryTable = () => {
   return (
     <DataTable
       table={table}
+      noResultsContent={
+        <EmptyList
+          nextStep={canCreateRepository && 'Add one with "Add repository".'}
+        >
+          No repositories yet.
+        </EmptyList>
+      }
       clearFiltersOptions={{
         search: { ...search, page: 1, filter: undefined },
       }}

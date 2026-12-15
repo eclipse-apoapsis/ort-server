@@ -18,13 +18,16 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { postOrganizationSecretMutation } from '@/api/@tanstack/react-query.gen';
+import {
+  getOrganizationSecretsInfiniteQueryKey,
+  postOrganizationSecretMutation,
+} from '@/api/@tanstack/react-query.gen';
 import { withOrganizationPermission } from '@/components/authorization';
 import { PasswordInput } from '@/components/form/password-input.tsx';
 import { HelpButton } from '@/components/help/help-button';
@@ -52,10 +55,17 @@ const formSchema = z.object({
 const CreateOrganizationSecretPage = () => {
   const navigate = useNavigate();
   const params = Route.useParams();
+  const queryClient = useQueryClient();
 
   const { mutateAsync, isPending } = useMutation({
     ...postOrganizationSecretMutation(),
     onSuccess(data) {
+      // The secrets selects keep their lists for a long time, so that they offer the new one.
+      queryClient.invalidateQueries({
+        queryKey: getOrganizationSecretsInfiniteQueryKey({
+          path: { organizationId: Number.parseInt(params.orgId) },
+        }),
+      });
       toast.info('Create Organization Secret', {
         description: `New organization secret "${data.name}" created successfully.`,
       });

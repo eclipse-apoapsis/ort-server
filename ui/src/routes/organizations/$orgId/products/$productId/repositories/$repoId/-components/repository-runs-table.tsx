@@ -35,6 +35,7 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { RedirectToLastPage } from '@/components/data-table/data-table';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
+import { EmptyList } from '@/components/data-table/no-results';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
 import { FavoriteButton } from '@/components/favorite-button';
@@ -388,6 +389,10 @@ export const RepositoryRunsTable = ({
 }: RepositoryTableProps) => {
   const setRunPageSize = useTablePrefsStore((state) => state.setRunPageSize);
   const repositoryId = Number.parseInt(repoId);
+  const { isAllowed: canTriggerRun } = useRepositoryPermission(
+    repositoryId,
+    'TRIGGER_ORT_RUN'
+  );
 
   const { data: organization } = useQuery({
     ...getOrganizationOptions({
@@ -447,9 +452,11 @@ export const RepositoryRunsTable = ({
     <div className='flex flex-col gap-2.5'>
       {pageRuns.length === 0 ? (
         <>
-          <p className='text-muted-foreground py-6 text-center text-sm'>
-            No runs yet.
-          </p>
+          <div className='py-6 text-center'>
+            <EmptyList nextStep={canTriggerRun && 'Start one with "New run".'}>
+              No runs yet.
+            </EmptyList>
+          </div>
           <RedirectToLastPage
             currentPage={pageIndex + 1}
             totalPages={totalPages}

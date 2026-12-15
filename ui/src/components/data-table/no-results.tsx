@@ -61,3 +61,18 @@ export const NoResults = ({
     )
   );
 };
+
+type EmptyListProps = {
+  /** What is missing, such as "No secrets yet." */
+  children: ReactNode;
+  /** How to add one, shown only to a user who may. */
+  nextStep?: ReactNode;
+};
+
+/** The content of an empty list: what is missing and, when the user may take it, the next step. */
+export const EmptyList = ({ children, nextStep }: EmptyListProps) => (
+  <div className='text-muted-foreground text-sm'>
+    {children}
+    {nextStep && <> {nextStep}</>}
+  </div>
+);

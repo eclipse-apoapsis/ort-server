@@ -30,6 +30,7 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { DataTable } from '@/components/data-table/data-table';
+import { EmptyList } from '@/components/data-table/no-results';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
 import { LoadError } from '@/components/load-error';
@@ -271,6 +272,15 @@ const InfrastructureServices = () => {
       ) : (
         <DataTable
           table={table}
+          noResultsContent={
+            <EmptyList
+              nextStep={
+                canWrite && 'Add one with "Add infrastructure service".'
+              }
+            >
+              No infrastructure services yet.
+            </EmptyList>
+          }
           setCurrentPageOptions={(currentPage) => {
             return {
               to: Route.to,

@@ -28,6 +28,7 @@ import {
   getProductRepositoriesOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { DataTable } from '@/components/data-table/data-table';
+import { EmptyList } from '@/components/data-table/no-results';
 import { ProductFavoriteButton } from '@/components/favorite-button';
 import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
@@ -36,6 +37,7 @@ import {
   selectNoTableState,
   useAppTable,
 } from '@/hooks/use-app-table';
+import { useOrganizationPermission } from '@/hooks/use-authorization';
 import { useTablePrefsStore } from '@/store/table-prefs.store';
 import { LastJobStatus } from '../products/$productId/-components/last-job-status';
 import { LastRunDate } from '../products/$productId/-components/last-run-date';
@@ -153,6 +155,10 @@ export const OrganizationProductTable = () => {
   const setProdPageSize = useTablePrefsStore((state) => state.setProdPageSize);
   const navigate = routeApi.useNavigate();
   const params = routeApi.useParams();
+  const { isAllowed: canCreateProduct } = useOrganizationPermission(
+    Number.parseInt(params.orgId),
+    'CREATE_PRODUCT'
+  );
   const search = routeApi.useSearch();
 
   const pageIndex = search.page ? search.page - 1 : 0;
@@ -287,6 +293,11 @@ export const OrganizationProductTable = () => {
   return (
     <DataTable
       table={table}
+      noResultsContent={
+        <EmptyList nextStep={canCreateProduct && 'Add one with "Add product".'}>
+          No products yet.
+        </EmptyList>
+      }
       clearFiltersOptions={{
         search: { ...search, page: 1, filter: undefined },
       }}
