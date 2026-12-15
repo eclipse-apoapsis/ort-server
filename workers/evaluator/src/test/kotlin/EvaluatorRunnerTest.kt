@@ -58,9 +58,14 @@ import org.eclipse.apoapsis.ortserver.model.ResolvableSecret
 import org.eclipse.apoapsis.ortserver.model.SecretSource
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFinding
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseCategory
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseClassifications
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ResolutionSource
 import org.eclipse.apoapsis.ortserver.model.runs.repository.RuleViolationResolution as ServerRuleViolationResolution
 import org.eclipse.apoapsis.ortserver.model.runs.repository.RuleViolationResolutionReason as ServerRuleViolationResolutionReason
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.LicenseFinding
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.TextLocation
+import org.eclipse.apoapsis.ortserver.services.ortrun.ResolvedFindingLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.shared.orttestdata.OrtTestData
@@ -235,6 +240,58 @@ class EvaluatorRunnerTest : WordSpec({
             )
         }
 
+        "resolve the licenses of the findings of the resolved files with their classifications" {
+            val ruleSet = testRuleSet.copy(evaluatorRules = PACKAGE_CONFIGURATION_RULES)
+            adminConfigService.initRuleSet(ruleSet)
+
+            // The first finding has a license that is categorized by the license classifications, and the path of the
+            // second finding is matched by the license finding curation of the package configuration of the test data.
+            val resolvedFiles = listOf(
+                "AGPL-1.0-only OR LicenseRef-detected3" to "file3",
+                "LicenseRef-detected1" to "file1"
+            ).mapIndexed { index, (license, path) ->
+                ResolvedFileFindings(
+                    identifier = OrtTestData.pkgIdentifier.mapToModel(),
+                    path = path,
+                    licenseFindings = mapOf(index + 1L to LicenseFinding(license, TextLocation(path, 1, 2), null)),
+                    copyrightFindings = emptyMap()
+                )
+            }
+
+            val result = runner.run(
+                OrtTestData.result,
+                EvaluatorJobConfiguration(),
+                createWorkerContext(),
+                resolvedFiles
+            )
+
+            result.findingLicenses shouldBe ResolvedFindingLicenses(
+                licensesByExpression = mapOf(
+                    "AGPL-1.0-only OR LicenseRef-detected3" to setOf("AGPL-1.0-only", "LicenseRef-detected3"),
+                    "LicenseRef-detected1" to setOf("LicenseRef-detected1"),
+                    "LicenseRef-detected1-concluded" to setOf("LicenseRef-detected1-concluded")
+                ),
+                classifications = ResolvedLicenseClassifications(
+                    categories = setOf(
+                        ResolvedLicenseCategory(
+                            "include-in-notice-file",
+                            "This category is checked by templates used by the ORT report generator. The licenses " +
+                                "associated with this category are included into NOTICE files."
+                        ),
+                        ResolvedLicenseCategory(
+                            "include-source-code-offer-in-notice-file",
+                            "A marker category that indicates that the licenses assigned to it require that the " +
+                                "source code of the packages needs to be provided."
+                        )
+                    ),
+                    categorizations = mapOf(
+                        "AGPL-1.0-only" to
+                            setOf("include-in-notice-file", "include-source-code-offer-in-notice-file")
+                    )
+                )
+            )
+        }
+
         "not resolve the configurations applied to the findings if there are no resolved files" {
             adminConfigService.initRuleSet(testRuleSet)
 
@@ -245,6 +302,7 @@ class EvaluatorRunnerTest : WordSpec({
             )
 
             result.findingConfigurations should beNull()
+            result.findingLicenses should beNull()
         }
 
         "resolve the licenses of the projects" {

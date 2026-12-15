@@ -30,8 +30,10 @@ import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsR
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFindingConfigurations
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
+import org.eclipse.apoapsis.ortserver.services.ortrun.ResolvedFindingLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
 import org.eclipse.apoapsis.ortserver.services.ortrun.resolveFindingConfigurations
+import org.eclipse.apoapsis.ortserver.services.ortrun.resolveFindingLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.resolveLicenses
 import org.eclipse.apoapsis.ortserver.workers.common.context.WorkerContext
 import org.eclipse.apoapsis.ortserver.workers.common.createLicenseInfoResolver
@@ -167,6 +169,16 @@ class EvaluatorRunner(
             }.getOrNull()
         }
 
+        // Like the configurations applied to the findings, the licenses of the findings and their classifications are
+        // only used to display the findings, so resolving them must not fail the evaluator job.
+        val findingLicenses = findingConfigurations?.let { configurations ->
+            runCatching {
+                resolveFindingLicenses(licenseClassifications, resolvedFiles, configurations)
+            }.onFailure {
+                logger.error("Could not resolve the licenses of the findings and their classifications.", it)
+            }.getOrNull()
+        }
+
         val resolvedItems = resolutionProvider.matchResolutions(
             issuesByIdentifier = resolvedLicenses.issues.groupBy(
                 { it.identifier?.mapToOrt() ?: Identifier.EMPTY },
@@ -183,7 +195,8 @@ class EvaluatorRunner(
             resolvedLicenses.packageLicenses,
             resolvedLicenses.projectLicenses,
             resolvedLicenses.issues,
-            findingConfigurations
+            findingConfigurations,
+            findingLicenses
         )
     }
 }
@@ -220,5 +233,11 @@ data class EvaluatorRunnerResult(
      * How ORT applies the configuration of the ORT run to the findings of its resolved files, or null if the findings
      * of the run are not resolved, or if this could not be resolved.
      */
-    val findingConfigurations: List<ResolvedFindingConfigurations>? = null
+    val findingConfigurations: List<ResolvedFindingConfigurations>? = null,
+
+    /**
+     * The licenses of the findings of the resolved files with their license classifications, or null if the
+     * [findingConfigurations] are null, or if they could not be resolved.
+     */
+    val findingLicenses: ResolvedFindingLicenses? = null
 )
