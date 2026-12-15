@@ -35,6 +35,7 @@ import { VulnerabilityMetrics } from '@/components/charts/vulnerability-metrics'
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { MarkItems } from '@/components/data-table/mark-items';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { MarkdownRenderer } from '@/components/markdown-renderer';
 import { Badge } from '@/components/ui/badge';
@@ -77,7 +78,6 @@ import {
 } from '@/hooks/use-app-table';
 import type { AppRow } from '@/hooks/use-app-table';
 import { ACTION_COLUMN_SIZE } from '@/lib/constants';
-import { toastError } from '@/lib/toast';
 import {
   advisorSearchParameterSchema,
   externalIdSearchParameterSchema,
@@ -499,8 +499,12 @@ const ProductVulnerabilitiesComponent = () => {
   }
 
   if (isError || totIsError || advisorsIsError) {
-    toastError('Unable to load data', error || totError || advisorsError);
-    return;
+    return (
+      <LoadError
+        what='vulnerabilities'
+        error={error || totError || advisorsError}
+      />
+    );
   }
   const filtersInUse =
     totalVulnerabilities.pagination.totalCount !==

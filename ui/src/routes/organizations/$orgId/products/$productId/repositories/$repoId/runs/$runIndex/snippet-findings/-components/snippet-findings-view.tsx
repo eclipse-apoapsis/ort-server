@@ -32,6 +32,7 @@ import { BreakableString } from '@/components/breakable-string';
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { DataTableCards } from '@/components/data-table-cards/data-table-cards';
 import { HelpButton } from '@/components/help/help-button';
+import { LoadError } from '@/components/load-error';
 import { Sha1Component } from '@/components/sha1-component';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,6 @@ import {
   useAppTable,
 } from '@/hooks/use-app-table';
 import { ACTION_COLUMN_SIZE } from '@/lib/constants';
-import { toastError } from '@/lib/toast';
 import { ProvenanceSnippetFindingsTable } from './provenance-snippet-findings-table';
 import {
   getSnippetFindingProvenancePageCount,
@@ -266,8 +266,7 @@ export const SnippetFindingsView = () => {
   );
 
   if (isError) {
-    toastError('Unable to load data', error);
-    return;
+    return <LoadError what='snippet findings' error={error} />;
   }
 
   const scannerWasIncludedInRun = ortRun.jobs.scanner != null;

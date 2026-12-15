@@ -51,6 +51,7 @@ import {
   LicensesAccordion,
   SpdxExpressionBadgeGroup,
 } from '@/components/licenses';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { PackageCuration } from '@/components/package-curation';
 import { RenderProperty } from '@/components/render-property';
@@ -96,7 +97,6 @@ import {
   preparedDataRetryOptions,
   requestPreparedData,
 } from '@/lib/prepared-data';
-import { toastError } from '@/lib/toast';
 import { getRepositoryTypeLabel } from '@/lib/types';
 import {
   declaredLicenseSearchParameterSchema,
@@ -781,8 +781,7 @@ const PackagesComponent = () => {
   );
 
   if (isError) {
-    toastError('Unable to load data', error);
-    return;
+    return <LoadError what='packages' error={error} />;
   }
   const filtersInUse =
     totalPackages.pagination.totalCount !== packages.pagination.totalCount;

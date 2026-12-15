@@ -28,6 +28,7 @@ import {
   getServerSettingByKeyQueryKey,
   setServerSettingByKeyMutation,
 } from '@/api/@tanstack/react-query.gen';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator.tsx';
 import { SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button.tsx';
@@ -109,8 +110,7 @@ export function ProductNameForm() {
   }
 
   if (isError) {
-    toastError('Unable to load data', error);
-    return;
+    return <LoadError what='the product name setting' error={error} />;
   }
 
   return (

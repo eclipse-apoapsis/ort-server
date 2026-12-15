@@ -38,6 +38,7 @@ import {
 import { DataTable } from '@/components/data-table/data-table.tsx';
 import { DeleteDialog } from '@/components/delete-dialog.tsx';
 import { DeleteIconButton } from '@/components/delete-icon-button.tsx';
+import { LoadError } from '@/components/load-error';
 import {
   Tooltip,
   TooltipContent,
@@ -254,7 +255,7 @@ export const UsersTable = <
   const { page = 1, pageSize = 10 } = search;
   const pageIndex = page - 1;
 
-  const { data: usersWithRoles } = useQuery(
+  const { data: usersWithRoles, error } = useQuery(
     usersOptions({
       limit: pageSize,
       offset: pageIndex * pageSize,
@@ -279,6 +280,10 @@ export const UsersTable = <
     },
     selectNoTableState
   );
+
+  if (error) {
+    return <LoadError what='users' error={error} />;
+  }
 
   return (
     <DataTable

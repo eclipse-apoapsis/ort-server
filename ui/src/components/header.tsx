@@ -51,7 +51,6 @@ import { extractInitials } from '@/helpers/extract-initials.ts';
 import { setCustomFavicon } from '@/helpers/set-custom-favicon';
 import { useUser } from '@/hooks/use-user';
 import { getMatchBreadcrumbs } from '@/lib/route-context';
-import { toastError } from '@/lib/toast';
 
 const formSchema = z.object({
   id: z.string().min(1),
@@ -62,12 +61,7 @@ export const Header = () => {
   const navigate = useNavigate();
   const { setOpen } = useRail();
 
-  const {
-    data: dbProductName,
-    isPending: isProductNamePending,
-    isError: isProductNameError,
-    error: productNameError,
-  } = useQuery({
+  const { data: dbProductName, isPending: isProductNamePending } = useQuery({
     ...getServerSettingByKeyOptions({ path: { key: 'MAIN_PRODUCT_NAME' } }),
   });
 
@@ -75,7 +69,6 @@ export const Header = () => {
     data: dbFavicon,
     isPending: isFaviconPending,
     isError: isFaviconError,
-    error: faviconError,
   } = useQuery({
     ...getServerSettingByKeyOptions({ path: { key: 'FAVICON_URL' } }),
   });
@@ -172,11 +165,6 @@ export const Header = () => {
 
   if (isProductNamePending || isFaviconPending) {
     return <LoadingIndicator />;
-  }
-
-  if (isProductNameError || isFaviconError) {
-    toastError('Unable to load data', productNameError || faviconError);
-    return;
   }
 
   return (

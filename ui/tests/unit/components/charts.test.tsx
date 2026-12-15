@@ -33,7 +33,6 @@ import { JobDurations } from '@/components/charts/job-durations';
 import { VulnerabilityMetrics } from '@/components/charts/vulnerability-metrics';
 import { ChartContainer } from '@/components/ui/chart';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { toastError } from '@/lib/toast';
 
 // A link to a run shows where it leads, as the router is not set up here.
 vi.mock('@tanstack/react-router', () => ({
@@ -53,8 +52,6 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }));
-
-vi.mock('@/lib/toast', () => ({ toastError: vi.fn() }));
 
 vi.mock('@/api/sdk.gen', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/sdk.gen')>()),
@@ -389,7 +386,6 @@ describe('JobDurations', () => {
   const failRefreshWhileRunning = async (customRuns: boolean) => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(Date.parse('2026-01-01T00:02:00Z'));
-    vi.mocked(toastError).mockClear();
     respondWithRuns({ ...run(1), finishedAt: undefined, status: 'ACTIVE' });
     const queryClient = renderJobDurations();
     await screen.findByRole('link', { name: /^Run 1,/ });
@@ -404,11 +400,14 @@ describe('JobDurations', () => {
     act(() => vi.advanceTimersByTime(5_000));
   };
 
-  it('tells once that the runs it asked for could not be refreshed', async () => {
+  it('shows that the runs it asked for could not be refreshed', async () => {
     try {
       await failRefreshWhileRunning(true);
 
-      expect(toastError).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Could not load run durations.'
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent('Unavailable');
     } finally {
       vi.useRealTimers();
     }
@@ -418,7 +417,7 @@ describe('JobDurations', () => {
     try {
       await failRefreshWhileRunning(false);
 
-      expect(toastError).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alert')).toBeNull();
     } finally {
       vi.useRealTimers();
     }

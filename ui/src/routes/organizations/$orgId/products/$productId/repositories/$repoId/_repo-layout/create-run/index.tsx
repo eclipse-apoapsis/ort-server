@@ -25,6 +25,7 @@ import { z } from 'zod';
 import type { PostRepositoryRun } from '@/api';
 import { getAvailableRepositorySecrets, getRepositoryRun } from '@/api/sdk.gen';
 import { withRepositoryPermission } from '@/components/authorization';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import {
   createRunDefaultPluginsOptions,
@@ -102,8 +103,7 @@ const CreateRunPage = () => {
   };
 
   if (loadError) {
-    toastError('Unable to load data', loadError);
-    return;
+    return <LoadError what='the run form' error={loadError} />;
   }
 
   if (isLoading) {

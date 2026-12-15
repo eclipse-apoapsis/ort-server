@@ -28,6 +28,7 @@ import {
   getServerSettingByKeyQueryKey,
   setServerSettingByKeyMutation,
 } from '@/api/@tanstack/react-query.gen';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator.tsx';
 import { SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button.tsx';
@@ -112,8 +113,7 @@ export function FaviconForm() {
   }
 
   if (isFaviconError) {
-    toastError('Unable to load data', faviconError);
-    return;
+    return <LoadError what='the favicon setting' error={faviconError} />;
   }
 
   return (

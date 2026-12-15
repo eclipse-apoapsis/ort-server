@@ -27,6 +27,7 @@ import { BreakableString } from '@/components/breakable-string';
 import { DataTable } from '@/components/data-table/data-table';
 import { RegexForm } from '@/components/form/regex-form';
 import { HelpButton } from '@/components/help/help-button';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { PageHeader } from '@/components/page-header';
 import { TimestampWithUTC } from '@/components/timestamp-with-utc';
@@ -44,7 +45,6 @@ import {
   selectNoTableState,
   useAppTable,
 } from '@/hooks/use-app-table';
-import { toastError } from '@/lib/toast';
 import {
   packageIdentifierSearchParameterSchema,
   packageIdTypeSchema,
@@ -165,10 +165,6 @@ function SearchPackageComponent() {
     selectNoTableState
   );
 
-  if (isRunsError) {
-    toastError('Unable to load data', runsError);
-  }
-
   return (
     <div className='flex flex-col gap-6'>
       <PageHeader
@@ -187,7 +183,9 @@ function SearchPackageComponent() {
           });
         }}
       />
-      {isRunsPending && identifier ? (
+      {isRunsError ? (
+        <LoadError what='matching runs' error={runsError} />
+      ) : isRunsPending && identifier ? (
         <LoadingIndicator />
       ) : (
         <DataTable

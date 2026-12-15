@@ -40,6 +40,7 @@ import { zOrtRunStatus } from '@/api/zod.gen';
 import { DataTable } from '@/components/data-table/data-table';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { OrtRunJobStatus } from '@/components/ort-run-job-status';
 import { PageHeader } from '@/components/page-header';
@@ -320,7 +321,7 @@ const RunsComponent = () => {
     refetchInterval: pollInterval,
   });
 
-  const { data, error } = useQuery({
+  const { data, error, isPending } = useQuery({
     ...getRunsOptions({
       query: {
         limit: pageSize,
@@ -349,13 +350,12 @@ const RunsComponent = () => {
     selectNoTableState
   );
 
-  if (error) {
-    toastError('Unable to load data', error);
-    return;
-  }
   const totalRuns = runs?.pagination.totalCount;
   const filteredRuns = data?.pagination.totalCount;
-  const filtersInUse = filteredRuns !== totalRuns;
+  const filtersInUse =
+    totalRuns !== undefined &&
+    filteredRuns !== undefined &&
+    filteredRuns !== totalRuns;
   const matching = `, ${filteredRuns} matching filters`;
 
   return (
@@ -363,26 +363,38 @@ const RunsComponent = () => {
       <PageHeader
         title={
           <>
-            Runs ({totalRuns} in total{filtersInUse && matching})
+            Runs
+            {totalRuns !== undefined && (
+              <>
+                {' '}
+                ({totalRuns} in total{filtersInUse && matching})
+              </>
+            )}
           </>
         }
         description='A list of all runs.'
       />
-      <DataTable
-        table={table}
-        setCurrentPageOptions={(currentPage) => {
-          return {
-            to: Route.to,
-            search: { ...search, page: currentPage },
-          };
-        }}
-        setPageSizeOptions={(size) => {
-          return {
-            to: Route.to,
-            search: { ...search, page: 1, pageSize: size },
-          };
-        }}
-      />
+      {error ? (
+        <LoadError what='runs' error={error} />
+      ) : isPending ? (
+        <LoadingIndicator />
+      ) : (
+        <DataTable
+          table={table}
+          setCurrentPageOptions={(currentPage) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: currentPage },
+            };
+          }}
+          setPageSizeOptions={(size) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: 1, pageSize: size },
+            };
+          }}
+        />
+      )}
     </div>
   );
 };

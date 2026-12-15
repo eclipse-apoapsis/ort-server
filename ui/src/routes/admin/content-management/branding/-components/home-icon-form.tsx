@@ -28,6 +28,7 @@ import {
   getServerSettingByKeyQueryKey,
   setServerSettingByKeyMutation,
 } from '@/api/@tanstack/react-query.gen';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator.tsx';
 import { SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button.tsx';
@@ -148,8 +149,12 @@ export function HomeIconForm() {
   }
 
   if (isHomeIconError || isHomeIconDarkError) {
-    toastError('Unable to load data', homeIconError || homeIconDarkError);
-    return;
+    return (
+      <LoadError
+        what='the home icon settings'
+        error={homeIconError || homeIconDarkError}
+      />
+    );
   }
 
   return (

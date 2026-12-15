@@ -190,6 +190,17 @@ describe('users tables', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows that the users could not be loaded instead of an empty table', async () => {
+    organizationLevel.users.mockRejectedValue(new Error('Users unavailable'));
+    renderUsers(organizationLevel);
+
+    const alert = await screen.findByRole('alert');
+
+    expect(alert).toHaveTextContent('Could not load users.');
+    expect(alert).toHaveTextContent('Users unavailable');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
   it('refreshes the users after assigning a role', async () => {
     const { user } = renderUsers(organizationLevel);
 

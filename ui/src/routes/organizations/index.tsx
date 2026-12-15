@@ -27,6 +27,7 @@ import { getOrganizationsOptions } from '@/api/@tanstack/react-query.gen';
 import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { DataTable } from '@/components/data-table/data-table';
 import { OrganizationFavoriteButton } from '@/components/favorite-button';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,7 +45,6 @@ import {
 } from '@/hooks/use-app-table';
 import { useIsSuperuser } from '@/hooks/use-authorization';
 import { routePrefetchStaleTime } from '@/lib/query-client';
-import { toastError } from '@/lib/toast';
 import {
   filterByNameSearchParameterSchema,
   paginationSearchParameterSchema,
@@ -151,8 +151,7 @@ export const OrganizationsPage = () => {
   }
 
   if (isError) {
-    toastError('Unable to load data', error);
-    return;
+    return <LoadError what='organizations' error={error} />;
   }
 
   const filtersInUse =

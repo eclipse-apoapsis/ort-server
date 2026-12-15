@@ -17,6 +17,7 @@
  * License-Filename: LICENSE
  */
 
+import { AxiosError, type AxiosResponse } from 'axios';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -68,6 +69,27 @@ describe('QueryErrorFallback', () => {
     expect(markup).toContain('Retry');
     expect(markup).toContain(
       'aria-label="Could not load data: Request failed. Click to retry."'
+    );
+  });
+
+  it('shows the message of the server for a failed request', () => {
+    const error = new AxiosError(
+      'Request failed with status code 500',
+      '500',
+      undefined,
+      undefined,
+      {
+        status: 500,
+        data: { message: 'Database unavailable.' },
+      } as AxiosResponse
+    );
+
+    const markup = renderToStaticMarkup(
+      <QueryErrorFallback error={error} reset={vi.fn()} />
+    );
+
+    expect(markup).toContain(
+      'aria-label="Could not load data: Database unavailable. Click to retry."'
     );
   });
 });

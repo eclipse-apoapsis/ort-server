@@ -31,6 +31,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { getErrorMessage } from '@/lib/error-message';
 
 type QueryBoundaryProps = {
   children: ReactNode;
@@ -41,7 +42,8 @@ type QueryBoundaryProps = {
 };
 
 export const QueryErrorFallback = ({ error, reset }: ErrorComponentProps) => {
-  const message = error instanceof Error ? error.message : String(error);
+  // The label adds its own period after the message.
+  const message = getErrorMessage(error).replace(/\.$/, '');
   const retryLabel = `Could not load data: ${message}. Click to retry.`;
 
   return (

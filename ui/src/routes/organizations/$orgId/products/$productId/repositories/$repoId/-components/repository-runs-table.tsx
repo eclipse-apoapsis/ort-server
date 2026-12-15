@@ -38,6 +38,7 @@ import { DataTablePagination } from '@/components/data-table/data-table-paginati
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
 import { FavoriteButton } from '@/components/favorite-button';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { OrtRunJobStatus } from '@/components/ort-run-job-status';
 import { RunDuration } from '@/components/run-duration';
@@ -432,8 +433,7 @@ export const RepositoryRunsTable = ({
   }
 
   if (runsIsError) {
-    toastError('Unable to load data', runsError);
-    return;
+    return <LoadError what='runs' error={runsError} />;
   }
 
   const favoriteContext = { organization, product, repository };
