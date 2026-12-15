@@ -20,13 +20,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { LoadingIndicator } from '@/components/loading-indicator';
-import { licenseFindingsSearchParameterSchema } from '@/schemas';
-import { LicenseFindingsView } from './-components/license-findings-view';
+import { detectedLicensesSearchParameterSchema } from '@/schemas';
+import { DetectedLicensesView } from './-components/detected-licenses-view';
 
 export const Route = createFileRoute(
   '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings/'
 )({
-  validateSearch: licenseFindingsSearchParameterSchema,
-  component: LicenseFindingsView,
+  validateSearch: detectedLicensesSearchParameterSchema,
+  component: DetectedLicensesView,
   pendingComponent: LoadingIndicator,
 });

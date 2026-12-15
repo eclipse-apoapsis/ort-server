@@ -1,0 +1,456 @@
+/*
+ * Copyright (C) 2026 The ORT Server Authors (See <https://github.com/eclipse-apoapsis/ort-server/blob/main/NOTICE>)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ * License-Filename: LICENSE
+ */
+
+// @vitest-environment jsdom
+
+import { defaultStringifySearch } from '@tanstack/react-router';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type {
+  DetectedLicenseFinding,
+  DetectedLicensesInfo,
+  Identifier,
+} from '@/api';
+import { HelpPanel } from '@/components/help/help-panel';
+import { buildSwhBrowseUrl } from '@/lib/software-heritage';
+import { DetectedLicensesView } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings/-components/detected-licenses-view';
+import { detectedLicensesSearchParameterSchema } from '@/schemas';
+import { useUserSettingsStore } from '@/store/user-settings.store';
+import { renderInteractiveWithRouter } from '../fixtures/render-interactive';
+
+const mocks = vi.hoisted(() => ({
+  run: vi.fn(),
+  info: vi.fn(),
+  licenses: vi.fn(),
+  expressions: vi.fn(),
+  packages: vi.fn(),
+  findings: vi.fn(),
+  copyrights: vi.fn(),
+}));
+
+// Keep the real generated query options and query cache; mock only the SDK boundary.
+vi.mock('@/api/sdk.gen', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/sdk.gen')>()),
+  getRepositoryRun: mocks.run,
+  getRunDetectedLicensesInfo: mocks.info,
+  getRunDetectedLicenseSummaries: mocks.licenses,
+  getRunDetectedLicenseExpressionSummaries: mocks.expressions,
+  getRunDetectedLicensePackageSummaries: mocks.packages,
+  getRunLicenseFindings: mocks.findings,
+  getRunCopyrightFindings: mocks.copyrights,
+}));
+
+// Poll quickly, so that the tests for an active run do not have to wait.
+vi.mock('@/config', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/config')>();
+  return { config: { ...original.config, pollInterval: 50 } };
+});
+
+const routePath =
+  '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings/';
+const runPath =
+  '/organizations/1/products/2/repositories/3/runs/4/license-findings';
+
+const identifier: Identifier = {
+  type: 'Maven',
+  namespace: 'com.example',
+  name: 'lib',
+  version: '1.0',
+};
+
+const finding: DetectedLicenseFinding = {
+  identifier,
+  path: 'LICENSE',
+  startLine: 1,
+  endLine: 20,
+  score: 100,
+  expression: 'Apache-2.0 OR MIT',
+  detectedExpression: 'Apache-2.0 OR MIT',
+  status: 'INCLUDED',
+  licenses: ['Apache-2.0', 'MIT'],
+  notChosenLicenses: ['Apache-2.0'],
+  pathExcludes: [],
+};
+
+const page = <T,>(data: T[], totalCount = data.length) => ({
+  status: 200,
+  headers: {},
+  data: { data, pagination: { limit: 10, offset: 0, totalCount } },
+});
+
+const setInfo = (info: DetectedLicensesInfo) =>
+  mocks.info.mockResolvedValue({ data: info });
+
+const renderView = (search: Record<string, unknown> = {}) =>
+  renderInteractiveWithRouter(
+    <>
+      <DetectedLicensesView />
+      <HelpPanel />
+    </>,
+    {
+      path: runPath + defaultStringifySearch(search),
+      routes: [
+        {
+          path: routePath,
+          validateSearch: detectedLicensesSearchParameterSchema.parse,
+        },
+      ],
+      withQueryClient: true,
+    }
+  );
+
+const lastQuery = (mock: typeof mocks.findings) =>
+  mock.mock.calls.at(-1)![0].query;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  useUserSettingsStore.setState({ packageIdType: 'ORT_ID' });
+  mocks.run.mockResolvedValue({ data: { id: 42, status: 'FINISHED' } });
+  setInfo({
+    state: 'CONFIGURED',
+    categories: [{ name: 'permissive', description: 'Permissive licenses.' }],
+  });
+  mocks.licenses.mockResolvedValue(
+    page([
+      {
+        license: 'MIT',
+        categories: ['permissive'],
+        findingCount: 3,
+        packageCount: 2,
+      },
+      {
+        license: 'LicenseRef-unknown',
+        categories: [],
+        findingCount: 1,
+        packageCount: 1,
+      },
+    ])
+  );
+  mocks.expressions.mockResolvedValue(page([], 5));
+  mocks.packages.mockResolvedValue(page([], 7));
+  mocks.copyrights.mockResolvedValue(page([], 9));
+  mocks.findings.mockResolvedValue(page([finding]));
+});
+
+describe('DetectedLicensesView', () => {
+  it('shows the licenses, the counts of the tabs, and the findings', async () => {
+    renderView();
+
+    expect(await screen.findByText('LicenseRef-unknown')).toBeVisible();
+    await waitFor(() => {
+      for (const [name, count] of [
+        [/By license/, '2'],
+        [/By expression/, '5'],
+        [/By package/, '7'],
+        [/Copyrights/, '9'],
+      ] as const) {
+        expect(screen.getByRole('tab', { name })).toHaveTextContent(count);
+      }
+    });
+
+    expect(screen.getByText('Uncategorized')).toBeVisible();
+    expect(await screen.findByText('Findings (1)')).toBeVisible();
+    expect(screen.getByText('Maven:com.example:lib:1.0')).toBeVisible();
+    // The license that a license choice did not select is struck through.
+    expect(screen.getByText('Apache-2.0')).toHaveClass('line-through');
+
+    expect(lastQuery(mocks.licenses)).toMatchObject({
+      status: 'INCLUDED,CURATED',
+      includeExcluded: false,
+      limit: 10,
+      offset: 0,
+      sort: '-packageCount,license',
+    });
+    // The lists of the other tabs are only requested for their counts.
+    expect(lastQuery(mocks.expressions)).toMatchObject({ limit: 1 });
+    expect(mocks.licenses.mock.calls[0]![0].headers).toEqual({
+      Prefer: 'respond-async',
+    });
+  });
+
+  it('filters the findings by the selected license and keeps it in the URL', async () => {
+    const { user, router } = renderView();
+
+    const row = (await screen.findByText('LicenseRef-unknown')).closest('tr')!;
+    await user.click(row);
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.findings)).toMatchObject({
+        license: 'LicenseRef-unknown',
+      })
+    );
+    expect(router.state.location.search).toMatchObject({
+      license: 'LicenseRef-unknown',
+    });
+    expect(screen.getByText('License: LicenseRef-unknown')).toBeVisible();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Remove filter License: LicenseRef-unknown',
+      })
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).not.toHaveProperty('license')
+    );
+  });
+
+  it('applies the status, category, and excluded filters', async () => {
+    const { user } = renderView();
+    await screen.findByText('LicenseRef-unknown');
+
+    await user.click(screen.getByRole('checkbox', { name: 'Removed' }));
+    await user.click(screen.getByRole('button', { name: 'permissive' }));
+    await user.click(screen.getByRole('button', { name: '(uncategorized)' }));
+    await user.click(
+      screen.getByRole('switch', { name: 'Show excluded packages' })
+    );
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.findings)).toMatchObject({
+        status: 'INCLUDED,CURATED,REMOVED',
+        category: 'permissive',
+        uncategorized: true,
+        includeExcluded: true,
+      })
+    );
+  });
+
+  it('shows only the findings of projects or of packages', async () => {
+    const { user, router } = renderView();
+    await screen.findByText('LicenseRef-unknown');
+
+    await user.click(screen.getByRole('radio', { name: 'Projects' }));
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.findings)).toMatchObject({ isProject: true })
+    );
+    expect(lastQuery(mocks.licenses)).toMatchObject({ isProject: true });
+    expect(lastQuery(mocks.copyrights)).toMatchObject({ isProject: true });
+    expect(router.state.location.search).toMatchObject({ subject: 'project' });
+
+    await user.click(screen.getByRole('radio', { name: 'Packages' }));
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.findings)).toMatchObject({ isProject: false })
+    );
+
+    await user.click(screen.getByRole('radio', { name: 'All' }));
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.findings).isProject).toBeUndefined()
+    );
+    expect(router.state.location.search).not.toHaveProperty('subject');
+  });
+
+  it('shows and sorts packages by their package URL if that is set by the user', async () => {
+    const purl = 'pkg:maven/com.example/lib@1.0';
+    const project = { ...identifier, type: 'Gradle', name: 'project' };
+    useUserSettingsStore.setState({ packageIdType: 'PURL' });
+    mocks.findings.mockResolvedValue(page([{ ...finding, purl }]));
+    mocks.packages.mockResolvedValue(
+      page([
+        {
+          identifier,
+          purl,
+          isProject: false,
+          excluded: false,
+          findingCount: 1,
+          expressionCount: 1,
+        },
+        {
+          identifier: project,
+          isProject: true,
+          excluded: false,
+          findingCount: 1,
+          expressionCount: 1,
+        },
+      ])
+    );
+
+    const { user } = renderView({
+      tab: 'package',
+      pkg: 'Maven:com.example:lib:1.0',
+    });
+
+    // The package is shown with its package URL in the table, in the findings, and as the selected package.
+    expect(await screen.findAllByText(purl)).toHaveLength(2);
+    expect(screen.getByText(`Package: ${purl}`)).toBeVisible();
+    expect(screen.queryByText('Maven:com.example:lib:1.0')).toBeNull();
+
+    // Projects have no package URL.
+    expect(screen.getByText('Gradle:com.example:project:1.0')).toBeVisible();
+
+    expect(lastQuery(mocks.packages).sort).toBe('-findingCount,purl');
+    expect(lastQuery(mocks.findings).sort).toBe('purl,path');
+
+    // The package is still selected by its identifier.
+    await user.click(screen.getByRole('button', { name: purl }));
+    expect(lastQuery(mocks.findings).identifier).toBe(
+      'Maven:com.example:lib:1.0'
+    );
+  });
+
+  it('shows the copyrights of a license on the copyrights tab', async () => {
+    const { user, router } = renderView();
+
+    const row = (await screen.findByText('MIT', { selector: 'td' })).closest(
+      'tr'
+    )!;
+    await user.click(
+      within(row).getByRole('button', { name: 'Copyrights for MIT' })
+    );
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.copyrights)).toMatchObject({
+        license: 'MIT',
+        status: 'MATCHED',
+        sort: 'identifier,path',
+      })
+    );
+    expect(router.state.location.search).toMatchObject({
+      tab: 'copyright',
+      license: 'MIT',
+    });
+    expect(screen.queryByText(/^Findings/)).not.toBeInTheDocument();
+  });
+
+  it('explains that the configuration was not applied and disables the filters that need it', async () => {
+    setInfo({ state: 'RESOLVED', categories: [] });
+
+    renderView({ status: ['REMOVED'], hideNotChosen: true });
+
+    expect(
+      await screen.findByText('The configuration was not applied')
+    ).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: 'Included' })).toBeDisabled();
+    expect(
+      screen.getByRole('switch', { name: 'Hide licenses not chosen' })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: '(uncategorized)' })
+    ).toBeDisabled();
+
+    await waitFor(() => expect(mocks.findings).toHaveBeenCalled());
+    const query = lastQuery(mocks.findings);
+    expect(query.status).toBeUndefined();
+    expect(query.hideNotChosen).toBeUndefined();
+  });
+
+  it('shows the table as the panel of the selected tab', async () => {
+    renderView();
+
+    const panel = await screen.findByRole('tabpanel', { name: /By license/ });
+
+    expect(await within(panel).findByText('LicenseRef-unknown')).toBeVisible();
+  });
+
+  it('links the file of a finding of a package to Software Heritage', async () => {
+    mocks.findings.mockResolvedValue(
+      page([
+        { ...finding, purl: 'pkg:npm/lodash@4.17.21' },
+        { ...finding, path: 'NOTICE' },
+      ])
+    );
+
+    renderView();
+
+    const links = await screen.findAllByRole('link', {
+      name: 'Software Heritage',
+    });
+
+    // The finding without a package URL, like the finding of a project, has no link.
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute(
+      'href',
+      buildSwhBrowseUrl('pkg:npm/lodash@4.17.21', 'LICENSE', 1, 20)
+    );
+  });
+
+  it('shows unknown lines of a finding as unknown', async () => {
+    mocks.findings.mockResolvedValue(
+      page([{ ...finding, startLine: -1, endLine: -1 }])
+    );
+
+    renderView();
+
+    expect(await screen.findByText('UNKNOWN')).toBeVisible();
+  });
+
+  it('explains a not chosen license when its marker is focused with the keyboard', async () => {
+    renderView();
+
+    const marker = (await screen.findByText('Apache-2.0')).closest<HTMLElement>(
+      '[tabindex="0"]'
+    );
+    expect(marker).not.toBeNull();
+
+    act(() => marker!.focus());
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/Not chosen/);
+  });
+
+  it('shows the detected licenses when they become available while the run is active', async () => {
+    mocks.run.mockResolvedValue({ data: { id: 42, status: 'ACTIVE' } });
+    setInfo({ state: 'NOT_AVAILABLE', categories: [] });
+
+    renderView();
+
+    expect(
+      await screen.findByText('No detected licenses available')
+    ).toBeVisible();
+
+    setInfo({ state: 'CONFIGURED', categories: [] });
+
+    expect(await screen.findByText('LicenseRef-unknown')).toBeVisible();
+  });
+
+  it('reads the lists again when the configuration is applied while the run is active', async () => {
+    mocks.run.mockResolvedValue({ data: { id: 42, status: 'ACTIVE' } });
+    setInfo({ state: 'RESOLVED', categories: [] });
+
+    renderView();
+
+    await screen.findByText('The configuration was not applied');
+    await waitFor(() => expect(mocks.packages).toHaveBeenCalled());
+    const calls = mocks.packages.mock.calls.length;
+
+    setInfo({ state: 'CONFIGURED', categories: [] });
+
+    await waitFor(() =>
+      expect(mocks.packages.mock.calls.length).toBeGreaterThan(calls)
+    );
+    expect(
+      screen.queryByText('The configuration was not applied')
+    ).not.toBeInTheDocument();
+  });
+
+  it('says that the detected licenses are not available', async () => {
+    setInfo({ state: 'NOT_AVAILABLE', categories: [] });
+
+    renderView();
+
+    expect(
+      await screen.findByText('No detected licenses available')
+    ).toBeVisible();
+    expect(mocks.licenses).not.toHaveBeenCalled();
+    expect(mocks.findings).not.toHaveBeenCalled();
+  });
+});

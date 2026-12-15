@@ -20,7 +20,9 @@
 import z from 'zod';
 
 import {
+  zCopyrightFindingStatus,
   zJobs,
+  zLicenseFindingStatus,
   zOrtRunStatus,
   zRepository,
   zSeverity,
@@ -334,80 +336,29 @@ export const packageMarkedSearchParameterSchema = z.object({
   packageMarked: z.string().optional(),
 });
 
-const licenseTablePageSchema = z
-  .number()
-  .int()
-  .positive()
-  .optional()
-  .catch(undefined);
-
-export const licenseFindingsTableStateSchema = z.object({
-  page: licenseTablePageSchema,
-  pageSize: licenseTablePageSchema,
-});
-
-// Validate entries separately so a malformed table does not discard its siblings.
-// Object.fromEntries also preserves arbitrary own keys such as "__proto__" safely.
-const licenseTableRecordSchema = <T extends z.ZodType>(entrySchema: T) =>
-  z.unknown().transform((value): Record<string, z.output<T>> | undefined => {
-    if (!value || typeof value !== 'object' || Array.isArray(value))
-      return undefined;
-
-    const entries = Object.entries(value).flatMap(([key, entry]) => {
-      const result = entrySchema.safeParse(entry);
-      return result.success ? [[key, result.data] as const] : [];
-    });
-    return entries.length ? Object.fromEntries(entries) : undefined;
-  });
-
-export const licensePackagesTableStateSchema =
-  licenseFindingsTableStateSchema.extend({
-    packageId: z.string().optional().catch(undefined),
-    packageIdType: packageIdTypeSchema.optional().catch(undefined),
-    packageMarked: z.string().optional().catch(undefined),
-    sortBy: z
-      .array(
-        z.object({
-          id: z.enum(['identifier', 'purl']),
-          desc: z.boolean(),
-        })
-      )
-      .optional()
-      .catch(undefined),
-    packages: licenseTableRecordSchema(
-      licenseFindingsTableStateSchema
-    ).optional(),
-    // Compatibility-only defaults, consumed by the first package opened in this license.
-    legacyFindings: licenseFindingsTableStateSchema.optional().catch(undefined),
-  });
-
-export const licenseTablesSearchParameterSchema = z.object({
-  licenseTables: licenseTableRecordSchema(
-    licensePackagesTableStateSchema
-  ).optional(),
-});
-
-export const licenseFindingsSearchParameterSchema = z.object({
+// The search parameters of the page for the detected licenses of a run. The filters and the selected license,
+// expression, and package are part of the URL, so that links can point at a set of findings.
+export const detectedLicensesSearchParameterSchema = z.object({
   ...paginationSearchParameterSchema.shape,
   ...sortingSearchParameterSchema.shape,
-  ...detectedLicenseSearchParameterSchema.shape,
-  ...packagePaginationSearchParameterSchema.shape,
   ...findingsPaginationSearchParameterSchema.shape,
-  ...packageSortingSearchParameterSchema.shape,
-  ...packageIdSearchParameterSchema.shape,
-  ...markedSearchParameterSchema.shape,
-  ...packageMarkedSearchParameterSchema.shape,
-  ...licenseTablesSearchParameterSchema.shape,
+  tab: z.enum(['license', 'expression', 'package', 'copyright']).optional(),
+  license: z.string().optional(),
+  expression: z.string().optional(),
+  // The ORT identifier of the selected package or project.
+  pkg: z.string().optional(),
+  // Whether only the findings of packages or only those of projects are shown. By default, both are shown.
+  subject: z.enum(['package', 'project']).optional(),
+  status: z.array(zLicenseFindingStatus).optional(),
+  copyrightStatus: z.array(zCopyrightFindingStatus).optional(),
+  categories: z.array(z.string()).optional(),
+  uncategorized: z.boolean().optional(),
+  showExcluded: z.boolean().optional(),
+  hideNotChosen: z.boolean().optional(),
 });
 
-export type LicenseFindingsTableState = z.infer<
-  typeof licenseFindingsTableStateSchema
->;
-export type LicensePackagesTableState = z.infer<
-  typeof licensePackagesTableStateSchema
->;
-export type LicenseFindingsSearchParameters = z.infer<
-  typeof licenseFindingsSearchParameterSchema
+export type DetectedLicensesSearchParameters = z.infer<
+  typeof detectedLicensesSearchParameterSchema
 >;
 
 // This schema is used to validate the filter parameter when filtering

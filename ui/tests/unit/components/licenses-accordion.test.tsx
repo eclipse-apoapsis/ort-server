@@ -282,12 +282,8 @@ describe('LicensesAccordion', () => {
       },
     });
     expect(defaultParseSearch(getLinkUrls()[0]!.search)).toMatchObject({
-      licenseTables: {
-        MIT: {
-          packageMarked: 'Gradle::example-project:',
-          packages: { 'Gradle::example-project:': {} },
-        },
-      },
+      expression: 'MIT',
+      pkg: 'Gradle::example-project:',
     });
   });
 
@@ -300,15 +296,10 @@ describe('LicensesAccordion', () => {
     expect(links).toHaveLength(2);
     for (const [index, license] of mocks.queryState.data.entries()) {
       expect(defaultParseSearch(links[index]!.search)).toEqual({
-        detectedLicense: [license],
-        marked: license,
-        page: 1,
-        licenseTables: {
-          [license]: {
-            packageMarked: 'Maven:com.example:some library:1.0/rc%1',
-            packages: { 'Maven:com.example:some library:1.0/rc%1': {} },
-          },
-        },
+        tab: 'expression',
+        expression: license,
+        pkg: 'Maven:com.example:some library:1.0/rc%1',
+        showExcluded: true,
       });
     }
   });

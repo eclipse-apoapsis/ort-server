@@ -7,15 +7,22 @@ license headers or `LICENSE` files. The two often differ: a package can declare 
 some of its files are under another. ORT combines them into the
 [effective license](license-findings.md#effective-license).
 
-The **Detected Licenses** page lists every license that the scanner found in the projects and
-packages of the run, with the number of packages it was found in. Expand a license to see these
-packages, and expand a package to see its license findings: the files and lines where the license
-was found. The page is empty if the run did not include the
-[scanner](runs.md#scanner).
+The **Detected Licenses** page shows the license and copyright findings of the scanner as ORT
+assigns them to the projects and packages of the run. The tabs group the findings by single
+license, by license expression, and by package or project, each with the number of findings and
+packages. Select a row to see its findings below: the files and lines where the license was found.
+The **Copyrights** tab lists the copyright statements. The filters and the selection are part of
+the address of the page, so a link to it shows the same findings.
 
-The page shows the findings as the scanner reported them. Corrections such as license finding
-curations and path excludes are applied later, when the run is checked against the rules and when
-the reports are created.
+Packages are shown with their ORT identifier or their package URL, as set in the user settings.
+Projects have no package URL, so they are always shown with their ORT identifier. Use **Show** to
+see only the findings of packages or only those of projects.
+
+ORT applies the configuration of the run to the findings, such as license finding curations, path
+excludes, and license choices. The page shows the result once the evaluator has finished, or the
+reporter if the run has no evaluator. Until then, and for runs with neither of them, it shows the
+findings as detected. The page is empty if the run did not include the
+[scanner](runs.md#scanner).
 
 ## Declared License {#declared-license}
 
@@ -31,6 +38,36 @@ missing. The declared license shown here already includes such corrections.
 
 A license that the scanner found in the source code of the project or package. Select a detected
 license to open it on the **Detected Licenses** page, which lists the files that contain it.
+
+## Status {#finding-status}
+
+What the configuration of the run does to a license finding:
+
+- **Included**: the finding is used as the scanner detected it.
+- **Curated**: a license finding curation replaced the detected license. The finding shows the
+  license of the curation, and the detected one below it.
+- **Excluded**: the file of the finding matches a path exclude, so ORT ignores the finding.
+- **Removed**: a license finding curation removed the finding, as the detection was wrong.
+
+By default, only included and curated findings are shown, as these are the ones that ORT uses for
+the [effective license](license-findings.md#effective-license). Hover over a status to see the
+curation or the path exclude behind it. Findings of excluded packages and projects are hidden
+unless **Show excluded packages** is on.
+
+## Status {#copyright-status}
+
+How ORT uses a copyright statement that the scanner found:
+
+- **Matched**: the statement is assigned to the license findings close to it in the same file.
+- **Unmatched**: no license finding is close enough, so the statement belongs to no license.
+- **Garbage**: the statement is configured as copyright garbage, and ORT ignores it.
+- **Excluded**: the file of the statement matches a path exclude.
+
+## Categories {#license-categories}
+
+The categories that the license classifications of the run assign to a license, such as
+`permissive` or `copyleft`. Select categories to only show findings with a license of one of them,
+or **(uncategorized)** to find licenses that the license classifications do not cover yet.
 
 ## Concluded License {#concluded-license}
 
@@ -71,6 +108,10 @@ for if it does not cover the whole license, and where the choice is configured:
 - **for the repository**: the choice applies to all projects and packages of the repository.
 
 License choices are configured in the `.ort.yml` file of the repository.
+
+On the **Detected Licenses** page, the licenses that a license choice did not select are struck
+through. ORT rules do not see them. Turn on **Hide licenses not chosen** to leave them out of the
+counts, and to hide findings that only have such licenses.
 
 ## Processed Declared License {#processed-declared-license}
 

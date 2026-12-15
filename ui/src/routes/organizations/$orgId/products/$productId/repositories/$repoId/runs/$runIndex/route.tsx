@@ -112,9 +112,6 @@ const Layout = () => {
           title: 'Detected Licenses',
           to: '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings',
           params,
-          search: {
-            sortBy: [{ id: 'packageCount', desc: true }],
-          },
           icon: () => <FileText className='h-4 w-4' />,
         },
         {
