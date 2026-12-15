@@ -202,14 +202,13 @@ class ResolvedFilesResolverTest : WordSpec({
             )
             val scannerRun = scannerRun(
                 ProvenanceResolutionResult(id, provenance, mapOf("vendor/lib" to subRepositoryProvenance.vcsInfo))
-            ).copy(
-                files = setOf(
-                    FileList(provenance, setOf(FileList.Entry("LICENSE", SHA1_ROOT))),
-                    FileList(subRepositoryProvenance, setOf(FileList.Entry("LICENSE", SHA1_SUB_REPOSITORY)))
-                )
+            )
+            val fileLists = listOf(
+                FileList(provenance, setOf(FileList.Entry("LICENSE", SHA1_ROOT))),
+                FileList(subRepositoryProvenance, setOf(FileList.Entry("LICENSE", SHA1_SUB_REPOSITORY)))
             )
 
-            resolveFiles(scannerRun, allFindings) should containExactlyInAnyOrder(
+            resolveFiles(scannerRun, allFindings, fileLists) should containExactlyInAnyOrder(
                 file("LICENSE", licenseFindingIds = setOf(1L), sha1 = SHA1_ROOT),
                 file("unlisted.c", licenseFindingIds = setOf(2L)),
                 file(
@@ -218,6 +217,27 @@ class ResolvedFilesResolverTest : WordSpec({
                     subRepositoryPath = "vendor/lib",
                     sha1 = SHA1_SUB_REPOSITORY
                 )
+            )
+        }
+
+        "set the checksum of a root license file of a package with a VCS path" {
+            val provenance = repositoryProvenance("package")
+            val findings = findings(
+                provenance,
+                1L to license("MIT", "LICENSE"),
+                2L to license("Apache-2.0", "module/Main.kt")
+            )
+            val scannerRun = scannerRun(ProvenanceResolutionResult(id, provenance.withPath("module")))
+            val fileLists = listOf(
+                FileList(
+                    provenance,
+                    setOf(FileList.Entry("LICENSE", SHA1_ROOT), FileList.Entry("module/Main.kt", SHA1_SUB_REPOSITORY))
+                )
+            )
+
+            resolveFiles(scannerRun, listOf(findings), fileLists) should containExactlyInAnyOrder(
+                file("LICENSE", licenseFindingIds = setOf(1L), sha1 = SHA1_ROOT),
+                file("module/Main.kt", licenseFindingIds = setOf(2L), sha1 = SHA1_SUB_REPOSITORY)
             )
         }
 

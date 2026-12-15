@@ -48,8 +48,16 @@ private val logger = LoggerFactory.getLogger("ResolvedFilesResolver")
  * findings of the scan results of the run as stored in the database. Which of them belong to a package or project is
  * then decided by ORT, see [ScannerRun.getScanResults]. The findings ORT returns are finally mapped back to the IDs
  * of the stored findings.
+ *
+ * The checksums of the files are taken from the given [fileLists], which must be the complete file lists of the
+ * provenances. The file lists of the [scannerRun] are not used, because ORT filters them by the VCS paths of the
+ * packages, so that they do not contain the root license files that ORT assigns to a package with a VCS path.
  */
-internal fun resolveFiles(scannerRun: ScannerRun, findings: Collection<ScanResultFindings>): List<ResolvedFile> {
+internal fun resolveFiles(
+    scannerRun: ScannerRun,
+    findings: Collection<ScanResultFindings>,
+    fileLists: Collection<FileList> = emptyList()
+): List<ResolvedFile> {
     val resolvedProvenances = scannerRun.provenances.flatMap { it.getKnownProvenancesWithoutVcsPath().values }
         .associateBy { it.normalize() }
 
@@ -68,7 +76,7 @@ internal fun resolveFiles(scannerRun: ScannerRun, findings: Collection<ScanResul
         }
     )
 
-    val fileEntries = scannerRun.files.associate { fileList ->
+    val fileEntries = fileLists.associate { fileList ->
         fileList.provenance to fileList.files.associateBy { it.path }
     }
 
