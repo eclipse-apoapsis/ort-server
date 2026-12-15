@@ -317,6 +317,15 @@ export const LicenseFindingsView = () => {
           renderSubComponent={({ row }) =>
             renderSubComponent({ row, runId: ortRun.id })
           }
+          clearFiltersOptions={{
+            to: '.',
+            search: (previous) =>
+              clearDetectedLicenseMarkers({
+                ...previous,
+                page: 1,
+                detectedLicense: undefined,
+              }),
+          }}
           setCurrentPageOptions={(currentPage) => {
             return {
               to: '.',

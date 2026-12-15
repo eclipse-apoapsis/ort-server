@@ -699,6 +699,20 @@ const VulnerabilitiesComponent = () => {
           table={table}
           noResultsContent={noResultsContent}
           renderSubComponent={renderSubComponent}
+          clearFiltersOptions={{
+            to: Route.to,
+            search: {
+              ...search,
+              page: 1,
+              marked: undefined,
+              itemResolved: undefined,
+              itemFix: undefined,
+              pkgId: undefined,
+              rating: undefined,
+              externalId: undefined,
+              advisor: undefined,
+            },
+          }}
           setCurrentPageOptions={(currentPage) => {
             return {
               to: Route.to,

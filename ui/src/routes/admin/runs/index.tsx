@@ -381,6 +381,10 @@ const RunsComponent = () => {
       ) : (
         <DataTable
           table={table}
+          clearFiltersOptions={{
+            to: Route.to,
+            search: { ...search, page: 1, status: undefined },
+          }}
           setCurrentPageOptions={(currentPage) => {
             return {
               to: Route.to,

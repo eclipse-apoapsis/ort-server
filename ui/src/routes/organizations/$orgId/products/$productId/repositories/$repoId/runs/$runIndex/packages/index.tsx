@@ -813,6 +813,19 @@ const PackagesComponent = () => {
               params,
             })
           }
+          clearFiltersOptions={{
+            to: Route.to,
+            search: {
+              ...search,
+              page: 1,
+              isDirectDependency: undefined,
+              excluded: undefined,
+              pkgId: undefined,
+              pkgIdType: undefined,
+              pkgIdMatchType: undefined,
+              declaredLicense: undefined,
+            },
+          }}
           setCurrentPageOptions={(currentPage) => {
             return {
               to: Route.to,

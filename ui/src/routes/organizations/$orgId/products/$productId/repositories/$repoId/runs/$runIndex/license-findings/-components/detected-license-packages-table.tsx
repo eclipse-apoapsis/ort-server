@@ -264,6 +264,15 @@ export const DetectedLicensePackagesTable = ({
             purl={packageRow.original.purl ?? undefined}
           />
         )}
+        clearFiltersOptions={{
+          to: '.',
+          search: (previous) =>
+            updateLicensePackagesTable(previous, license, {
+              page: 1,
+              packageId: undefined,
+            }),
+          ...KEEP_SCROLL_POSITION,
+        }}
         setCurrentPageOptions={(currentPage) => {
           return {
             to: '.',

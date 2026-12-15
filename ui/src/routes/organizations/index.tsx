@@ -195,6 +195,10 @@ export const OrganizationsPage = () => {
       <CardContent>
         <DataTable
           table={table}
+          clearFiltersOptions={{
+            to: Route.to,
+            search: { ...search, page: 1, filter: undefined },
+          }}
           setCurrentPageOptions={(currentPage) => {
             return {
               to: Route.to,

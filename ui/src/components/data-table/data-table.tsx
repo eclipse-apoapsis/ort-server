@@ -22,6 +22,7 @@ import type { RowData } from '@tanstack/react-table';
 import React, { useEffect } from 'react';
 
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
+import { hasActiveFilters } from '@/components/data-table/filter-state';
 import { Table } from '@/components/ui/table';
 import type {
   AppReactTable,
@@ -82,7 +83,13 @@ interface DataTableProps<
 > extends React.HTMLAttributes<HTMLDivElement> {
   table: AppReactTable<TData>;
   renderSubComponent?: (props: { row: AppRow<TData> }) => React.ReactElement;
+  /** What to say about an empty collection, when no filter is active. */
   noResultsContent?: React.ReactNode;
+  /**
+   * The link to the same page without the filters of the table, which an empty table offers
+   * when its filters match nothing.
+   */
+  clearFiltersOptions?: LinkOptions;
   setCurrentPageOptions: (page: number) => LinkOptions;
   setPageSizeOptions: (pageSize: number) => LinkOptions;
   /**
@@ -98,6 +105,7 @@ export function DataTable<TData extends RowData>({
   table,
   renderSubComponent,
   noResultsContent,
+  clearFiltersOptions,
   className,
   setCurrentPageOptions,
   setPageSizeOptions,
@@ -119,7 +127,7 @@ export function DataTable<TData extends RowData>({
           columnSizing={columnSizing}
         />
         <table.Subscribe selector={selectBodyState}>
-          {() => {
+          {({ columnFilters }) => {
             const rows = table.getRowModel().rows;
 
             return (
@@ -129,6 +137,8 @@ export function DataTable<TData extends RowData>({
                 columnSizing={columnSizing}
                 columnCount={table.getVisibleLeafColumns().length}
                 noResultsContent={noResultsContent}
+                filtersActive={hasActiveFilters(columnFilters)}
+                clearFiltersOptions={clearFiltersOptions}
               />
             );
           }}

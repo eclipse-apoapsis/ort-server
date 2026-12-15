@@ -23,8 +23,10 @@ import React from 'react';
 
 import { DataTableCardsHeader } from '@/components/data-table-cards/data-table-cards-header';
 import type { SortPresetOptions } from '@/components/data-table-cards/data-table-cards-sort';
+import { RedirectToLastPage } from '@/components/data-table/data-table';
 import { DataTableBody } from '@/components/data-table/data-table-body';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
+import { hasActiveFilters } from '@/components/data-table/filter-state';
 import { Table } from '@/components/ui/table';
 import type {
   AppReactTable,
@@ -53,7 +55,13 @@ interface DataTableCardsProps<
 > extends React.HTMLAttributes<HTMLDivElement> {
   table: AppReactTable<TData>;
   renderSubComponent?: (props: { row: AppRow<TData> }) => React.ReactElement;
+  /** What to say about an empty collection, when no filter is active. */
   noResultsContent?: React.ReactNode;
+  /**
+   * The link to the same page without the filters of the table, which an empty table offers
+   * when its filters match nothing.
+   */
+  clearFiltersOptions?: LinkOptions;
   setCurrentPageOptions: (page: number) => LinkOptions;
   setPageSizeOptions: (pageSize: number) => LinkOptions;
   setSortingOptions?: (sorting: {
@@ -67,6 +75,7 @@ export function DataTableCards<TData extends RowData>({
   table,
   renderSubComponent,
   noResultsContent,
+  clearFiltersOptions,
   className,
   setCurrentPageOptions,
   setPageSizeOptions,
@@ -89,7 +98,7 @@ export function DataTableCards<TData extends RowData>({
       />
       <Table style={{ tableLayout: 'fixed' }}>
         <table.Subscribe selector={selectBodyState}>
-          {() => {
+          {({ columnFilters }) => {
             const rows = table.getRowModel().rows;
 
             return (
@@ -98,6 +107,8 @@ export function DataTableCards<TData extends RowData>({
                 renderSubComponent={renderSubComponent}
                 columnSizing={columnSizing}
                 noResultsContent={noResultsContent}
+                filtersActive={hasActiveFilters(columnFilters)}
+                clearFiltersOptions={clearFiltersOptions}
                 columnCount={table.getVisibleLeafColumns().length}
               />
             );
@@ -106,7 +117,15 @@ export function DataTableCards<TData extends RowData>({
       </Table>
       <table.Subscribe selector={selectPaginationState}>
         {({ pagination }) => {
-          if (table.getRowModel().rows.length === 0) return null;
+          if (table.getRowModel().rows.length === 0) {
+            return (
+              <RedirectToLastPage
+                currentPage={pagination.pageIndex + 1}
+                totalPages={table.getPageCount()}
+                setCurrentPageOptions={setCurrentPageOptions}
+              />
+            );
+          }
 
           return (
             <div className='flex flex-col gap-2.5'>

@@ -634,6 +634,18 @@ const ProjectsComponent = () => {
           renderSubComponent={({ row }) =>
             renderSubComponent({ row, runId: ortRun.id })
           }
+          clearFiltersOptions={{
+            to: Route.to,
+            search: {
+              ...search,
+              page: 1,
+              projectIdMatchType: undefined,
+              projectId: undefined,
+              definitionFilePath: undefined,
+              declaredLicense: undefined,
+              excluded: undefined,
+            },
+          }}
           setCurrentPageOptions={(currentPage) => {
             return {
               to: Route.to,
