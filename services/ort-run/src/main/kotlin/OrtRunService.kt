@@ -29,6 +29,7 @@ import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.ScanResultFindings
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.AnalyzerRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedFiles as storeResolvedFilesInDb
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedLicenseExpressions as storeResolvedLicenseExpressionsInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedPackageLicenses as storeResolvedPackageLicensesInDb
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProjectLicenses as storeResolvedProjectLicensesInDb
 import org.eclipse.apoapsis.ortserver.dao.tables.NestedRepositoriesTable
@@ -600,6 +601,14 @@ class OrtRunService(
      */
     suspend fun storeResolvedFiles(ortRunId: Long, files: List<ResolvedFile>) {
         db.transaction { storeResolvedFilesInDb(ortRunId, files) }
+    }
+
+    /**
+     * Store the single licenses that license expressions of the license findings of the ORT run with the given
+     * [ortRunId] consist of, by the expression they are part of. Entries that are already stored are ignored.
+     */
+    suspend fun storeResolvedLicenseExpressions(ortRunId: Long, licensesByExpression: Map<String, Set<String>>) {
+        db.transaction { storeResolvedLicenseExpressionsInDb(ortRunId, licensesByExpression) }
     }
 
     /** Store the provided resolved [packageCurations] associated with the [ortRunId]. */
