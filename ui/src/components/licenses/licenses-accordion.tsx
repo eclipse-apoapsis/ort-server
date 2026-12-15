@@ -21,7 +21,6 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 
 import { Identifier, ResolvedLicenses } from '@/api';
-import { getRunDetectedLicensesForIdentifierOptions } from '@/api/@tanstack/react-query.gen';
 import { HelpButton } from '@/components/help/help-button';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import {
@@ -33,6 +32,7 @@ import {
 import type { HelpTopic } from '@/help/topics';
 import { identifierToString } from '@/helpers/identifier-conversion';
 import { isEffectiveLicenseUndetermined } from '@/helpers/licenses/resolved-licenses';
+import { getDetectedExpressionsOptions } from './detected-expressions';
 import { AppliedLicenseChoices } from './resolved-licenses';
 import { SpdxExpressionBadgeGroup } from './spdx-expression-badge-group';
 
@@ -93,11 +93,9 @@ export const LicensesAccordion = ({
 
   const params = routeApi.useParams();
   const identifierString = identifierToString(identifier);
-  const { data: licenses, isPending } = useQuery({
-    ...getRunDetectedLicensesForIdentifierOptions({
-      path: { runId, identifier: identifierString },
-    }),
-  });
+  const { data: licenses, isPending } = useQuery(
+    getDetectedExpressionsOptions(runId, identifierString)
+  );
 
   return (
     <Accordion type='multiple' className='w-full'>
