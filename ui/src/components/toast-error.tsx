@@ -17,11 +17,11 @@
  * License-Filename: LICENSE
  */
 
-import { AxiosError } from 'axios';
 import { toast } from 'sonner';
 
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { Button } from '@/components/ui/button';
+import { getRequestErrorDetails } from '@/lib/error-message';
 
 type ToastErrorProps = {
   error: unknown;
@@ -50,15 +50,10 @@ export const ToastCancelButtons = ({
 );
 
 export const ToastError = ({ error }: ToastErrorProps) => {
-  let message;
-  let cause;
-  if (error instanceof AxiosError) {
-    message = error.response?.data.message || error.message;
-    cause = error.response?.data.cause;
-  } else {
-    message = 'An unknown error occurred.';
-    cause = 'Please try again.';
-  }
+  const { message, cause } = getRequestErrorDetails(error) ?? {
+    message: 'An unknown error occurred.',
+    cause: 'Please try again.',
+  };
   return (
     <div className='grid gap-2'>
       <div>{message}</div>
