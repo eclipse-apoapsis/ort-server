@@ -28,11 +28,16 @@ import { DeleteDialog } from '@/components/delete-dialog';
 const defaultDescription =
   'Note that deletion is irreversible and might have unwanted side effects.';
 
-const renderDialog = (description?: React.ReactNode, thingId?: string) =>
+const renderDialog = (
+  description?: React.ReactNode,
+  thingId?: string,
+  thingLabel?: string
+) =>
   render(
     <DeleteDialog
       thingName='repository'
       thingId={thingId}
+      thingLabel={thingLabel}
       description={description}
       uiComponent={<button>Open dialog</button>}
       onDelete={vi.fn()}
@@ -76,5 +81,29 @@ describe('DeleteDialog', () => {
     await user.clear(confirmationInput);
     await user.type(confirmationInput, 'repository-id');
     expect(deleteButton).toBeEnabled();
+  });
+
+  it('names the item to delete when no ID has to be entered', async () => {
+    const user = userEvent.setup();
+    renderDialog(undefined, undefined, 'ort-server');
+
+    await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.tagName === 'P' &&
+          element.textContent === 'Delete the repository ort-server?'
+      )
+    ).toBeVisible();
+  });
+
+  it('asks about the kind of item without a name', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+
+    expect(screen.getByText('Delete this repository?')).toBeVisible();
   });
 });

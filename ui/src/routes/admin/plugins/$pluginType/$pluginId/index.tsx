@@ -282,6 +282,7 @@ const PluginTemplateCard = ({ plugin, template }: PluginTemplateCardProps) => {
           </Tooltip>
           <DeleteDialog
             thingName={'template'}
+            thingLabel={template.name}
             uiComponent={<DeleteIconButton />}
             onDelete={onDelete}
             tooltip='Delete Template'

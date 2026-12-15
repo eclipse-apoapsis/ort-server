@@ -295,14 +295,9 @@ const RunsComponent = () => {
               </TooltipContent>
             </Tooltip>
             <DeleteDialog
-              thingName={
-                <>
-                  run with index{' '}
-                  <span className='font-bold'>{row.original.index}</span> from
-                  repository{' '}
-                  <span className='font-bold'>{repository.data.url}</span>
-                </>
-              }
+              thingName='run'
+              thingLabel={row.original.index}
+              itemName={`repository ${repository.data.url}`}
               uiComponent={<DeleteIconButton />}
               onDelete={handleDelete}
             />
