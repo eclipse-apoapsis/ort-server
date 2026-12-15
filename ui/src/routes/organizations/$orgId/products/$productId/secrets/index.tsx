@@ -40,6 +40,7 @@ import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { DataTable } from '@/components/data-table/data-table';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { PageHeader, SheetSection } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -253,21 +254,17 @@ const ProductSecrets = () => {
     selectNoTableState
   );
 
-  if (
-    prodIsPending ||
-    secretsIsPending ||
-    orgIsPending ||
-    orgSecretsIsPending
-  ) {
+  if (prodIsPending || orgIsPending) {
     return <LoadingIndicator />;
   }
 
-  if (prodIsError || secretsIsError || orgIsError || orgSecretsIsError) {
-    toastError(
-      'Unable to load data',
-      prodError || secretsError || orgError || orgSecretsError
+  if (prodIsError || orgIsError) {
+    return (
+      <LoadError
+        what={prodIsError ? 'the product' : 'the organization'}
+        error={prodError || orgError}
+      />
     );
-    return;
   }
 
   return (
@@ -305,21 +302,27 @@ const ProductSecrets = () => {
             </Tooltip>
           }
         />
-        <DataTable
-          table={table}
-          setCurrentPageOptions={(currentPage) => {
-            return {
-              to: Route.to,
-              search: { ...search, page: currentPage },
-            };
-          }}
-          setPageSizeOptions={(size) => {
-            return {
-              to: Route.to,
-              search: { ...search, page: 1, pageSize: size },
-            };
-          }}
-        />
+        {secretsIsError ? (
+          <LoadError what='secrets' error={secretsError} />
+        ) : secretsIsPending ? (
+          <LoadingIndicator />
+        ) : (
+          <DataTable
+            table={table}
+            setCurrentPageOptions={(currentPage) => {
+              return {
+                to: Route.to,
+                search: { ...search, page: currentPage },
+              };
+            }}
+            setPageSizeOptions={(size) => {
+              return {
+                to: Route.to,
+                search: { ...search, page: 1, pageSize: size },
+              };
+            }}
+          />
+        )}
       </div>
       <SheetSection
         title='Organization Secrets'
@@ -349,21 +352,27 @@ const ProductSecrets = () => {
           </Tooltip>
         }
       >
-        <DataTable
-          table={orgTable}
-          setCurrentPageOptions={(currentPage) => {
-            return {
-              to: Route.to,
-              search: { ...search, orgPage: currentPage },
-            };
-          }}
-          setPageSizeOptions={(size) => {
-            return {
-              to: Route.to,
-              search: { ...search, orgPage: 1, orgPageSize: size },
-            };
-          }}
-        />
+        {orgSecretsIsError ? (
+          <LoadError what='organization secrets' error={orgSecretsError} />
+        ) : orgSecretsIsPending ? (
+          <LoadingIndicator />
+        ) : (
+          <DataTable
+            table={orgTable}
+            setCurrentPageOptions={(currentPage) => {
+              return {
+                to: Route.to,
+                search: { ...search, orgPage: currentPage },
+              };
+            }}
+            setPageSizeOptions={(size) => {
+              return {
+                to: Route.to,
+                search: { ...search, orgPage: 1, orgPageSize: size },
+              };
+            }}
+          />
+        )}
       </SheetSection>
     </div>
   );

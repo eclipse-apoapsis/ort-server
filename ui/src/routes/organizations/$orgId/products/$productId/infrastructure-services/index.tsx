@@ -32,6 +32,7 @@ import { ActionTooltipTrigger } from '@/components/action-tooltip-trigger';
 import { DataTable } from '@/components/data-table/data-table';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { DeleteIconButton } from '@/components/delete-icon-button';
+import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -224,13 +225,12 @@ const InfrastructureServices = () => {
     selectNoTableState
   );
 
-  if (productIsPending || infraIsPending) {
+  if (productIsPending) {
     return <LoadingIndicator />;
   }
 
-  if (productIsError || infraIsError) {
-    toastError('Unable to load data', productError || infraError);
-    return;
+  if (productIsError) {
+    return <LoadError what='the product' error={productError} />;
   }
 
   return (
@@ -264,21 +264,27 @@ const InfrastructureServices = () => {
           </Tooltip>
         }
       />
-      <DataTable
-        table={table}
-        setCurrentPageOptions={(currentPage) => {
-          return {
-            to: Route.to,
-            search: { ...search, page: currentPage },
-          };
-        }}
-        setPageSizeOptions={(size) => {
-          return {
-            to: Route.to,
-            search: { ...search, page: 1, pageSize: size },
-          };
-        }}
-      />
+      {infraIsError ? (
+        <LoadError what='infrastructure services' error={infraError} />
+      ) : infraIsPending ? (
+        <LoadingIndicator />
+      ) : (
+        <DataTable
+          table={table}
+          setCurrentPageOptions={(currentPage) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: currentPage },
+            };
+          }}
+          setPageSizeOptions={(size) => {
+            return {
+              to: Route.to,
+              search: { ...search, page: 1, pageSize: size },
+            };
+          }}
+        />
+      )}
     </div>
   );
 };
