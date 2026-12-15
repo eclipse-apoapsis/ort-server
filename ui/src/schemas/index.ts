@@ -156,11 +156,6 @@ export const productPaginationSearchParameterSchema = z.object({
   productPageSize: z.number().optional(),
 });
 
-export const packagePaginationSearchParameterSchema = z.object({
-  packagePage: z.number().optional(),
-  packagePageSize: z.number().optional(),
-});
-
 export const findingsPaginationSearchParameterSchema = z.object({
   findingsPage: z.number().optional(),
   findingsPageSize: z.number().optional(),
@@ -225,17 +220,6 @@ export type AdminProvenanceFilesSearchParameters = z.infer<
   typeof adminProvenanceFilesSearchParameterSchema
 >;
 
-export const packageSortingSearchParameterSchema = z.object({
-  packageSortBy: z
-    .array(
-      z.object({
-        id: z.string(),
-        desc: z.boolean(),
-      })
-    )
-    .optional(),
-});
-
 export const statusSearchParameterSchema = z.object({
   status: z.array(zOrtRunStatus).optional(),
 });
@@ -255,10 +239,6 @@ export const itemFixSearchParameterSchema = z.object({
 export const packageIdentifierSearchParameterSchema = z.object({
   pkgId: z.string().optional(),
   pkgIdType: packageIdTypeSchema.optional(),
-});
-
-export const packageIdSearchParameterSchema = z.object({
-  packageId: z.string().optional(),
 });
 
 // Links that name one package set this to find it by an exact match of its identifier.
@@ -295,14 +275,6 @@ export const excludedSearchParameterSchema = z.object({
   excluded: z.enum(['true', 'false']).optional(),
 });
 
-// Refine validates that the license texts are unique.
-export const detectedLicenseSearchParameterSchema = z.object({
-  detectedLicense: z
-    .array(z.string())
-    .refine((items) => new Set(items).size === items.length)
-    .optional(),
-});
-
 export const ruleSearchParameterSchema = z.object({
   rule: z
     .array(z.string())
@@ -330,10 +302,6 @@ export const externalIdSearchParameterSchema = z.object({
 // so the link can be shared.
 export const markedSearchParameterSchema = z.object({
   marked: z.string().optional(),
-});
-
-export const packageMarkedSearchParameterSchema = z.object({
-  packageMarked: z.string().optional(),
 });
 
 // The search parameters of the page for the detected licenses of a run. The filters and the selected license,
