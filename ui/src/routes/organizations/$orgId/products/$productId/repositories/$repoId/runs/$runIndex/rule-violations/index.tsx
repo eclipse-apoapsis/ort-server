@@ -18,7 +18,7 @@
  */
 
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { ExpandedState } from '@tanstack/react-table';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
@@ -101,6 +101,41 @@ const supportedSortColumns = new Set([
 
 const columnHelper = createAppColumnHelper<RuleViolation>();
 
+/**
+ * The license of a rule violation. If the license was detected by the scanner, it links to the findings of the license
+ * in the package or project of the violation, to show where it was found.
+ */
+const RuleViolationLicense = ({
+  ruleViolation,
+}: {
+  ruleViolation: RuleViolation;
+}) => {
+  const params = Route.useParams();
+  const { license, id, licenseSources } = ruleViolation;
+
+  if (!license || !id || !licenseSources?.includes('DETECTED')) {
+    return <FormattedValue value={license} />;
+  }
+
+  return (
+    <Link
+      className='link'
+      to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings'
+      params={params}
+      search={{
+        tab: 'license',
+        license,
+        pkg: identifierToString(id),
+        showExcluded: true,
+      }}
+      title='Show where the license was detected'
+      onClick={(event) => event.stopPropagation()}
+    >
+      {license}
+    </Link>
+  );
+};
+
 // Component to render a single rule violation card in the list.
 const RuleViolationCard = ({
   ruleViolation,
@@ -149,7 +184,11 @@ const RuleViolationCard = ({
           </Badge>
         </div>
         <div className='text-muted-foreground flex gap-1 text-sm'>
-          {ruleViolation.license && <div>{ruleViolation.license}</div>}
+          {ruleViolation.license && (
+            <div>
+              <RuleViolationLicense ruleViolation={ruleViolation} />
+            </div>
+          )}
           {ruleViolation.licenseSources &&
             ruleViolation.licenseSources.length > 0 && (
               <div>({ruleViolation.licenseSources.join(', ')})</div>
@@ -422,7 +461,7 @@ const RuleViolationsComponent = () => {
               <div className='grid grid-cols-8 gap-2'>
                 <div className='col-span-2 font-semibold'>License:</div>
                 <div className='col-span-6'>
-                  <FormattedValue value={ruleViolation.license} />
+                  <RuleViolationLicense ruleViolation={ruleViolation} />
                 </div>
                 <div className='col-span-2 font-semibold'>License sources:</div>
                 <div className='col-span-6'>

@@ -108,6 +108,46 @@ it.each([
   }
 );
 
+it.each([
+  { licenseSources: ['DETECTED', 'DECLARED'] as const, linked: true },
+  { licenseSources: ['DECLARED'] as const, linked: false },
+])(
+  'links the license of a violation to its findings if it was detected: $linked',
+  async ({ licenseSources, linked }) => {
+    const violation: RuleViolation = {
+      id: identifier,
+      purl,
+      license: 'GPL-2.0-only',
+      licenseSources: [...licenseSources],
+      howToFix: '',
+      message: 'A violation',
+      rule: 'TestRule',
+      severity: 'WARNING',
+    };
+    mocks.violations.mockResolvedValue(pageOf([violation]));
+
+    renderRunPage(RuleViolationsComponent, 'rule-violations');
+
+    expect(await screen.findByText('GPL-2.0-only')).toBeVisible();
+    const link = screen.queryByRole('link', { name: 'GPL-2.0-only' });
+
+    if (linked) {
+      expect(getLinkTarget(link!)).toEqual({
+        pathname:
+          '/organizations/1/products/2/repositories/3/runs/4/license-findings',
+        search: {
+          tab: 'license',
+          license: 'GPL-2.0-only',
+          pkg: id,
+          showExcluded: true,
+        },
+      });
+    } else {
+      expect(link).not.toBeInTheDocument();
+    }
+  }
+);
+
 describe('rule violations table', () => {
   type ViolationsQuery = NonNullable<GetRunRuleViolationsData['query']>;
 
