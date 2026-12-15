@@ -19,15 +19,8 @@
 
 import { createFileRoute } from '@tanstack/react-router';
 
-import { PageHeader } from '@/components/page-header';
+import { ForbiddenComponent } from '@/components/error-component';
 
 export const Route = createFileRoute('/403/')({
-  component: () => (
-    <div className='flex flex-col gap-6'>
-      <PageHeader
-        title='403 Forbidden'
-        description='Sorry, you are not allowed to access this page.'
-      />
-    </div>
-  ),
+  component: ForbiddenComponent,
 });

@@ -43,6 +43,7 @@ import {
 import { zPluginType } from '@/api/zod.gen';
 import { DeleteDialog } from '@/components/delete-dialog.tsx';
 import { DeleteIconButton } from '@/components/delete-icon-button.tsx';
+import { NotFoundPage } from '@/components/error-component';
 import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator.tsx';
 import { PageHeader, SheetSection } from '@/components/page-header';
@@ -435,15 +436,11 @@ const PluginTemplatesComponent = () => {
   });
 
   if (!plugin) {
-    toast.error('Plugin not found', {
-      description: `No plugin found with type "${pluginType}" and id "${pluginId}".`,
-      duration: Infinity,
-      cancel: {
-        label: 'Dismiss',
-        onClick: () => {},
-      },
-    });
-    return;
+    return (
+      <NotFoundPage
+        description={`There is no ${getPluginTypeLabel(pluginType)} plugin with the ID "${pluginId}".`}
+      />
+    );
   }
 
   if (pluginTemplatesIsPending) {
