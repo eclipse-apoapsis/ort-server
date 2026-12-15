@@ -70,7 +70,6 @@ internal val LOGGED_QUERY_PARAMETERS = setOf(
  */
 internal val MASKED_QUERY_PARAMETERS = setOf(
     "filter",
-    "licenseSearch",
     "search",
     "username"
 )
