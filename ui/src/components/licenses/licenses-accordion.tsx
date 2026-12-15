@@ -151,15 +151,10 @@ export const LicensesAccordion = ({
                     to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings'
                     params={params}
                     search={{
-                      detectedLicense: [license],
-                      marked: license,
-                      page: 1,
-                      licenseTables: {
-                        [license]: {
-                          packageMarked: identifierString,
-                          packages: { [identifierString]: {} },
-                        },
-                      },
+                      tab: 'expression',
+                      expression: license,
+                      pkg: identifierString,
+                      showExcluded: true,
                     }}
                   >
                     <SpdxExpressionBadgeGroup
