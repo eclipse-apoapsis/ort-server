@@ -112,12 +112,14 @@ import org.eclipse.apoapsis.ortserver.secrets.SecretStorage
 import org.eclipse.apoapsis.ortserver.services.OrganizationService
 import org.eclipse.apoapsis.ortserver.services.ProductService
 import org.eclipse.apoapsis.ortserver.services.RepositoryService
+import org.eclipse.apoapsis.ortserver.services.ortrun.DetectedLicenseService
 import org.eclipse.apoapsis.ortserver.services.ortrun.HealthMetricService
 import org.eclipse.apoapsis.ortserver.services.ortrun.IssueService
 import org.eclipse.apoapsis.ortserver.services.ortrun.OrtRunService
 import org.eclipse.apoapsis.ortserver.services.ortrun.PackageService
 import org.eclipse.apoapsis.ortserver.services.ortrun.ProjectService
 import org.eclipse.apoapsis.ortserver.services.ortrun.RuleViolationService
+import org.eclipse.apoapsis.ortserver.services.ortrun.RunDetectedLicensesProjectionBuilder
 import org.eclipse.apoapsis.ortserver.services.ortrun.RunPackagesProjectionBuilder
 import org.eclipse.apoapsis.ortserver.services.ortrun.RunProjectsProjectionBuilder
 import org.eclipse.apoapsis.ortserver.services.ortrun.RunVulnerabilitiesProjectionBuilder
@@ -126,6 +128,7 @@ import org.eclipse.apoapsis.ortserver.services.ortrun.VulnerabilityService
 import org.jetbrains.exposed.v1.jdbc.Database
 
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -205,6 +208,7 @@ fun ortServerModule(config: ApplicationConfig, db: Database?, authorizationServi
 
     singleOf(::AdminConfigService)
     singleOf(::DependencyGraphService)
+    singleOf(::DetectedLicenseService)
     singleOf(::HealthMetricService)
     singleOf(::InfrastructureServiceService)
     singleOf(::IssueService)
@@ -249,6 +253,12 @@ fun ortServerModule(config: ApplicationConfig, db: Database?, authorizationServi
     singleOf(::PluginTemplateService)
 
     singleOf(::ProjectionRegistry)
+    single(named(RunDetectedLicensesProjectionBuilder.RESOLVED_TYPE)) {
+        RunDetectedLicensesProjectionBuilder(configured = false)
+    } bind ProjectionBuilder::class
+    single(named(RunDetectedLicensesProjectionBuilder.CONFIGURED_TYPE)) {
+        RunDetectedLicensesProjectionBuilder(configured = true)
+    } bind ProjectionBuilder::class
     single { RunPackagesProjectionBuilder() } bind ProjectionBuilder::class
     single { RunProjectsProjectionBuilder() } bind ProjectionBuilder::class
     single { RunVulnerabilitiesProjectionBuilder() } bind ProjectionBuilder::class
