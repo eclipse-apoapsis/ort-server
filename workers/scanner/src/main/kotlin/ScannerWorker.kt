@@ -45,6 +45,7 @@ import org.ossreviewtoolkit.model.Issue as OrtIssue
 import org.ossreviewtoolkit.model.Provenance
 import org.ossreviewtoolkit.model.ProvenanceResolutionResult
 import org.ossreviewtoolkit.model.Severity
+import org.ossreviewtoolkit.model.utils.getKnownProvenancesWithoutVcsPath
 import org.ossreviewtoolkit.utils.ort.ORT_VERSION
 
 import org.slf4j.LoggerFactory
@@ -124,7 +125,15 @@ class ScannerWorker(
 
             // Resolving the files must not fail the scanner job, as they are only used to display the findings.
             val resolvedFiles = runCatching {
-                resolveFiles(scannerRunResult.scannerRun, ortRunService.getScanResultFindings(scannerRunId))
+                val provenances = scannerRunResult.scannerRun.provenances.flatMapTo(mutableSetOf()) {
+                    it.getKnownProvenancesWithoutVcsPath().values
+                }
+
+                resolveFiles(
+                    scannerRunResult.scannerRun,
+                    ortRunService.getScanResultFindings(scannerRunId),
+                    ortRunService.getFileLists(provenances)
+                )
             }.onFailure {
                 if (it is CancellationException) throw it
                 logger.error("Could not resolve the files with findings for scanner job '$jobId'.", it)

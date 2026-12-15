@@ -141,6 +141,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
             coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
@@ -247,6 +248,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
             coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
@@ -488,6 +490,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
             coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
@@ -564,6 +567,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
             coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
@@ -665,6 +669,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
             coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), capture(resolvedItemsSlot)) } just runs
@@ -781,6 +786,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
             coEvery { getScanResultFindings(any()) } returns emptyList()
+            coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), capture(resolvedItemsSlot)) } just runs
@@ -909,6 +915,7 @@ class ScannerWorkerTest : StringSpec({
                     copyrightFindings = mapOf(2L to CopyrightFinding("Copyright", TextLocation("LICENSE", 1, 1)))
                 )
             )
+            coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
@@ -941,6 +948,7 @@ class ScannerWorkerTest : StringSpec({
             worker.run(SCANNER_JOB_ID, TRACE_ID) shouldBe RunResult.Success
 
             coVerify(exactly = 1) {
+                ortRunService.getFileLists(setOf(provenance))
                 ortRunService.storeResolvedFiles(
                     ORT_RUN_ID,
                     listOf(
@@ -997,6 +1005,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
             coEvery { getScanResultFindings(any()) } throws IllegalStateException("Test exception.")
+            coEvery { getFileLists(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } just runs
             coEvery { startScannerJob(any()) } returns scannerJob
             coEvery { storeResolvedItems(any(), any()) } just runs
@@ -1070,6 +1079,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { getResolvedConfiguration(any()) } returns ResolvedConfiguration()
             coEvery { getScannerJob(any()) } returns scannerJob
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
+            coEvery { getFileLists(any()) } returns emptyList()
             coEvery { getScanResultFindings(any()) } returns emptyList()
             coEvery { storeResolvedFiles(any(), any()) } throws IllegalStateException("Test exception.")
             coEvery { startScannerJob(any()) } returns scannerJob

@@ -86,6 +86,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 
 import org.ossreviewtoolkit.model.FileList
+import org.ossreviewtoolkit.model.KnownProvenance
 import org.ossreviewtoolkit.model.OrtResult
 import org.ossreviewtoolkit.model.Repository
 import org.ossreviewtoolkit.model.ResolvedPackageCurations
@@ -578,6 +579,13 @@ class OrtRunService(
     suspend fun storeResolvedProjectLicenses(ortRunId: Long, projectLicenses: List<ResolvedLicenses>) {
         db.transaction { storeResolvedProjectLicensesInDb(ortRunId, projectLicenses) }
     }
+
+    /**
+     * Return the complete file lists of the given [provenances], which are not filtered by the VCS paths of the
+     * packages. Provenances without a stored file list are ignored.
+     */
+    suspend fun getFileLists(provenances: Set<KnownProvenance>): List<FileList> =
+        getFileLists(fileListResolver, provenances)
 
     /**
      * Return the license and copyright findings of all scan results of the scanner run with the given [scannerRunId],
