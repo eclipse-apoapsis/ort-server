@@ -55,6 +55,23 @@ export function pluginOptionValueToFormValue(
   }
 }
 
+/**
+ * Get the value an option starts with in a form, or `undefined` if it starts without one. A
+ * secret option never carries a real default value: a non-null default means that an
+ * administrator provided a value via a plugin template, which the form shows as a placeholder.
+ */
+export function optionDefaultFormValue(
+  option: Pick<PreconfiguredPluginOption, 'defaultValue' | 'type'>
+): string | boolean | string[] | undefined {
+  if (option.defaultValue === undefined) return undefined;
+
+  if (option.type === 'SECRET') {
+    return option.defaultValue === null ? undefined : ADMIN_SECRET_VALUE;
+  }
+
+  return pluginOptionValueToFormValue(option.defaultValue, option.type);
+}
+
 /** Check whether a form value counts as not set: `undefined`, `null`, `''` or an empty list. */
 export function isOptionValueMissing(value: unknown): boolean {
   return (
