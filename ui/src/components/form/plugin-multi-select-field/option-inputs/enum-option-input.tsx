@@ -57,7 +57,7 @@ export const EnumOptionInput = ({
       )}
       disabled={option.isFixed}
     >
-      <SelectTrigger className='w-[280px]'>
+      <SelectTrigger className='w-full max-w-70'>
         <SelectValue placeholder='Select a value' />
       </SelectTrigger>
       <SelectContent>

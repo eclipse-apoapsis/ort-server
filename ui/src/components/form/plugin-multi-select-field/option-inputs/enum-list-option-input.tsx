@@ -25,7 +25,9 @@ import { parsePluginOptionList, toSelectorOptions } from '../utils';
 export const EnumListOptionInput = ({ field, option }: OptionInputProps) => (
   <FormControl>
     <MultipleSelector
-      className='min-w-[280px]'
+      className='w-full max-w-70'
+      // A long value breaks between lines on a narrow screen.
+      badgeClassName='h-auto min-h-5 max-w-full break-all whitespace-normal'
       placeholder='Select values'
       hidePlaceholderWhenSelected
       value={toSelectorOptions(parsePluginOptionList(field.value))}
