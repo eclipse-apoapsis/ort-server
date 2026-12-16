@@ -21,11 +21,43 @@ import type { FieldValues, Path } from 'react-hook-form';
 
 import type { PreconfiguredPluginOption } from '@/api';
 import type { Option as MultipleSelectorOption } from '@/components/ui/multiple-selector';
+import type { ScannerScope } from './types';
 
 /** A placeholder used to select a secret value provided by an administrator via a plugin template. */
 export const ADMIN_SECRET_VALUE = '__admin_secret__';
 export const UNDEFINED_ENUM_VALUE = '__undefined_enum__';
 export const UNDEFINED_SECRET_VALUE = '__undefined_secret__';
+
+/**
+ * Check whether the selection differs from the default plugins, so that resetting it would
+ * change something. The order counts only for a list that can be reordered. A scanner scope
+ * counts only for a default plugin that has a default scope, as only those are reset.
+ */
+export function selectionDiffersFromDefaults({
+  selectedIds,
+  defaultIds,
+  ordered,
+  scopes,
+  defaultScopes,
+}: {
+  selectedIds: readonly string[];
+  defaultIds: readonly string[];
+  ordered: boolean;
+  scopes?: Readonly<Record<string, ScannerScope | undefined>>;
+  defaultScopes?: Readonly<Record<string, ScannerScope>>;
+}): boolean {
+  const sameSelection =
+    selectedIds.length === defaultIds.length &&
+    (ordered
+      ? selectedIds.every((id, index) => id === defaultIds[index])
+      : defaultIds.every((id) => selectedIds.includes(id)));
+  if (!sameSelection) return true;
+
+  return defaultIds.some((id) => {
+    const defaultScope = defaultScopes?.[id];
+    return defaultScope !== undefined && scopes?.[id] !== defaultScope;
+  });
+}
 
 /**
  * Return the plugins in the order in which they are displayed. This is the given `pluginOrder` if the user has

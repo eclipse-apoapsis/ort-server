@@ -30,6 +30,6 @@ export const ResetToDefaultsButton = ({
 }: ResetToDefaultsButtonProps) => (
   <Button type='button' variant='outline' size='xs' onClick={onClick}>
     <RotateCcwIcon />
-    Reset to defaults
+    Reset selection to defaults
   </Button>
 );
