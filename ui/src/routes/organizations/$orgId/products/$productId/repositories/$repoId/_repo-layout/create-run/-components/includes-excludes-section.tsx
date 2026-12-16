@@ -295,7 +295,7 @@ const IncludesExcludesGroup = ({
                   <FormLabel className={fieldLabelClass}>Reason</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
-                      <SelectTrigger className='w-full'>
+                      <SelectTrigger ref={field.ref} className='w-full'>
                         <SelectValue placeholder='Choose a reason' />
                       </SelectTrigger>
                     </FormControl>

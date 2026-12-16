@@ -26,10 +26,12 @@ import {
   type FieldPathByValue,
   type FieldValues,
   type Path,
+  type RefCallBack,
   type UseFormReturn,
 } from 'react-hook-form';
 
 import { PreconfiguredPluginDescriptor, Secret } from '@/api';
+import { useRevealFieldRequest } from '@/components/form/reveal-field';
 import { Accordion } from '@/components/ui/accordion';
 import { FormField } from '@/components/ui/form';
 import {
@@ -108,7 +110,11 @@ export const PluginMultiSelectField = <
     control={props.form.control}
     name={props.name}
     render={({ field }) => (
-      <PluginMultiSelectFieldContent {...props} field={field} />
+      <PluginMultiSelectFieldContent
+        {...props}
+        field={field}
+        focusRef={field.ref}
+      />
     )}
   />
 );
@@ -134,8 +140,11 @@ const PluginMultiSelectFieldContent = <
   defaultPluginIds,
   defaultScannerScopes,
   className,
+  focusRef,
 }: PluginMultiSelectFieldProps<TFieldValues, TName> & {
   field: ControllerRenderProps<TFieldValues, TName>;
+  /** Takes the element that focusing the field focuses. */
+  focusRef: RefCallBack;
 }) => {
   const selection = usePluginSelection({
     form,
@@ -157,6 +166,13 @@ const PluginMultiSelectFieldContent = <
     control: form.control,
     name: configName,
   });
+  // The settings of a plugin are keyed by its id.
+  const reveal = useRevealFieldRequest([
+    configName,
+    scannerScopeName,
+    mustRunAfterName,
+  ]);
+  const revealedPluginId = reveal?.subpath.split('.')[0];
   const expansion = usePluginExpansion({
     expandableIds,
     initiallyExpandedIds: getInitiallyExpandedPluginIds(
@@ -175,6 +191,10 @@ const PluginMultiSelectFieldContent = <
         configName
       ) ?? {}
     ),
+    revealRequest:
+      reveal && revealedPluginId
+        ? { pluginId: revealedPluginId, id: reveal.id }
+        : undefined,
   });
   const pluginIds = plugins.map((plugin) => plugin.id);
   const selectAllRef = useRef<HTMLButtonElement>(null);
@@ -275,7 +295,12 @@ const PluginMultiSelectFieldContent = <
       headerActions={
         <div className='flex flex-wrap items-center justify-between gap-2'>
           <SelectAllCheckbox
-            checkboxRef={selectAllRef}
+            // The checkbox takes the focus for an error of the selection, such as plugins
+            // that cannot be enabled together.
+            checkboxRef={(element) => {
+              selectAllRef.current = element;
+              focusRef(element);
+            }}
             state={selection.allState}
             onChange={setAllSelected}
           />

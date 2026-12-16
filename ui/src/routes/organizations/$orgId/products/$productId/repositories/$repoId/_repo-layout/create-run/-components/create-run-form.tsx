@@ -21,6 +21,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useParams } from '@tanstack/react-router';
 import {
   Braces,
+  ChevronUp,
   History,
   Loader2,
   PlusIcon,
@@ -28,12 +29,15 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import {
   useFieldArray,
   useForm,
   useFormState,
   useWatch,
   type Control,
+  type FieldPath,
+  type UseFormReturn,
 } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -44,6 +48,10 @@ import type {
   PreconfiguredPluginDescriptor,
   Secret,
 } from '@/api';
+import {
+  RevealFieldContext,
+  type RevealFieldRequest,
+} from '@/components/form/reveal-field';
 import { HelpButton } from '@/components/help/help-button';
 import { PageHeader } from '@/components/page-header';
 import { PayloadView } from '@/components/payload-view';
@@ -58,6 +66,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import type { HelpTopic } from '@/help/topics';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -83,12 +96,15 @@ import {
 } from './default-values';
 import { FormSection } from './form-section';
 import {
+  describeFieldPath,
   isJobSection,
   JOB_COLORS,
   JOB_SECTION_IDS,
+  listFormErrors,
   SECTION_IDS,
   SECTION_LABELS,
   sectionDomId,
+  sectionForPath,
   sectionHasErrors,
   sectionHeadingId,
   type SectionId,
@@ -97,11 +113,7 @@ import { IncludesExcludesSection } from './includes-excludes-section';
 import { formValuesToPayload } from './payload';
 import { UNMANAGED_PACKAGE_MANAGER_ID } from './plugin-utils';
 import type { ProjectSuggestions } from './project-suggestions';
-import {
-  createRunFormSchema,
-  flattenErrors,
-  type CreateRunFormValues,
-} from './run-schema';
+import { createRunFormSchema, type CreateRunFormValues } from './run-schema';
 import {
   pluralize,
   summarizeKeyValues,
@@ -246,6 +258,9 @@ export const CreateRunForm = ({
     // `keepDirty` keeps the form counted as changed when the defaults arrive after an edit, so
     // that leaving it still asks first.
     resetOptions: { keepDirtyValues: true, keepDirty: true, keepTouched: true },
+    // The form focuses the first invalid field itself, once the render that shows the errors
+    // has opened the section or the options that contain it.
+    shouldFocusError: false,
   });
 
   // Dirty values kept by React Hook Form can still refer to removed plugins.
@@ -377,12 +392,51 @@ export const CreateRunForm = ({
     onConfigContextChange?.(debouncedConfigContext);
   }, [debouncedConfigContext, onConfigContextChange]);
 
+  // After a failed start, changing the plugins of a job checks the jobs again, so that the errors
+  // of a plugin that is no longer selected go away. React Hook Form checks only the changed field.
+  useEffect(
+    () =>
+      form.subscribe({
+        formState: { values: true, isSubmitted: true },
+        // Only changes made in the form count, not the values that the form fills in itself
+        // when the plugins change.
+        callback: ({ name, type, isSubmitted }) => {
+          if (
+            isSubmitted &&
+            type === 'change' &&
+            name &&
+            PLUGIN_SELECTION_FIELD.test(name)
+          ) {
+            void form.trigger('jobConfigs');
+          }
+        },
+      }),
+    [form]
+  );
+
+  // After a failed start, focus the first invalid field once the render that shows the errors
+  // has opened the sections and options that contain it. While the plugins load, the jobs are
+  // not shown, so neither are their errors.
+  const formState = useFormState({ control: form.control });
+  const errors = listFormErrors(formState, watchedValues, plugins).filter(
+    (error) => !pluginsUnavailable || !isJobSection(sectionForPath(error.path))
+  );
+  const focusFirstErrorPending = useRef(false);
+  const [revealRequest, setRevealRequest] = useState<RevealFieldRequest | null>(
+    null
+  );
+  useEffect(() => {
+    if (!focusFirstErrorPending.current) return;
+    const [first] = errors;
+    if (!first) return;
+    focusFirstErrorPending.current = false;
+    focusField(form, first.path);
+  }, [errors, form]);
+
   async function submitForm(values: CreateRunFormValues) {
     if (pluginsUnavailable) return;
     await onSubmit(formValuesToPayload(values, plugins));
   }
-
-  const errorCount = flattenErrors(form.formState.errors).length;
 
   return (
     <div className='flex flex-col gap-8'>
@@ -391,12 +445,16 @@ export const CreateRunForm = ({
         adornment={<HelpButton topic='runs' />}
         description='Choose the revision to analyze and configure the jobs of the run.'
       />
-      <Form {...form}>
+      <RunForm form={form} revealRequest={revealRequest}>
         <UnsavedChangesGuard control={form.control} />
         <div className='lg:grid lg:grid-cols-[10.5rem_minmax(0,1fr)] lg:items-start lg:gap-12'>
           <SectionNav control={form.control} showJobs={!pluginsUnavailable} />
           <form
-            onSubmit={form.handleSubmit(submitForm)}
+            onSubmit={(event) =>
+              form.handleSubmit(submitForm, () => {
+                focusFirstErrorPending.current = true;
+              })(event)
+            }
             // Only the create button creates a run, not Enter in a text field.
             onKeyDown={(event) => {
               if (
@@ -491,17 +549,6 @@ export const CreateRunForm = ({
                 <NotifierFields form={form} isSuperuser={isSuperuser} />
               </>
             )}
-            {Object.keys(form.formState.errors).length > 0 && (
-              <div className='text-destructive text-sm font-medium'>
-                {flattenErrors(form.formState.errors).map(
-                  ({ path, message }) => (
-                    <div key={path}>
-                      <strong>{path}:</strong> {message}
-                    </div>
-                  )
-                )}
-              </div>
-            )}
             {showRequest && !pluginsUnavailable && (
               <RequestPreview
                 payload={formValuesToPayload(watchedValues, plugins)}
@@ -540,10 +587,26 @@ export const CreateRunForm = ({
                   Based on run {rerun.index}
                 </span>
               )}
-              {errorCount > 0 && (
-                <span className='text-err text-xs font-medium'>
-                  {pluralize(errorCount, 'problem')} to fix
-                </span>
+              {/* Tell screen readers that the run did not start, and how much is left to fix. */}
+              <span role='status' className='sr-only'>
+                {errors.length > 0 &&
+                  `Fix ${pluralize(errors.length, 'problem')} to start the run`}
+              </span>
+              {errors.length > 0 && (
+                <ErrorList
+                  items={errors}
+                  plugins={plugins}
+                  onSelect={(path) => {
+                    // Open what hides the field first, so that it can be focused.
+                    flushSync(() =>
+                      setRevealRequest((request) => ({
+                        path,
+                        id: (request?.id ?? 0) + 1,
+                      }))
+                    );
+                    focusField(form, path);
+                  }}
+                />
               )}
               <Button
                 type='button'
@@ -564,7 +627,7 @@ export const CreateRunForm = ({
             </div>
           </form>
         </div>
-      </Form>
+      </RunForm>
     </div>
   );
 };
@@ -593,6 +656,61 @@ const goToSection = (section: SectionId) => {
     ?.focus({ preventScroll: true });
 };
 
+/**
+ * Scroll to the field with the given form path and focus it. A field without a focusable element
+ * registered in the form, such as a list of plugins, falls back to the first invalid control of
+ * its section, or else to the heading of the section.
+ */
+const focusField = (form: UseFormReturn<CreateRunFormValues>, path: string) => {
+  const previous = document.activeElement;
+  form.setFocus(path as FieldPath<CreateRunFormValues>);
+  // The form focuses the field only after a timeout, so the result is checked after it.
+  setTimeout(() => {
+    // A browser shows no focus ring on a button, such as a select, focused after a click on a
+    // link, so the field is focused again with the ring asked for.
+    const focus = (element: HTMLElement | null) => {
+      element?.blur();
+      element?.focus({ preventScroll: true, focusVisible: true });
+      return element !== null && document.activeElement === element;
+    };
+    const section = sectionForPath(path);
+    const heading = document.getElementById(sectionHeadingId(section));
+    let target =
+      document.activeElement !== previous
+        ? (document.activeElement as HTMLElement | null)
+        : null;
+    target ??=
+      document
+        .getElementById(sectionDomId(section))
+        ?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? heading;
+    // An invalid element that cannot take the focus, such as a message, leaves it to the heading.
+    if (!focus(target)) {
+      target = heading;
+      focus(target);
+    }
+    scrollToElement(target, 'center');
+  });
+};
+
+/** The form, which also passes on the field that the list of errors asks to show. */
+const RunForm = ({
+  form,
+  revealRequest,
+  children,
+}: {
+  form: UseFormReturn<CreateRunFormValues>;
+  revealRequest: RevealFieldRequest | null;
+  children: ReactNode;
+}) => (
+  <RevealFieldContext value={revealRequest}>
+    <Form {...form}>{children}</Form>
+  </RevealFieldContext>
+);
+
+/** The fields that select the plugins of a job. */
+const PLUGIN_SELECTION_FIELD =
+  /^jobConfigs\.\w+\.(advisors|scanners|formats|packageManagers|packageCurationProviders|packageConfigurationProviders)$/;
+
 const REQUEST_PREVIEW_ID = 'create-run-request';
 
 /** The request that starting the run sends, for use with the API or the CLI. */
@@ -611,6 +729,77 @@ const RequestPreview = ({ payload }: { payload: unknown }) => (
     />
   </section>
 );
+
+/**
+ * The number of errors in the bar at the bottom, which opens the list of the errors with links
+ * to the invalid fields.
+ */
+const ErrorList = ({
+  items,
+  plugins,
+  onSelect,
+}: {
+  items: ReturnType<typeof listFormErrors>;
+  plugins: PreconfiguredPluginDescriptor[];
+  onSelect: (path: string) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  // A picked error moves the focus to its field, so closing the list must not move it back.
+  const picked = useRef(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          className='text-err hover:text-err text-xs font-medium'
+        >
+          {pluralize(items.length, 'problem')} to fix
+          <ChevronUp />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        side='top'
+        align='start'
+        aria-labelledby='create-run-errors-title'
+        className='flex max-h-[60vh] w-auto max-w-[calc(100vw-2rem)] flex-col gap-2 overflow-y-auto sm:max-w-xl'
+        onCloseAutoFocus={(event) => {
+          if (picked.current) event.preventDefault();
+          picked.current = false;
+        }}
+      >
+        <h2
+          id='create-run-errors-title'
+          className='text-err text-xs font-semibold'
+        >
+          Fix {pluralize(items.length, 'problem')} to start the run
+        </h2>
+        <ul className='flex flex-col gap-1 text-xs'>
+          {items.map(({ path, message }) => (
+            <li key={path} className='wrap-break-word'>
+              <a
+                href={`#${sectionDomId(sectionForPath(path))}`}
+                className='link underline'
+                onClick={(event) => {
+                  event.preventDefault();
+                  picked.current = true;
+                  setOpen(false);
+                  onSelect(path);
+                }}
+              >
+                {describeFieldPath(path, plugins)}
+              </a>
+              <span aria-hidden> · </span>
+              <span>{message}</span>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+};
 
 /** The list of the sections beside the form, with the state of each job and the errors. */
 const SectionNav = ({

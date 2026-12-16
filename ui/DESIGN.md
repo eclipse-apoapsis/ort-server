@@ -550,6 +550,33 @@ finished yet, will not finish because the run failed, or found nothing unresolve
   parameters change, or when the form only filled in values itself. Filter and search
   forms and forms in dialogs are not guarded.
 
+### Run Form
+
+The run form is a page of sections with `text-md` headings: source and configuration,
+parameters, labels, includes and excludes, and one section per job.
+
+- **Summaries:** each section sums up its values in one muted 13px line under its
+  heading, such as "2 scope excludes · 1 path include", so the run reads without opening
+  anything.
+- **Jobs:** a job's heading carries an 8px square in its ORT job color, muted text for the
+  notifier, which has none, and its switch on the right. A disabled job collapses to its header with "Not included in this run" and
+  "Show settings". Rarely changed settings sit behind a "More options" disclosure, which
+  starts open when one of them differs from the default of a new run. It opens by itself
+  when one of them has an error, and stays open while the error is fixed unless it is closed;
+  each failed start and each error picked from the list of errors opens it again.
+- **Modified options:** a plugin option that differs from its default carries a
+  "MODIFIED" mark and a button that resets it.
+- **Section list:** from `lg` up, a list of the sections stays beside the form. It marks
+  the section in view with a crimson bar, shows the job squares with "Off" for jobs that
+  are off, and an error red dot on sections with errors.
+- **Bar:** "Start run" stays in view in a bar at the bottom of the page, at 95% background
+  with a backdrop blur and a hairline above. It also shows the run a rerun is based on and
+  "View request", which opens the request as the last section of the form.
+- **Errors:** a failed start moves the focus to the first invalid field, and the bar shows
+  "2 problems to fix" in error red. It opens the list of the errors above the bar, under
+  "Fix 2 problems to start the run", by the names the form shows ("Advisor › OSV ›
+  serverUrl"). Each error links to its field.
+
 ## Do's and Don'ts
 
 ### Do:

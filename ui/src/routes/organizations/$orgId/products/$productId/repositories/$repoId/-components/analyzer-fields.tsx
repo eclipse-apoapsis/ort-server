@@ -270,6 +270,7 @@ export const AnalyzerFields = ({
                                 : `${secondColumnLabel} ${index + 1}`}
                             </FormLabel>
                             <SecretSelect
+                              ref={field.ref}
                               value={
                                 typeof field.value === 'string'
                                   ? field.value

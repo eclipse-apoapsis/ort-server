@@ -87,6 +87,7 @@ function PackageManagerField({
           <FormItem>
             <FormLabel>{serviceField.label}</FormLabel>
             <InfrastructureServiceSelect
+              ref={field.ref}
               value={typeof field.value === 'string' ? field.value : undefined}
               onChange={(service) => {
                 form.setValue(name, service, {
@@ -183,7 +184,7 @@ function PackageManagerField({
               }}
             >
               <FormControl>
-                <SelectTrigger className='w-full'>
+                <SelectTrigger ref={field.ref} className='w-full'>
                   <SelectValue placeholder={def.placeholder} />
                 </SelectTrigger>
               </FormControl>
