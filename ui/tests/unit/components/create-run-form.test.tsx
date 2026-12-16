@@ -687,7 +687,7 @@ describe('CreateRunForm', () => {
       'https://custom.example'
     );
     await user.click(screen.getByRole('button', { name: 'Swap plugins' }));
-    expect(screen.getByLabelText(/serverUrl/)).toHaveValue(
+    expect(screen.getByRole('textbox', { name: /serverUrl/ })).toHaveValue(
       'https://custom.example'
     );
     await user.click(screen.getByRole('button', { name: 'Create' }));

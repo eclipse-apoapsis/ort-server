@@ -131,6 +131,82 @@ describe('PluginOptionField', () => {
       expect(screen.queryByText('MODIFIED')).not.toBeInTheDocument();
     });
 
+    it('resets a modified option to its default', async () => {
+      const user = userEvent.setup();
+      const getValue = renderOptionField(
+        createOption({ defaultValue: 'default' }),
+        { value: 'default' }
+      );
+
+      await user.type(screen.getByRole('textbox'), '-changed');
+      await user.click(
+        screen.getByRole('button', { name: 'Reset setting to its default' })
+      );
+
+      expect(getValue()).toBe('default');
+      expect(screen.getByRole('textbox')).toHaveValue('default');
+      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(screen.queryByText('MODIFIED')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /^Reset setting/ })
+      ).not.toBeInTheDocument();
+    });
+
+    it('resets an optional enum option as its "Reset to default" entry does', async () => {
+      const user = userEvent.setup();
+      const getValue = renderOptionField(
+        createOption({
+          type: 'ENUM',
+          enumEntries: ['Alpha', 'Beta'],
+          defaultValue: 'Alpha',
+        }),
+        { value: 'Beta' }
+      );
+
+      await user.click(
+        screen.getByRole('button', { name: 'Reset setting to its default' })
+      );
+
+      // Without a value the default applies, even if it changes when the plugins reload.
+      expect(getValue()).toBe('');
+      expect(screen.getByRole('combobox')).toHaveTextContent(
+        'Reset to default'
+      );
+    });
+
+    it('resets a required option without default to no value', async () => {
+      const user = userEvent.setup();
+      const getValue = renderOptionField(createOption({ isRequired: true }), {
+        value: 'value',
+      });
+
+      await user.click(
+        screen.getByRole('button', { name: 'Reset setting to its default' })
+      );
+
+      expect(getValue()).toBe('');
+      expect(screen.getByRole('textbox')).toHaveValue('');
+      expect(screen.getByText('REQUIRED')).toBeInTheDocument();
+    });
+
+    it('moves the focus to the select of a reset enum option', async () => {
+      const user = userEvent.setup();
+      renderOptionField(
+        createOption({
+          type: 'ENUM',
+          enumEntries: ['Alpha', 'Beta'],
+          defaultValue: 'Alpha',
+        }),
+        { value: 'Beta' }
+      );
+
+      await user.click(
+        screen.getByRole('button', { name: 'Reset setting to its default' })
+      );
+
+      expect(screen.getByRole('combobox')).toHaveFocus();
+    });
+
     it('marks a set option without default', () => {
       renderOptionField(createOption(), { value: 'value' });
 
