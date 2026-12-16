@@ -30,9 +30,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.contain
 
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.DaoAnalyzerRunRepository
+import org.eclipse.apoapsis.ortserver.dao.tables.AdditionalScanResultData
 import org.eclipse.apoapsis.ortserver.dao.tables.NestedProvenanceDao
 import org.eclipse.apoapsis.ortserver.dao.tables.NestedProvenanceSubRepositoryDao
 import org.eclipse.apoapsis.ortserver.dao.tables.PackageProvenanceDao
@@ -288,6 +290,40 @@ class DaoScannerRunRepositoryTest : WordSpec({
             }
         }
 
+        "return only the newest scan result for the same provenance and scanner" {
+            val endTime = Instant.parse("2026-01-01T12:00:00Z")
+            val artifact = pkg.sourceArtifact
+            val vcs = pkg.vcsProcessed
+
+            // Scan results for the same provenance and scanner can only be stored if their additional data differs.
+            val newestArtifactResult =
+                createScanResult(artifact = artifact, endTime = endTime, additionalData = mapOf("key" to "newest"))
+            val olderArtifactResult =
+                createScanResult(artifact = artifact, endTime = endTime - 1.days, additionalData = mapOf("key" to "1"))
+            val otherScannerResult =
+                createScanResult(artifact = artifact, endTime = endTime - 2.days, scanner = "Other")
+
+            // If the scans ended at the same time, the result that was stored last is the newest one.
+            val firstVcsResult = createScanResult(vcs = vcs, endTime = endTime, additionalData = mapOf("key" to "1"))
+            val lastVcsResult = createScanResult(vcs = vcs, endTime = endTime, additionalData = mapOf("key" to "2"))
+
+            val createdScannerRun = scannerRunRepository.create(scannerJobId, scannerRun)
+            listOf(newestArtifactResult, olderArtifactResult, otherScannerResult, firstVcsResult, lastVcsResult)
+                .forEach { associateScannerRunWithScanResult(createdScannerRun, it) }
+
+            val scannerRun = scannerRunRepository.get(scannerJobId)
+
+            scannerRun.shouldNotBeNull()
+
+            transaction {
+                scannerRun.scanResults should containExactlyInAnyOrder(
+                    newestArtifactResult.mapToModel(),
+                    otherScannerResult.mapToModel(),
+                    lastVcsResult.mapToModel()
+                )
+            }
+        }
+
         "remove duplicate issues for provenance resolution results" {
             val scanResult = createScanResult(artifact = pkg.sourceArtifact)
             val scanners = mapOf(pkg.identifier to setOf(SCANNER_NAME))
@@ -521,11 +557,13 @@ private fun createNestedProvenance(
 private fun createScanResult(
     vcs: VcsInfo? = null,
     artifact: RemoteArtifact? = null,
-    scanner: String = SCANNER_NAME
+    scanner: String = SCANNER_NAME,
+    endTime: Instant = Clock.System.now(),
+    additionalData: Map<String, String>? = null
 ): ScanResultDao = transaction {
     val scanSummary = ScanSummaryDao.new {
-        this.startTime = Clock.System.now()
-        this.endTime = Clock.System.now()
+        this.startTime = endTime
+        this.endTime = endTime
         this.hash = "42"
     }
 
@@ -540,6 +578,7 @@ private fun createScanResult(
         this.vcsType = vcs?.type?.name
         this.vcsUrl = vcs?.url
         this.vcsRevision = vcs?.revision
+        this.additionalScanResultData = additionalData?.let { AdditionalScanResultData(it) }
     }
 }
 

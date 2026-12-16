@@ -19,6 +19,8 @@
 
 package org.eclipse.apoapsis.ortserver.dao.tables
 
+import kotlin.time.Instant
+
 import kotlinx.serialization.Serializable
 
 import org.eclipse.apoapsis.ortserver.dao.repositories.scannerrun.ScannerRunDao
@@ -125,3 +127,78 @@ class ScanResultDao(id: EntityID<Long>) : LongEntity(id) {
 data class AdditionalScanResultData(
     var data: Map<String, String>
 )
+
+/**
+ * The properties of a scan result that ORT allows only a single scan result for: its provenance and the scanner that
+ * created it. Scan results that only differ in their additional data are stored separately, but have the same key.
+ */
+data class ScanResultKey(
+    val artifactUrl: String?,
+    val artifactHash: String?,
+    val artifactHashAlgorithm: String?,
+    val vcsType: String?,
+    val vcsUrl: String?,
+    val vcsRevision: String?,
+    val scannerName: String,
+    val scannerVersion: String,
+    val scannerConfiguration: String
+) {
+    companion object {
+        /** Create the key from the given properties. The hash of an artifact is compared ignoring the case. */
+        fun create(
+            artifactUrl: String?,
+            artifactHash: String?,
+            artifactHashAlgorithm: String?,
+            vcsType: String?,
+            vcsUrl: String?,
+            vcsRevision: String?,
+            scannerName: String,
+            scannerVersion: String,
+            scannerConfiguration: String
+        ) = ScanResultKey(
+            artifactUrl = artifactUrl,
+            artifactHash = artifactHash?.lowercase(),
+            artifactHashAlgorithm = artifactHashAlgorithm,
+            vcsType = vcsType,
+            vcsUrl = vcsUrl,
+            vcsRevision = vcsRevision,
+            scannerName = scannerName,
+            scannerVersion = scannerVersion,
+            scannerConfiguration = scannerConfiguration
+        )
+    }
+}
+
+/**
+ * Return only the newest of the scan results that have the same [key], as ORT fails if there are multiple scan results
+ * for the same provenance and scanner. The newest scan result is the one whose scan ended last according to
+ * [endTime]. If this is the same for several results, the one with the highest [id] is used, which was stored last.
+ */
+fun <T> Iterable<T>.filterNewestScanResults(
+    key: (T) -> ScanResultKey,
+    endTime: (T) -> Instant,
+    id: (T) -> Long
+): List<T> = groupBy(key).values.map { results -> results.maxWith(compareBy(endTime).thenBy(id)) }
+
+/**
+ * Return only the newest of the scan results that have the same provenance and scanner, see
+ * [filterNewestScanResults].
+ */
+fun Iterable<ScanResultDao>.filterNewest(): List<ScanResultDao> =
+    filterNewestScanResults(
+        key = {
+            ScanResultKey.create(
+                artifactUrl = it.artifactUrl,
+                artifactHash = it.artifactHash,
+                artifactHashAlgorithm = it.artifactHashAlgorithm,
+                vcsType = it.vcsType,
+                vcsUrl = it.vcsUrl,
+                vcsRevision = it.vcsRevision,
+                scannerName = it.scannerName,
+                scannerVersion = it.scannerVersion,
+                scannerConfiguration = it.scannerConfiguration
+            )
+        },
+        endTime = { it.scanSummary.endTime },
+        id = { it.id.value }
+    )
