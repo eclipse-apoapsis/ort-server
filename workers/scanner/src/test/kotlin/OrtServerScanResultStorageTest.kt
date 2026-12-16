@@ -30,6 +30,10 @@ import io.kotest.matchers.maps.shouldHaveSize
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.toJavaDuration
+
 import org.eclipse.apoapsis.ortserver.dao.repositories.scannerrun.ScannerRunDao
 import org.eclipse.apoapsis.ortserver.dao.repositories.scannerrun.ScannerRunsPackageProvenancesTable
 import org.eclipse.apoapsis.ortserver.dao.tables.PackageProvenanceDao
@@ -459,6 +463,38 @@ class OrtServerScanResultStorageTest : WordSpec() {
                     scanResult2.withoutRelations()
                 )
                 readResult shouldNotContain scanResult3
+            }
+
+            "read only the newest scan result for the same provenance and scanner" {
+                val provenance = createRepositoryProvenance()
+
+                fun createScanResult(scanner: String, source: String, age: Duration) =
+                    createScanResult(scanner, createIssue(source), provenance, additionalData = mapOf("key" to source))
+                        .let { it.copy(summary = it.summary.copy(endTime = it.summary.endTime - age.toJavaDuration())) }
+
+                val newestResult = createScanResult("ScanCode", "newest", 0.days)
+                val olderResult = createScanResult("ScanCode", "older", 1.days)
+                val otherScannerResult = createScanResult("FossID", "other", 2.days)
+
+                // The older result is stored last, so that the results are not told apart by the order they were
+                // stored in.
+                listOf(newestResult, otherScannerResult, olderResult).forEach { scanResultStorage.write(it) }
+
+                val otherOrtRun = dbExtension.fixtures.createOrtRun()
+                val otherScannerRun = dbExtension.fixtures.scannerRunRepository.create(
+                    dbExtension.fixtures.createScannerJob(otherOrtRun.id).id
+                )
+                val otherStorage = OrtServerScanResultStorage(dbExtension.db, otherScannerRun.id)
+
+                val readResult = otherStorage.read(provenance.mapToOrt(), scannerMatcher)
+
+                readResult should containExactlyInAnyOrder(
+                    newestResult.withoutRelations(),
+                    otherScannerResult.withoutRelations()
+                )
+                verifyAssociatedScanResults(otherScannerRun, newestResult, otherScannerResult)
+                otherStorage.getAllIssues()[provenance.mapToOrt()].orEmpty().map { it.source } should
+                    containExactlyInAnyOrder("newest", "other")
             }
 
             "return empty results list in case no matching repository provenance scan results are found the database" {

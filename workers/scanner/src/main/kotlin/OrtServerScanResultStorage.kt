@@ -42,6 +42,7 @@ import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummariesTable
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.tables.SnippetDao
 import org.eclipse.apoapsis.ortserver.dao.tables.SnippetFindingDao
+import org.eclipse.apoapsis.ortserver.dao.tables.filterNewest
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.RemoteArtifactsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.VcsInfoTable
 import org.eclipse.apoapsis.ortserver.dao.transaction
@@ -116,7 +117,10 @@ class OrtServerScanResultStorage(
                     }
                 }
 
-                val matchingScanResults = scanResultDaos.associateWith {
+                // There can be multiple scan results for the same scanner that only differ in their additional data.
+                // As ORT accepts only one of them and keeps the first one, only the newest one is used, so that the
+                // scan results associated with the scanner run are those that ORT uses.
+                val matchingScanResults = scanResultDaos.filterNewest().associateWith {
                     ScanResult(
                         provenance = provenance,
                         scanner = ScannerDetails(
