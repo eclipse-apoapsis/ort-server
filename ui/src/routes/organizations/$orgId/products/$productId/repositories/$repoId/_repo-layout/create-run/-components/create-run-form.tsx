@@ -30,6 +30,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   useFieldArray,
   useForm,
+  useFormState,
   useWatch,
   type Control,
 } from 'react-hook-form';
@@ -82,7 +83,17 @@ import {
   type PluginGroups,
 } from './default-values';
 import { FormSection } from './form-section';
-import type { SectionId } from './form-sections';
+import {
+  isJobSection,
+  JOB_COLORS,
+  JOB_SECTION_IDS,
+  SECTION_IDS,
+  SECTION_LABELS,
+  sectionDomId,
+  sectionHasErrors,
+  sectionHeadingId,
+  type SectionId,
+} from './form-sections';
 import { IncludesExcludesSection } from './includes-excludes-section';
 import { formValuesToPayload } from './payload';
 import { UNMANAGED_PACKAGE_MANAGER_ID } from './plugin-utils';
@@ -348,160 +359,317 @@ export const CreateRunForm = ({
       />
       <Form {...form}>
         <UnsavedChangesGuard control={form.control} />
-        <form
-          onSubmit={form.handleSubmit(submitForm)}
-          // Only the create button creates a run, not Enter in a text field.
-          onKeyDown={(event) => {
-            if (
-              event.key === 'Enter' &&
-              event.target instanceof HTMLInputElement
-            ) {
-              event.preventDefault();
-            }
-          }}
-          className='flex max-w-3xl min-w-0 flex-col gap-6'
-        >
-          {rerun && <RerunNote runIndex={rerun.index} />}
-          <SourceSection control={form.control} />
-          <KeyValueSection
-            control={form.control}
-            section='parameters'
-            name='jobConfigs.parameters'
-            title={jobConfigFields.parameters.label}
-            description={jobConfigFields.parameters.description}
-            help='runs#parameters'
-            noun='parameter'
-          />
-          <KeyValueSection
-            control={form.control}
-            section='labels'
-            name='labels'
-            title={runConfigFields.labels.label}
-            description={runConfigFields.labels.description}
-            help='runs#labels'
-            noun='label'
-          />
-          <IncludesExcludesSection
-            form={form}
-            projectSuggestions={projectSuggestions}
-            projectSuggestionsLoading={projectSuggestionsLoading}
-          />
-          {pluginsLoading ? (
-            <JobsPlaceholder>
-              <Loader2 className='size-4 animate-spin motion-reduce:animate-none' />
-              Loading available plugins...
-            </JobsPlaceholder>
-          ) : pluginsLoadFailed ? (
-            <JobsPlaceholder className='text-err'>
-              The available plugins could not be loaded.
-            </JobsPlaceholder>
-          ) : (
-            <>
-              <AnalyzerFields
-                form={form}
-                defaultPluginSelections={defaultPluginSelections}
-                isSuperuser={isSuperuser}
-                packageCurationProviderPlugins={packageCurationProviderPlugins}
-                packageManagerPlugins={packageManagerPlugins}
-                pluginSecrets={secrets}
-                permissions={permissions}
-              />
-              <AdvisorFields
-                form={form}
-                defaultPluginSelections={defaultPluginSelections}
-                advisorPlugins={advisorPlugins}
-                secrets={secrets}
-                isSuperuser={isSuperuser}
-              />
-              <ScannerFields
-                form={form}
-                defaultPluginSelections={defaultPluginSelections}
-                scannerPlugins={scannerPlugins}
-                secrets={secrets}
-                isSuperuser={isSuperuser}
-              />
-              <EvaluatorFields
-                form={form}
-                defaultPluginSelections={defaultPluginSelections}
-                isSuperuser={isSuperuser}
-                packageConfigurationProviderPlugins={
-                  packageConfigurationProviderPlugins
-                }
-                secrets={secrets}
-              />
-              <ReporterFields
-                form={form}
-                defaultPluginSelections={defaultPluginSelections}
-                reporterPlugins={reporterPlugins}
-                isSuperuser={isSuperuser}
-                packageConfigurationProviderPlugins={
-                  packageConfigurationProviderPlugins
-                }
-                secrets={secrets}
-              />
-              <NotifierFields form={form} isSuperuser={isSuperuser} />
-            </>
-          )}
-          <div className='flex flex-col items-start gap-4 border-t pt-6'>
-            {Object.keys(form.formState.errors).length > 0 && (
-              <div className='text-destructive text-sm font-medium'>
-                {flattenErrors(form.formState.errors).map(
-                  ({ path, message }) => (
-                    <div key={path}>
-                      <strong>{path}:</strong> {message}
-                    </div>
-                  )
-                )}
-              </div>
-            )}
-            <div className='flex w-full items-center justify-between'>
-              <Button
-                type='submit'
-                disabled={isSubmitting || pluginsUnavailable}
-              >
-                {pluginsLoading ? (
-                  <>
-                    <Loader2 size={16} className='animate-spin' />
-                    Loading available plugins...
-                  </>
-                ) : pluginsLoadFailed ? (
-                  <>
-                    <TriangleAlert size={16} />
-                    The plugins could not be loaded
-                  </>
-                ) : isSubmitting ? (
-                  <>
-                    <span className='sr-only'>Creating run...</span>
-                    <Loader2 size={16} className='mx-3 animate-spin' />
-                  </>
-                ) : (
-                  'Create'
-                )}
-              </Button>
-              <div className='flex items-center space-x-2'>
-                <Switch
-                  id='test-form'
-                  checked={isTest}
-                  disabled={pluginsUnavailable}
-                  onCheckedChange={setIsTest}
+        <div className='lg:grid lg:grid-cols-[10.5rem_minmax(0,1fr)] lg:items-start lg:gap-12'>
+          <SectionNav control={form.control} showJobs={!pluginsUnavailable} />
+          <form
+            onSubmit={form.handleSubmit(submitForm)}
+            // Only the create button creates a run, not Enter in a text field.
+            onKeyDown={(event) => {
+              if (
+                event.key === 'Enter' &&
+                event.target instanceof HTMLInputElement
+              ) {
+                event.preventDefault();
+              }
+            }}
+            className='flex max-w-3xl min-w-0 flex-col gap-6'
+          >
+            {rerun && <RerunNote runIndex={rerun.index} />}
+            <SourceSection control={form.control} />
+            <KeyValueSection
+              control={form.control}
+              section='parameters'
+              name='jobConfigs.parameters'
+              title={jobConfigFields.parameters.label}
+              description={jobConfigFields.parameters.description}
+              help='runs#parameters'
+              noun='parameter'
+            />
+            <KeyValueSection
+              control={form.control}
+              section='labels'
+              name='labels'
+              title={runConfigFields.labels.label}
+              description={runConfigFields.labels.description}
+              help='runs#labels'
+              noun='label'
+            />
+            <IncludesExcludesSection
+              form={form}
+              projectSuggestions={projectSuggestions}
+              projectSuggestionsLoading={projectSuggestionsLoading}
+            />
+            {pluginsLoading ? (
+              <JobsPlaceholder>
+                <Loader2 className='size-4 animate-spin motion-reduce:animate-none' />
+                Loading available plugins...
+              </JobsPlaceholder>
+            ) : pluginsLoadFailed ? (
+              <JobsPlaceholder className='text-err'>
+                The available plugins could not be loaded.
+              </JobsPlaceholder>
+            ) : (
+              <>
+                <AnalyzerFields
+                  form={form}
+                  defaultPluginSelections={defaultPluginSelections}
+                  isSuperuser={isSuperuser}
+                  packageCurationProviderPlugins={
+                    packageCurationProviderPlugins
+                  }
+                  packageManagerPlugins={packageManagerPlugins}
+                  pluginSecrets={secrets}
+                  permissions={permissions}
                 />
-                <Label className='text-muted-foreground' htmlFor='test-form'>
-                  Show payload
-                </Label>
-              </div>
-            </div>
-            {isTest && !pluginsUnavailable && (
-              <PayloadView
-                id='payload'
-                title='Form payload'
-                description='You can copy this payload to use it when triggering runs via the API or CLI.'
-                payload={formValuesToPayload(watchedValues, plugins)}
-              />
+                <AdvisorFields
+                  form={form}
+                  defaultPluginSelections={defaultPluginSelections}
+                  advisorPlugins={advisorPlugins}
+                  secrets={secrets}
+                  isSuperuser={isSuperuser}
+                />
+                <ScannerFields
+                  form={form}
+                  defaultPluginSelections={defaultPluginSelections}
+                  scannerPlugins={scannerPlugins}
+                  secrets={secrets}
+                  isSuperuser={isSuperuser}
+                />
+                <EvaluatorFields
+                  form={form}
+                  defaultPluginSelections={defaultPluginSelections}
+                  isSuperuser={isSuperuser}
+                  packageConfigurationProviderPlugins={
+                    packageConfigurationProviderPlugins
+                  }
+                  secrets={secrets}
+                />
+                <ReporterFields
+                  form={form}
+                  defaultPluginSelections={defaultPluginSelections}
+                  reporterPlugins={reporterPlugins}
+                  isSuperuser={isSuperuser}
+                  packageConfigurationProviderPlugins={
+                    packageConfigurationProviderPlugins
+                  }
+                  secrets={secrets}
+                />
+                <NotifierFields form={form} isSuperuser={isSuperuser} />
+              </>
             )}
-          </div>
-        </form>
+            <div className='flex flex-col items-start gap-4 border-t pt-6'>
+              {Object.keys(form.formState.errors).length > 0 && (
+                <div className='text-destructive text-sm font-medium'>
+                  {flattenErrors(form.formState.errors).map(
+                    ({ path, message }) => (
+                      <div key={path}>
+                        <strong>{path}:</strong> {message}
+                      </div>
+                    )
+                  )}
+                </div>
+              )}
+              <div className='flex w-full items-center justify-between'>
+                <Button
+                  type='submit'
+                  disabled={isSubmitting || pluginsUnavailable}
+                >
+                  {pluginsLoading ? (
+                    <>
+                      <Loader2 size={16} className='animate-spin' />
+                      Loading available plugins...
+                    </>
+                  ) : pluginsLoadFailed ? (
+                    <>
+                      <TriangleAlert size={16} />
+                      The plugins could not be loaded
+                    </>
+                  ) : isSubmitting ? (
+                    <>
+                      <span className='sr-only'>Creating run...</span>
+                      <Loader2 size={16} className='mx-3 animate-spin' />
+                    </>
+                  ) : (
+                    'Create'
+                  )}
+                </Button>
+                <div className='flex items-center space-x-2'>
+                  <Switch
+                    id='test-form'
+                    checked={isTest}
+                    disabled={pluginsUnavailable}
+                    onCheckedChange={setIsTest}
+                  />
+                  <Label className='text-muted-foreground' htmlFor='test-form'>
+                    Show payload
+                  </Label>
+                </div>
+              </div>
+              {isTest && !pluginsUnavailable && (
+                <PayloadView
+                  id='payload'
+                  title='Form payload'
+                  description='You can copy this payload to use it when triggering runs via the API or CLI.'
+                  payload={formValuesToPayload(watchedValues, plugins)}
+                />
+              )}
+            </div>
+          </form>
+        </div>
       </Form>
     </div>
+  );
+};
+
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Scroll to a section and move the focus to its heading. */
+const goToSection = (section: SectionId) => {
+  // `scrollIntoView` is missing in jsdom.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  document.getElementById(sectionDomId(section))?.scrollIntoView?.({
+    block: 'start',
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+  });
+  document
+    .getElementById(sectionHeadingId(section))
+    ?.focus({ preventScroll: true });
+};
+
+/** The list of the sections beside the form, with the state of each job and the errors. */
+const SectionNav = ({
+  control,
+  showJobs,
+}: {
+  control: FormControlOf;
+  showJobs: boolean;
+}) => {
+  const enabled = useWatch({
+    control,
+    name: JOB_SECTION_IDS.map((job) => `jobConfigs.${job}.enabled` as const),
+  });
+  const formState = useFormState({ control });
+  const [current, setCurrent] = useState<SectionId>('source');
+  const sections = SECTION_IDS.filter(
+    (section) => showJobs || !isJobSection(section)
+  );
+
+  // Mark the topmost section in the upper half of the screen as the current one. At the end of
+  // the page the last section is the current one, as a short last section may never reach the
+  // upper half.
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const last = SECTION_IDS.filter(
+      (section) => showJobs || !isJobSection(section)
+    ).at(-1);
+    const atEnd = () =>
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 1;
+    const visible = new Set<string>();
+    const update = () => {
+      const first = atEnd()
+        ? last
+        : SECTION_IDS.find((section) => visible.has(sectionDomId(section)));
+      if (first) setCurrent(first);
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        }
+        update();
+      },
+      // Below the top bar, in the upper half of the screen.
+      { rootMargin: '-48px 0px -50% 0px' }
+    );
+    for (const section of SECTION_IDS) {
+      const element = document.getElementById(sectionDomId(section));
+      if (element) observer.observe(element);
+    }
+    // The observer reports only sections that enter or leave the upper half of the screen, not
+    // reaching or leaving the end of the page.
+    window.addEventListener('scroll', update, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+    };
+  }, [showJobs]);
+
+  return (
+    <nav
+      aria-label='Form sections'
+      // On a low screen, the list scrolls rather than running past its bottom.
+      className='sticky top-16 hidden max-h-[calc(100dvh-5rem)] flex-col gap-2 overflow-y-auto lg:flex'
+    >
+      <span className='label-caps'>Sections</span>
+      <ul className='flex flex-col border-l'>
+        {sections.map((section) => {
+          const job = isJobSection(section) ? section : undefined;
+          const jobEnabled = job
+            ? enabled[JOB_SECTION_IDS.indexOf(job)]
+            : undefined;
+          const hasErrors = sectionHasErrors(formState, section);
+          const isCurrent = current === section;
+
+          return (
+            <li key={section}>
+              <a
+                href={`#${sectionDomId(section)}`}
+                // Name the state that the marks show, such as "Scanner, off".
+                aria-label={[
+                  SECTION_LABELS[section],
+                  job && !jobEnabled && 'off',
+                  hasErrors && 'has errors',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+                aria-current={isCurrent ? 'location' : undefined}
+                onClick={(event) => {
+                  event.preventDefault();
+                  setCurrent(section);
+                  goToSection(section);
+                }}
+                className={cn(
+                  // The global focus outline, drawn inside the link, so that the scrolling list does
+                  // not cut it off.
+                  'text-muted-foreground hover:text-foreground relative -ml-px flex items-center gap-2 py-1.5 pr-1 pl-3 text-xs focus-visible:-outline-offset-2',
+                  isCurrent &&
+                    'text-foreground before:bg-brand font-medium before:absolute before:inset-y-1 before:left-0 before:w-0.5'
+                )}
+              >
+                {job && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'size-2 shrink-0',
+                      JOB_COLORS[job],
+                      !jobEnabled && 'opacity-30'
+                    )}
+                  />
+                )}
+                <span className='flex-1 truncate'>
+                  {SECTION_LABELS[section]}
+                </span>
+                {job && !jobEnabled && (
+                  <span className='text-muted-foreground text-xs font-normal'>
+                    Off
+                  </span>
+                )}
+                {hasErrors && (
+                  <span
+                    aria-hidden
+                    className='bg-err size-1.5 shrink-0 rounded-full'
+                  />
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 };
 
