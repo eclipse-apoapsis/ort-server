@@ -189,6 +189,41 @@ describe('PluginOptionField', () => {
       expect(screen.getByText('REQUIRED')).toBeInTheDocument();
     });
 
+    it.each([
+      {
+        type: 'ENUM' as const,
+        entry: 'Beta',
+        placeholder: 'Select a value',
+      },
+      {
+        type: 'SECRET' as const,
+        entry: 'token',
+        placeholder: 'Select a secret',
+      },
+    ])(
+      'clears a required $type option without default when it is reset',
+      async ({ type, entry, placeholder }) => {
+        const user = userEvent.setup();
+        const getValue = renderOptionField(
+          createOption({
+            type,
+            enumEntries: ['Alpha', 'Beta'],
+            isRequired: true,
+          }),
+          { secrets: [{ name: 'token' }] }
+        );
+
+        await user.click(screen.getByRole('combobox'));
+        await user.click(screen.getByRole('option', { name: entry }));
+        await user.click(
+          screen.getByRole('button', { name: 'Reset setting to its default' })
+        );
+
+        expect(getValue()).toBe('');
+        expect(screen.getByRole('combobox')).toHaveTextContent(placeholder);
+      }
+    );
+
     it('moves the focus to the select of a reset enum option', async () => {
       const user = userEvent.setup();
       renderOptionField(
@@ -327,7 +362,28 @@ describe('PluginOptionField', () => {
       await user.click(screen.getByRole('combobox'));
       await user.click(screen.getByRole('option', { name: 'Not defined' }));
 
-      expect(getValue()).toBeUndefined();
+      expect(getValue()).toBe('');
+    });
+
+    it('shows "Reset to default" after picking it instead of a value the form started with', async () => {
+      const user = userEvent.setup();
+      const getValue = renderOptionField(
+        enumOption({ defaultValue: 'Alpha' }),
+        {
+          value: 'Beta',
+        }
+      );
+
+      await user.click(screen.getByRole('combobox'));
+      await user.click(
+        screen.getByRole('option', { name: 'Reset to default' })
+      );
+
+      expect(getValue()).toBe('');
+      expect(screen.getByRole('combobox')).toHaveTextContent(
+        'Reset to default'
+      );
+      expect(screen.queryByText('MODIFIED')).not.toBeInTheDocument();
     });
 
     it('offers "Reset to default" for an optional option with default', async () => {
@@ -370,7 +426,8 @@ describe('PluginOptionField', () => {
     it('offers the admin-provided secret when the option has a default', async () => {
       const user = userEvent.setup();
       const getValue = renderOptionField(
-        secretOption({ defaultValue: 'admin-secret' })
+        secretOption({ defaultValue: 'admin-secret' }),
+        { secrets: [{ name: 'token' }], value: 'token' }
       );
 
       await user.click(screen.getByRole('combobox'));
@@ -396,6 +453,17 @@ describe('PluginOptionField', () => {
       await user.click(screen.getByRole('option', { name: 'token' }));
 
       expect(getValue()).toBe('token');
+    });
+
+    it('shows the admin-provided secret for an optional option without a value', () => {
+      // For example after "Not defined" was picked and a reload brought an admin-provided secret.
+      renderOptionField(secretOption({ defaultValue: 'admin-secret' }), {
+        value: '',
+      });
+
+      expect(screen.getByRole('combobox')).toHaveTextContent(
+        'Use admin-provided secret'
+      );
     });
 
     it('warns when the selected secret does not exist', () => {
