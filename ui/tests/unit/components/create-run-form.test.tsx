@@ -184,12 +184,7 @@ const showPayload = async (
 
 const preview = (textarea: HTMLTextAreaElement) => JSON.parse(textarea.value);
 
-const getJobSwitch = (job: string) => {
-  const trigger = screen.getByRole('button', { name: job });
-  const row = trigger.closest('[data-slot="accordion-item"]')!.parentElement!;
-
-  return within(row).getByRole('switch');
-};
+const getJobSwitch = (job: string) => screen.getByRole('switch', { name: job });
 
 describe('CreateRunForm', () => {
   // The form takes the plugin defaults as `values` and keeps dirty values when
@@ -231,7 +226,12 @@ describe('CreateRunForm', () => {
       'Configuration Parameters',
       'ORT Labels',
       'Includes and Excludes',
-      'Jobs',
+      'Analyzer',
+      'Advisor',
+      'Scanner',
+      'Evaluator',
+      'Reporter',
+      'Notifier',
     ]) {
       expect(
         await screen.findByRole('button', { name: `Help: ${title}` })
@@ -297,7 +297,6 @@ describe('CreateRunForm', () => {
 
     await user.type(screen.getByLabelText('Revision'), 'feature');
     await user.click(getJobSwitch('Advisor'));
-    await user.click(screen.getByRole('button', { name: 'Advisor' }));
     await user.type(screen.getByLabelText(/serverUrl/), 'https://osv.dev');
     await user.click(screen.getByRole('button', { name: 'Add parameter' }));
     await user.type(screen.getAllByLabelText('Key').at(-1)!, 'branch');
@@ -350,8 +349,6 @@ describe('CreateRunForm', () => {
     });
     expect(preview(payload).jobConfigs.scanner.scanners).toEqual([]);
     expect(preview(payload).jobConfigs.advisor).not.toHaveProperty('config');
-    await user.click(screen.getByRole('button', { name: 'Advisor' }));
-    await user.click(screen.getByRole('button', { name: /^OSV/ }));
     expect(screen.getByLabelText(/serverUrl/)).toHaveValue(
       'https://new.example'
     );
@@ -411,7 +408,7 @@ describe('CreateRunForm', () => {
     expect(button).toBeDisabled();
     expect(within(button).queryByText('Creating run...')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Create' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Advisor' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Advisor' })).toBeNull();
     expect(screen.getByRole('switch', { name: 'Show payload' })).toBeDisabled();
 
     await user.type(screen.getByLabelText('Revision'), 'feature');
@@ -459,7 +456,7 @@ describe('CreateRunForm', () => {
     });
     expect(button).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Create' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Advisor' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Advisor' })).toBeNull();
     expect(screen.getByRole('switch', { name: 'Show payload' })).toBeDisabled();
 
     await user.type(screen.getByLabelText('Revision'), 'feature');
@@ -473,7 +470,6 @@ describe('CreateRunForm', () => {
     await user.type(await screen.findByLabelText('Revision'), 'main');
     await user.type(screen.getByLabelText('Path'), 'src');
     await user.click(getJobSwitch('Advisor'));
-    await user.click(screen.getByRole('button', { name: 'Advisor' }));
     await user.type(screen.getByLabelText(/serverUrl/), 'https://osv.dev');
     await user.click(getJobSwitch('Scanner'));
     await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -527,9 +523,7 @@ describe('CreateRunForm', () => {
   it('creates a run only from the create button, not with Enter in a text field', async () => {
     const { onSubmit, user } = renderCreateRunForm();
 
-    await user.click(await screen.findByRole('button', { name: 'Advisor' }));
-    await user.type(screen.getByLabelText(/serverUrl/), 'https://osv.dev');
-    await user.type(screen.getByLabelText('Revision'), 'main{Enter}');
+    await user.type(await screen.findByLabelText('Revision'), 'main{Enter}');
     expect(onSubmit).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -586,9 +580,6 @@ describe('CreateRunForm', () => {
     await user.type(screen.getAllByLabelText('Value').at(-1)!, 'ort');
     await user.click(getJobSwitch('Advisor'));
     await user.click(screen.getByRole('button', { name: 'Swap plugins' }));
-    await user.click(screen.getByRole('button', { name: 'Advisor' }));
-    // OSV has its default options, so they start collapsed.
-    await user.click(screen.getByRole('button', { name: /^OSV/ }));
     expect(screen.getByLabelText(/serverUrl/)).toHaveValue(
       'https://new.example'
     );
@@ -637,6 +628,80 @@ describe('CreateRunForm', () => {
     ).toBeVisible();
   });
 
+  it.each([
+    { name: 'new run', run: null },
+    {
+      name: 'rerun',
+      run: createOrtRun({
+        revision: 'main',
+        path: '',
+        jobConfigs: {
+          advisor: {
+            advisors: ['OSV'],
+            skipExcluded: true,
+            config: {
+              OSV: { options: { serverUrl: 'https://osv.dev' }, secrets: {} },
+            },
+          },
+          scanner: { scanners: ['ScanCode'], skipConcluded: true },
+        },
+      }),
+    },
+  ])('leaves an untouched $name without asking', async ({ run }) => {
+    const plugins = [advisorPlugin, scannerPlugin, ...packageManagerPlugins];
+    const { router } = renderSwappableForm(plugins, plugins, vi.fn(), run);
+    await screen.findByRole('switch', { name: 'Advisor' });
+
+    act(() => {
+      router.navigate({
+        to: '/organizations/$orgId/products/$productId/repositories/$repoId/create-run',
+        params: { orgId: '1', productId: '2', repoId: '4' },
+      });
+    });
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        '/organizations/1/products/2/repositories/4/create-run'
+      )
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('sums up the values of the sections', async () => {
+    const { user } = renderCreateRunForm();
+
+    await user.type(await screen.findByLabelText('Revision'), 'feature');
+    await user.click(getJobSwitch('Advisor'));
+
+    // The summary is the first paragraph of a section, under its heading.
+    const summary = (section: string) =>
+      within(screen.getByRole('region', { name: section })).getAllByRole(
+        'paragraph'
+      )[0];
+    expect(summary('Source and configuration')).toHaveTextContent('feature');
+    expect(summary('Advisor')).toHaveTextContent('OSV');
+    expect(summary('Scanner')).toHaveTextContent('Not included in this run');
+  });
+
+  it('drops the errors of a job that is switched off after a failed start', async () => {
+    const { user } = renderCreateRunForm();
+
+    await screen.findByRole('button', { name: 'Create' });
+    await user.click(getJobSwitch('Advisor'));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    expect(
+      await screen.findByRole('textbox', { name: /serverUrl/ })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/is missing for "OSV"/)).toBeInTheDocument();
+
+    await user.click(getJobSwitch('Advisor'));
+
+    await waitFor(() =>
+      expect(screen.queryByText(/is missing for "OSV"/)).toBeNull()
+    );
+    expect(screen.queryByRole('textbox', { name: /serverUrl/ })).toBeNull();
+  });
+
   it('keeps typed option overrides and clears obsolete validation errors on a plugin change', async () => {
     const changed = createPluginDescriptor({
       ...advisorPlugin,
@@ -648,7 +713,7 @@ describe('CreateRunForm', () => {
       [advisorPlugin, scannerPlugin],
       [changed, scannerPlugin]
     );
-    await screen.findByRole('button', { name: 'Advisor' });
+    await screen.findByRole('switch', { name: 'Advisor' });
     await user.click(getJobSwitch('Advisor'));
     await user.click(screen.getByRole('button', { name: 'Create' }));
     expect(
@@ -679,9 +744,8 @@ describe('CreateRunForm', () => {
       [advisorPlugin, scannerPlugin],
       [changed, scannerPlugin]
     );
-    await screen.findByRole('button', { name: 'Advisor' });
+    await screen.findByRole('switch', { name: 'Advisor' });
     await user.click(getJobSwitch('Advisor'));
-    await user.click(screen.getByRole('button', { name: 'Advisor' }));
     await user.type(
       screen.getByLabelText(/serverUrl/),
       'https://custom.example'
@@ -712,7 +776,7 @@ describe('CreateRunForm', () => {
       [advisorPlugin, scannerPlugin, ...packageManagerPlugins],
       []
     );
-    await screen.findByRole('button', { name: 'Advisor' });
+    await screen.findByRole('switch', { name: 'Advisor' });
     await user.click(getJobSwitch('Advisor'));
     await user.click(getJobSwitch('Scanner'));
     await user.click(
@@ -839,7 +903,7 @@ describe('CreateRunForm', () => {
     const conflict =
       '"Gradle Legacy" and "Gradle" cannot be enabled at the same time.';
 
-    await user.click(await screen.findByRole('button', { name: 'Analyzer' }));
+    await screen.findByRole('switch', { name: 'Analyzer' });
     await user.click(screen.getByLabelText('Enable Gradle Legacy'));
     await user.click(screen.getByLabelText('Enable Gradle'));
     await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -862,9 +926,9 @@ describe('CreateRunForm', () => {
   });
 
   it('does not offer the always enabled "Unmanaged" package manager for selection', async () => {
-    const { user } = renderCreateRunForm();
+    renderCreateRunForm();
 
-    await user.click(await screen.findByRole('button', { name: 'Analyzer' }));
+    await screen.findByRole('switch', { name: 'Analyzer' });
 
     const packageManagers = screen
       .getByText('Enabled package managers')
@@ -877,7 +941,7 @@ describe('CreateRunForm', () => {
   it('submits a scope exclude added from a typed pattern', async () => {
     const { onSubmit, user } = renderCreateRunForm();
 
-    await user.click(await screen.findByRole('button', { name: /^Scopes/ }));
+    await screen.findByRole('heading', { name: /^Scopes/ });
     await user.click(screen.getByRole('button', { name: 'Add scope pattern' }));
     await user.type(
       screen.getByPlaceholderText(/type a regular expression/),
@@ -888,12 +952,10 @@ describe('CreateRunForm', () => {
     );
 
     expect(screen.getByLabelText('Pattern')).toHaveValue('test.*');
-    expect(screen.getByRole('button', { name: /^Scopes/ })).toHaveTextContent(
+    expect(screen.getByRole('heading', { name: /^Scopes/ })).toHaveTextContent(
       '1 excluded'
     );
 
-    await user.click(screen.getByRole('button', { name: 'Advisor' }));
-    await user.type(screen.getByLabelText(/serverUrl/), 'https://osv.dev');
     await user.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(onSubmit).toHaveBeenCalledWith(
@@ -906,11 +968,10 @@ describe('CreateRunForm', () => {
     );
   });
 
-  it('opens the scopes when one of their entries is invalid', async () => {
+  it('shows the error of an invalid scope entry', async () => {
     const { onSubmit, user } = renderCreateRunForm();
-    const scopes = await screen.findByRole('button', { name: /^Scopes/ });
 
-    await user.click(scopes);
+    await screen.findByRole('heading', { name: /^Scopes/ });
     await user.click(screen.getByRole('button', { name: 'Add scope pattern' }));
     await user.type(
       screen.getByPlaceholderText(/type a regular expression/),
@@ -919,18 +980,20 @@ describe('CreateRunForm', () => {
     await user.click(
       screen.getByRole('option', { name: 'Exclude scopes matching runtime' })
     );
-    await user.click(scopes);
     await user.click(screen.getByRole('button', { name: 'Create' }));
 
-    expect(await screen.findAllByText('Choose a reason.')).not.toHaveLength(0);
-    expect(scopes).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      await within(screen.getByRole('group', { name: 'Scopes' })).findByText(
+        'Choose a reason.'
+      )
+    ).toBeVisible();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('offers a typed pattern as an include or exclude that no suggestion has', async () => {
     const { user } = renderCreateRunForm();
 
-    await user.click(await screen.findByRole('button', { name: /^Scopes/ }));
+    await screen.findByRole('heading', { name: /^Scopes/ });
     await user.click(screen.getByRole('button', { name: 'Add scope pattern' }));
     // The Maven and SBT suggestions exclude "test".
     await user.type(
@@ -949,7 +1012,7 @@ describe('CreateRunForm', () => {
   it('adds a suggested pattern with its reason and removes it when picked again', async () => {
     const { user } = renderCreateRunForm();
 
-    await user.click(await screen.findByRole('button', { name: /^Scopes/ }));
+    await screen.findByRole('heading', { name: /^Scopes/ });
     await user.click(screen.getByRole('button', { name: 'Add scope pattern' }));
     const getPreset = () =>
       screen.getByRole('option', { name: /^Unit and instrumented tests/ });
@@ -979,7 +1042,7 @@ describe('CreateRunForm', () => {
       }),
     });
 
-    await user.click(await screen.findByRole('button', { name: /^Scopes/ }));
+    await screen.findByRole('heading', { name: /^Scopes/ });
     await user.click(screen.getByRole('button', { name: 'Add scope pattern' }));
 
     const headings = Array.from(
@@ -1003,7 +1066,7 @@ describe('CreateRunForm', () => {
       }),
     });
 
-    await user.click(await screen.findByRole('button', { name: /^Scopes/ }));
+    await screen.findByRole('heading', { name: /^Scopes/ });
     await user.click(screen.getByRole('button', { name: 'Add scope pattern' }));
     // The first one is suggested for the NPM project found.
     await user.click(

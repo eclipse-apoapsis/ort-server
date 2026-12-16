@@ -18,9 +18,21 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, PlusIcon, TrashIcon, TriangleAlert } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { Link, useParams } from '@tanstack/react-router';
+import {
+  History,
+  Loader2,
+  PlusIcon,
+  TrashIcon,
+  TriangleAlert,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useFieldArray,
+  useForm,
+  useWatch,
+  type Control,
+} from 'react-hook-form';
 import { z } from 'zod';
 
 import type {
@@ -31,16 +43,9 @@ import type {
   Secret,
 } from '@/api';
 import { HelpButton } from '@/components/help/help-button';
+import { PageHeader } from '@/components/page-header';
 import { PayloadView } from '@/components/payload-view';
-import { Accordion } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   Form,
   FormControl,
@@ -54,6 +59,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
+import type { HelpTopic } from '@/help/topics';
 import { useDebounce } from '@/hooks/use-debounce';
 import { jobConfigFields, runConfigFields } from '@/lib/job-config-fields';
 import type {
@@ -61,6 +67,7 @@ import type {
   ProductPermissions,
   RepositoryPermissions,
 } from '@/lib/permissions';
+import { cn } from '@/lib/utils';
 import {
   AdvisorFields,
   AnalyzerFields,
@@ -74,6 +81,8 @@ import {
   getDefaultPluginSelections,
   type PluginGroups,
 } from './default-values';
+import { FormSection } from './form-section';
+import type { SectionId } from './form-sections';
 import { IncludesExcludesSection } from './includes-excludes-section';
 import { formValuesToPayload } from './payload';
 import { UNMANAGED_PACKAGE_MANAGER_ID } from './plugin-utils';
@@ -83,22 +92,15 @@ import {
   flattenErrors,
   type CreateRunFormValues,
 } from './run-schema';
-
-type AccordionSection =
-  | 'scopes'
-  | 'paths'
-  | 'analyzer'
-  | 'advisor'
-  | 'scanner'
-  | 'evaluator'
-  | 'reporter'
-  | 'notifier';
+import { summarizeKeyValues, summarizeSource } from './section-summaries';
 
 type CreateRunPermissions = {
   organization: OrganizationPermissions | undefined;
   product: ProductPermissions | undefined;
   repository: RepositoryPermissions | undefined;
 };
+
+type FormControlOf = Control<CreateRunFormValues>;
 
 export type CreateRunFormProps = {
   /**
@@ -140,7 +142,6 @@ export const CreateRunForm = ({
   secrets,
 }: CreateRunFormProps) => {
   const [isTest, setIsTest] = useState(false);
-  const [openAccordions, setOpenAccordions] = useState<AccordionSection[]>([]);
   // A run must not be created without knowing which plugins are available.
   const pluginsUnavailable = pluginsLoading || pluginsLoadFailed;
 
@@ -170,16 +171,6 @@ export const CreateRunForm = ({
     packageConfigurationProviderPlugins,
     packageManagerPlugins,
   } = pluginGroups;
-
-  // Manually toggle accordion open/close state
-  const toggleAccordionOpen = (value: AccordionSection) => {
-    setOpenAccordions(
-      (prev) =>
-        prev.includes(value)
-          ? prev.filter((v) => v !== value) // Close accordion if open
-          : [...prev, value] // Open accordion if closed
-    );
-  };
 
   const formSchema = createRunFormSchema(
     advisorPlugins,
@@ -220,7 +211,7 @@ export const CreateRunForm = ({
     if (appliedPluginGroups.current === pluginGroups) return;
     appliedPluginGroups.current = pluginGroups;
 
-    // Prune these references even when their accordion is collapsed / unmounted.
+    // Prune these references even when their job section is collapsed / unmounted.
     const ids = (descriptors: PreconfiguredPluginDescriptor[]) =>
       new Set(descriptors.map((plugin) => plugin.id));
     const pruneSelection = (
@@ -343,74 +334,22 @@ export const CreateRunForm = ({
     onConfigContextChange?.(debouncedConfigContext);
   }, [debouncedConfigContext, onConfigContextChange]);
 
-  const {
-    fields: parametersFields,
-    append: parametersAppend,
-    remove: parametersRemove,
-  } = useFieldArray({
-    name: 'jobConfigs.parameters',
-    control: form.control,
-  });
-
-  const {
-    fields: labelsFields,
-    append: labelsAppend,
-    remove: labelsRemove,
-  } = useFieldArray({
-    name: 'labels',
-    control: form.control,
-  });
-
   async function submitForm(values: CreateRunFormValues) {
     if (pluginsUnavailable) return;
     await onSubmit(formValuesToPayload(values, plugins));
   }
 
-  const onValidationFailed = (errors: typeof form.formState.errors) => {
-    // Determine which accordions contain errors
-    const accordionsWithErrors: AccordionSection[] = [];
-
-    if (errors.scopes) {
-      accordionsWithErrors.push('scopes');
-    }
-    if (errors.paths) {
-      accordionsWithErrors.push('paths');
-    }
-    if (errors.jobConfigs?.analyzer) {
-      accordionsWithErrors.push('analyzer');
-    }
-    if (errors.jobConfigs?.advisor) {
-      accordionsWithErrors.push('advisor');
-    }
-    if (errors.jobConfigs?.scanner) {
-      accordionsWithErrors.push('scanner');
-    }
-    if (errors.jobConfigs?.evaluator) {
-      accordionsWithErrors.push('evaluator');
-    }
-    if (errors.jobConfigs?.reporter) {
-      accordionsWithErrors.push('reporter');
-    }
-    if (errors.jobConfigs?.notifier) {
-      accordionsWithErrors.push('notifier');
-    }
-
-    // Open the accordions with errors
-    setOpenAccordions(accordionsWithErrors);
-  };
-
   return (
-    <Card>
-      <CardHeader>
-        <div className='flex items-center gap-1'>
-          <CardTitle>Create a Run</CardTitle>
-          <HelpButton topic='runs' />
-        </div>
-      </CardHeader>
+    <div className='flex flex-col gap-8'>
+      <PageHeader
+        title={rerun ? `Rerun run ${rerun.index}` : 'New run'}
+        adornment={<HelpButton topic='runs' />}
+        description='Choose the revision to analyze and configure the jobs of the run.'
+      />
       <Form {...form}>
         <UnsavedChangesGuard control={form.control} />
         <form
-          onSubmit={form.handleSubmit(submitForm, onValidationFailed)}
+          onSubmit={form.handleSubmit(submitForm)}
           // Only the create button creates a run, not Enter in a text field.
           onKeyDown={(event) => {
             if (
@@ -420,334 +359,90 @@ export const CreateRunForm = ({
               event.preventDefault();
             }
           }}
-          className='space-y-8'
+          className='flex max-w-3xl min-w-0 flex-col gap-6'
         >
-          <CardContent>
-            <FormField
-              control={form.control}
-              name='revision'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{runConfigFields.revision.label}</FormLabel>
-                  <FormControl autoFocus>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormDescription>
-                    {runConfigFields.revision.description}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='path'
-              render={({ field }) => (
-                <FormItem className='pt-4'>
-                  <FormLabel>{runConfigFields.path.label}</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder='(optional)' />
-                  </FormControl>
-                  <FormDescription>
-                    {runConfigFields.path.description}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='jobConfigContext'
-              render={({ field }) => (
-                <FormItem className='pt-4'>
-                  <div className='flex items-center gap-1'>
-                    <FormLabel>
-                      {runConfigFields.jobConfigContext.label}
-                    </FormLabel>
-                    <HelpButton topic='runs#job-config-context' />
-                  </div>
-                  <FormControl>
-                    <Input {...field} placeholder='(optional)' />
-                  </FormControl>
-                  <FormDescription>
-                    {runConfigFields.jobConfigContext.description}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='environmentConfigPath'
-              render={({ field }) => (
-                <FormItem className='pt-4'>
-                  <div className='flex items-center gap-1'>
-                    <FormLabel>
-                      {runConfigFields.environmentConfigPath.label}
-                    </FormLabel>
-                    <HelpButton topic='runs#environment-config-path' />
-                  </div>
-                  <FormControl>
-                    <Input {...field} placeholder='(optional)' />
-                  </FormControl>
-                  <FormDescription>
-                    {runConfigFields.environmentConfigPath.description}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='jobConfigs.ruleSet'
-              render={({ field }) => (
-                <FormItem className='pt-4'>
-                  <div className='flex items-center gap-1'>
-                    <FormLabel>{jobConfigFields.ruleSet.label}</FormLabel>
-                    <HelpButton topic='runs#rule-set' />
-                  </div>
-                  <FormControl>
-                    <Input {...field} placeholder='(optional)' />
-                  </FormControl>
-                  <FormDescription>
-                    {jobConfigFields.ruleSet.description}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className='mt-4 flex items-center gap-1'>
-              <h3>{jobConfigFields.parameters.label}</h3>
-              <HelpButton topic='runs#parameters' />
-            </div>
-            <div className='text-muted-foreground text-sm'>
-              {jobConfigFields.parameters.description}
-            </div>
-            {parametersFields.map((field, index) => (
-              <div
-                key={field.id}
-                className='my-2 flex flex-row items-end space-x-2'
-              >
-                <div className='flex-auto'>
-                  <FormField
-                    control={form.control}
-                    name={`jobConfigs.parameters.${index}.key`}
-                    render={({ field }) => (
-                      <FormItem>
-                        {index === 0 && (
-                          <FormLabel className='mb-2'>Key</FormLabel>
-                        )}
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className='flex-auto'>
-                  <FormField
-                    control={form.control}
-                    name={`jobConfigs.parameters.${index}.value`}
-                    render={({ field }) => (
-                      <FormItem>
-                        {index === 0 && (
-                          <FormLabel className='mb-2'>Value</FormLabel>
-                        )}
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='icon'
-                  onClick={() => {
-                    parametersRemove(index);
-                  }}
-                >
-                  <TrashIcon className='text-err h-4 w-4' />
-                </Button>
-              </div>
-            ))}
-            <Button
-              size='sm'
-              className='mt-2'
-              variant='outline'
-              type='button'
-              onClick={() => {
-                parametersAppend({ key: '', value: '' });
-              }}
-            >
-              Add parameter
-              <PlusIcon className='ml-1 h-4 w-4' />
-            </Button>
-
-            <div className='mt-4 flex items-center gap-1'>
-              <h3>{runConfigFields.labels.label}</h3>
-              <HelpButton topic='runs#labels' />
-            </div>
-            <div className='text-muted-foreground text-sm'>
-              {runConfigFields.labels.description}
-            </div>
-            {labelsFields.map((field, index) => (
-              <div
-                key={field.id}
-                className='my-2 flex flex-row items-end space-x-2'
-              >
-                <div className='flex-auto'>
-                  <FormField
-                    control={form.control}
-                    name={`labels.${index}.key`}
-                    render={({ field }) => (
-                      <FormItem>
-                        {index === 0 && (
-                          <FormLabel className='mb-2'>Key</FormLabel>
-                        )}
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className='flex-auto'>
-                  <FormField
-                    control={form.control}
-                    name={`labels.${index}.value`}
-                    render={({ field }) => (
-                      <FormItem>
-                        {index === 0 && (
-                          <FormLabel className='mb-2'>Value</FormLabel>
-                        )}
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='icon'
-                  onClick={() => {
-                    labelsRemove(index);
-                  }}
-                >
-                  <TrashIcon className='text-err h-4 w-4' />
-                </Button>
-              </div>
-            ))}
-            <Button
-              size='sm'
-              className='mt-2'
-              variant='outline'
-              type='button'
-              onClick={() => {
-                labelsAppend({ key: '', value: '' });
-              }}
-            >
-              Add label
-              <PlusIcon className='ml-1 h-4 w-4' />
-            </Button>
-
-            <IncludesExcludesSection
-              form={form}
-              openItems={openAccordions}
-              onOpenItemsChange={(value) =>
-                setOpenAccordions(value as AccordionSection[])
-              }
-              projectSuggestions={projectSuggestions}
-              projectSuggestionsLoading={projectSuggestionsLoading}
-            />
-
-            <div className='mt-4 flex items-center gap-1'>
-              <h3>Enable and configure jobs</h3>
-              <HelpButton topic='runs#job-configs' />
-            </div>
-            <div className='text-muted-foreground text-sm'>
-              Configure the jobs to be included in the run.
-            </div>
-            {pluginsUnavailable ? null : (
-              <Accordion
-                type='multiple'
-                value={openAccordions}
-                onValueChange={(value) =>
-                  setOpenAccordions(value as AccordionSection[])
+          {rerun && <RerunNote runIndex={rerun.index} />}
+          <SourceSection control={form.control} />
+          <KeyValueSection
+            control={form.control}
+            section='parameters'
+            name='jobConfigs.parameters'
+            title={jobConfigFields.parameters.label}
+            description={jobConfigFields.parameters.description}
+            help='runs#parameters'
+            noun='parameter'
+          />
+          <KeyValueSection
+            control={form.control}
+            section='labels'
+            name='labels'
+            title={runConfigFields.labels.label}
+            description={runConfigFields.labels.description}
+            help='runs#labels'
+            noun='label'
+          />
+          <IncludesExcludesSection
+            form={form}
+            projectSuggestions={projectSuggestions}
+            projectSuggestionsLoading={projectSuggestionsLoading}
+          />
+          {pluginsLoading ? (
+            <JobsPlaceholder>
+              <Loader2 className='size-4 animate-spin motion-reduce:animate-none' />
+              Loading available plugins...
+            </JobsPlaceholder>
+          ) : pluginsLoadFailed ? (
+            <JobsPlaceholder className='text-err'>
+              The available plugins could not be loaded.
+            </JobsPlaceholder>
+          ) : (
+            <>
+              <AnalyzerFields
+                form={form}
+                defaultPluginSelections={defaultPluginSelections}
+                isSuperuser={isSuperuser}
+                packageCurationProviderPlugins={packageCurationProviderPlugins}
+                packageManagerPlugins={packageManagerPlugins}
+                pluginSecrets={secrets}
+                permissions={permissions}
+              />
+              <AdvisorFields
+                form={form}
+                defaultPluginSelections={defaultPluginSelections}
+                advisorPlugins={advisorPlugins}
+                secrets={secrets}
+                isSuperuser={isSuperuser}
+              />
+              <ScannerFields
+                form={form}
+                defaultPluginSelections={defaultPluginSelections}
+                scannerPlugins={scannerPlugins}
+                secrets={secrets}
+                isSuperuser={isSuperuser}
+              />
+              <EvaluatorFields
+                form={form}
+                defaultPluginSelections={defaultPluginSelections}
+                isSuperuser={isSuperuser}
+                packageConfigurationProviderPlugins={
+                  packageConfigurationProviderPlugins
                 }
-              >
-                <AnalyzerFields
-                  form={form}
-                  defaultPluginSelections={defaultPluginSelections}
-                  value='analyzer'
-                  onToggle={() => toggleAccordionOpen('analyzer')}
-                  isSuperuser={isSuperuser}
-                  packageCurationProviderPlugins={
-                    packageCurationProviderPlugins
-                  }
-                  packageManagerPlugins={packageManagerPlugins}
-                  pluginSecrets={secrets}
-                  permissions={permissions}
-                />
-                <AdvisorFields
-                  form={form}
-                  defaultPluginSelections={defaultPluginSelections}
-                  value='advisor'
-                  onToggle={() => toggleAccordionOpen('advisor')}
-                  advisorPlugins={advisorPlugins}
-                  secrets={secrets}
-                  isSuperuser={isSuperuser}
-                />
-                <ScannerFields
-                  form={form}
-                  defaultPluginSelections={defaultPluginSelections}
-                  value='scanner'
-                  onToggle={() => toggleAccordionOpen('scanner')}
-                  scannerPlugins={scannerPlugins}
-                  secrets={secrets}
-                  isSuperuser={isSuperuser}
-                />
-                <EvaluatorFields
-                  form={form}
-                  defaultPluginSelections={defaultPluginSelections}
-                  value='evaluator'
-                  onToggle={() => toggleAccordionOpen('evaluator')}
-                  isSuperuser={isSuperuser}
-                  packageConfigurationProviderPlugins={
-                    packageConfigurationProviderPlugins
-                  }
-                  secrets={secrets}
-                />
-                <ReporterFields
-                  form={form}
-                  defaultPluginSelections={defaultPluginSelections}
-                  value='reporter'
-                  onToggle={() => toggleAccordionOpen('reporter')}
-                  reporterPlugins={reporterPlugins}
-                  isSuperuser={isSuperuser}
-                  packageConfigurationProviderPlugins={
-                    packageConfigurationProviderPlugins
-                  }
-                  secrets={secrets}
-                />
-                <NotifierFields
-                  form={form}
-                  value='notifier'
-                  onToggle={() => toggleAccordionOpen('notifier')}
-                  isSuperuser={isSuperuser}
-                />
-              </Accordion>
-            )}
-          </CardContent>
-          <CardFooter className='flex flex-col items-start gap-4'>
+                secrets={secrets}
+              />
+              <ReporterFields
+                form={form}
+                defaultPluginSelections={defaultPluginSelections}
+                reporterPlugins={reporterPlugins}
+                isSuperuser={isSuperuser}
+                packageConfigurationProviderPlugins={
+                  packageConfigurationProviderPlugins
+                }
+                secrets={secrets}
+              />
+              <NotifierFields form={form} isSuperuser={isSuperuser} />
+            </>
+          )}
+          <div className='flex flex-col items-start gap-4 border-t pt-6'>
             {Object.keys(form.formState.errors).length > 0 && (
               <div className='text-destructive text-sm font-medium'>
                 {flattenErrors(form.formState.errors).map(
@@ -803,9 +498,260 @@ export const CreateRunForm = ({
                 payload={formValuesToPayload(watchedValues, plugins)}
               />
             )}
-          </CardFooter>
+          </div>
         </form>
       </Form>
-    </Card>
+    </div>
   );
 };
+
+/** A note that the form starts from the configuration of an earlier run. */
+const RerunNote = ({ runIndex }: { runIndex: number }) => {
+  const { orgId, productId, repoId } = useParams({ strict: false });
+
+  return (
+    <p className='bg-muted flex items-center gap-2 rounded-xs px-3 py-2 text-xs'>
+      <History aria-hidden className='text-muted-foreground size-3.5' />
+      <span>
+        Configuration copied from{' '}
+        <Link
+          to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex'
+          params={{
+            orgId: orgId ?? '',
+            productId: productId ?? '',
+            repoId: repoId ?? '',
+            runIndex: String(runIndex),
+          }}
+          className='inline-link'
+        >
+          run {runIndex}
+        </Link>
+        .
+      </span>
+    </p>
+  );
+};
+
+/** The source of the run and the configuration it uses. */
+const SourceSection = ({ control }: { control: FormControlOf }) => {
+  const [revision, path, jobConfigContext, ruleSet] = useWatch({
+    control,
+    name: ['revision', 'path', 'jobConfigContext', 'jobConfigs.ruleSet'],
+  });
+
+  return (
+    <FormSection
+      section='source'
+      title='Source and configuration'
+      summary={summarizeSource({ revision, path, jobConfigContext, ruleSet })}
+    >
+      <div className='grid items-start gap-x-6 gap-y-5 md:grid-cols-2'>
+        <FormField
+          control={control}
+          name='revision'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{runConfigFields.revision.label}</FormLabel>
+              <FormControl autoFocus>
+                <Input {...field} />
+              </FormControl>
+              <FormDescription>
+                {runConfigFields.revision.description}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={control}
+          name='path'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{runConfigFields.path.label}</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder='(optional)' />
+              </FormControl>
+              <FormDescription>
+                {runConfigFields.path.description}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={control}
+          name='jobConfigContext'
+          render={({ field }) => (
+            <FormItem>
+              <div className='flex items-center gap-1'>
+                <FormLabel>{runConfigFields.jobConfigContext.label}</FormLabel>
+                <HelpButton topic='runs#job-config-context' />
+              </div>
+              <FormControl>
+                <Input {...field} placeholder='(optional)' />
+              </FormControl>
+              <FormDescription>
+                {runConfigFields.jobConfigContext.description}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={control}
+          name='environmentConfigPath'
+          render={({ field }) => (
+            <FormItem>
+              <div className='flex items-center gap-1'>
+                <FormLabel>
+                  {runConfigFields.environmentConfigPath.label}
+                </FormLabel>
+                <HelpButton topic='runs#environment-config-path' />
+              </div>
+              <FormControl>
+                <Input {...field} placeholder='(optional)' />
+              </FormControl>
+              <FormDescription>
+                {runConfigFields.environmentConfigPath.description}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={control}
+          name='jobConfigs.ruleSet'
+          render={({ field }) => (
+            <FormItem>
+              <div className='flex items-center gap-1'>
+                <FormLabel>{jobConfigFields.ruleSet.label}</FormLabel>
+                <HelpButton topic='runs#rule-set' />
+              </div>
+              <FormControl>
+                <Input {...field} placeholder='(optional)' />
+              </FormControl>
+              <FormDescription>
+                {jobConfigFields.ruleSet.description}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
+    </FormSection>
+  );
+};
+
+/** A section with a list of key and value pairs, such as the configuration parameters. */
+const KeyValueSection = ({
+  control,
+  section,
+  name,
+  title,
+  description,
+  help,
+  noun,
+}: {
+  control: FormControlOf;
+  section: SectionId;
+  name: 'jobConfigs.parameters' | 'labels';
+  title: string;
+  description: ReactNode;
+  help: HelpTopic;
+  noun: string;
+}) => {
+  const { fields, append, remove } = useFieldArray({ name, control });
+  const rows = useWatch({ control, name });
+
+  return (
+    <FormSection
+      section={section}
+      title={title}
+      summary={summarizeKeyValues(rows, noun)}
+      help={help}
+    >
+      <div className='flex flex-col gap-3'>
+        <p className='text-muted-foreground text-sm'>{description}</p>
+        {fields.map((field, index) => (
+          <div key={field.id} className='flex flex-row items-end gap-2'>
+            <div className='min-w-0 flex-1'>
+              <FormField
+                control={control}
+                name={`${name}.${index}.key`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={cn(index > 0 && 'sr-only')}>
+                      {index === 0 ? 'Key' : `Key ${index + 1}`}
+                    </FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <div className='min-w-0 flex-1'>
+              <FormField
+                control={control}
+                name={`${name}.${index}.value`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={cn(index > 0 && 'sr-only')}>
+                      {index === 0 ? 'Value' : `Value ${index + 1}`}
+                    </FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <Button
+              type='button'
+              variant='outline'
+              size='icon'
+              aria-label={`Remove ${noun} ${index + 1}`}
+              onClick={() => {
+                remove(index);
+              }}
+            >
+              <TrashIcon className='text-err h-4 w-4' />
+            </Button>
+          </div>
+        ))}
+        <Button
+          className='w-fit'
+          variant='outline'
+          size='sm'
+          type='button'
+          onClick={() => {
+            append({ key: '', value: '' });
+          }}
+        >
+          <PlusIcon />
+          Add {noun}
+        </Button>
+      </div>
+    </FormSection>
+  );
+};
+
+/** Stands in for the job sections while the plugins load or after they failed to load. */
+const JobsPlaceholder = ({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) => (
+  <div
+    className={cn(
+      'text-muted-foreground flex items-center gap-2 border-t pt-6 text-xs',
+      className
+    )}
+  >
+    {children}
+  </div>
+);

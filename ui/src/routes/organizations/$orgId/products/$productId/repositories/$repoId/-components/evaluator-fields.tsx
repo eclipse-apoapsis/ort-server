@@ -17,33 +17,23 @@
  * License-Filename: LICENSE
  */
 
-import { UseFormReturn } from 'react-hook-form';
+import { UseFormReturn, useWatch } from 'react-hook-form';
 
 import { PreconfiguredPluginDescriptor, Secret } from '@/api';
 import { PluginMultiSelectField } from '@/components/form/plugin-multi-select-field';
-import {
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion.tsx';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form';
-import { Switch } from '@/components/ui/switch';
 import { jobConfigFields } from '@/lib/job-config-fields';
 import {
   CreateRunFormValues,
   DefaultPluginSelections,
 } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components';
+import {
+  JobSection,
+  SwitchField,
+} from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components/form-section';
+import { summarizePlugins } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components/section-summaries';
 
 type EvaluatorFieldsProps = {
   form: UseFormReturn<CreateRunFormValues>;
-  value: string;
-  onToggle: () => void;
   isSuperuser: boolean;
   packageConfigurationProviderPlugins: PreconfiguredPluginDescriptor[];
   secrets: Secret[];
@@ -53,77 +43,49 @@ type EvaluatorFieldsProps = {
 
 export const EvaluatorFields = ({
   form,
-  value,
-  onToggle,
   isSuperuser,
   packageConfigurationProviderPlugins,
   secrets,
   defaultPluginSelections,
 }: EvaluatorFieldsProps) => {
+  const providers = useWatch({
+    control: form.control,
+    name: 'jobConfigs.evaluator.packageConfigurationProviders',
+  });
+
   return (
-    <div className='flex flex-row align-middle'>
-      <FormField
-        control={form.control}
-        name='jobConfigs.evaluator.enabled'
-        render={({ field }) => (
-          <FormItem>
-            <FormControl>
-              <Switch
-                className='my-4 mr-4'
-                checked={field.value}
-                onCheckedChange={field.onChange}
-              />
-            </FormControl>
-          </FormItem>
-        )}
+    <JobSection
+      control={form.control}
+      job='evaluator'
+      summary={summarizePlugins(
+        providers,
+        packageConfigurationProviderPlugins,
+        'No package configuration providers'
+      )}
+    >
+      <PluginMultiSelectField
+        form={form}
+        name='jobConfigs.evaluator.packageConfigurationProviders'
+        defaultPluginIds={
+          defaultPluginSelections?.packageConfigurationProviders
+        }
+        configName='jobConfigs.evaluator.packageConfigurationProviderConfig'
+        label={jobConfigFields['evaluator.packageConfigurationProviders'].label}
+        description={
+          jobConfigFields['evaluator.packageConfigurationProviders'].description
+        }
+        plugins={packageConfigurationProviderPlugins}
+        secrets={secrets}
+        enableReordering
       />
-      <AccordionItem value={value} className='flex-1'>
-        <AccordionTrigger onClick={onToggle}>Evaluator</AccordionTrigger>
-        <AccordionContent className='flex flex-col gap-6'>
-          <PluginMultiSelectField
-            form={form}
-            name='jobConfigs.evaluator.packageConfigurationProviders'
-            defaultPluginIds={
-              defaultPluginSelections?.packageConfigurationProviders
-            }
-            configName='jobConfigs.evaluator.packageConfigurationProviderConfig'
-            label={
-              jobConfigFields['evaluator.packageConfigurationProviders'].label
-            }
-            description={
-              jobConfigFields['evaluator.packageConfigurationProviders']
-                .description
-            }
-            plugins={packageConfigurationProviderPlugins}
-            secrets={secrets}
-            enableReordering
-          />
-          {isSuperuser && (
-            <FormField
-              control={form.control}
-              name='jobConfigs.evaluator.keepAliveWorker'
-              render={({ field }) => (
-                <FormItem className='mb-4 flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel>
-                      {jobConfigFields['evaluator.keepAliveWorker'].label}
-                    </FormLabel>
-                    <FormDescription>
-                      {jobConfigFields['evaluator.keepAliveWorker'].description}
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          )}
-        </AccordionContent>
-      </AccordionItem>
-    </div>
+      {isSuperuser && (
+        <SwitchField
+          control={form.control}
+          name='jobConfigs.evaluator.keepAliveWorker'
+          label={jobConfigFields['evaluator.keepAliveWorker'].label}
+          description={jobConfigFields['evaluator.keepAliveWorker'].description}
+        />
+      )}
+    </JobSection>
   );
 };
