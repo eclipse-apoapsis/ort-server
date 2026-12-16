@@ -540,7 +540,9 @@ describe('CreateRunForm', () => {
   it('shows validation errors without submitting an invalid form', async () => {
     const { onSubmit, user } = renderCreateRunForm();
 
-    await user.click(await screen.findByRole('button', { name: 'Create' }));
+    await screen.findByRole('button', { name: 'Create' });
+    await user.click(getJobSwitch('Advisor'));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(
       await screen.findByText(
