@@ -19,7 +19,7 @@
 
 import { useParams, useRouter } from '@tanstack/react-router';
 import { Check, ChevronsUpDown } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 
 import { AddOnLevelPage } from '@/components/add-on-level-page';
 import { SearchableInfiniteList } from '@/components/searchable-infinite-list';
@@ -36,6 +36,8 @@ type InfrastructureServiceSelectProps = {
   onChange: (value: string) => void;
   placeholder: string;
   className?: string;
+  /** The ref of the button that opens the list, so that a form can focus the field. */
+  ref?: Ref<HTMLButtonElement>;
 };
 
 /**
@@ -56,6 +58,7 @@ export const InfrastructureServiceSelect = ({
   onChange,
   placeholder,
   className,
+  ref,
 }: InfrastructureServiceSelectProps) => {
   const { orgId, productId, repoId } = useParams({ strict: false });
   const permissions = useRouter().options.context.permissions;
@@ -74,6 +77,7 @@ export const InfrastructureServiceSelect = ({
       trigger={
         <FormControl>
           <Button
+            ref={ref}
             variant='outline'
             role='combobox'
             aria-expanded={open}

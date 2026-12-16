@@ -29,6 +29,7 @@ import {
   type FieldPathByValue,
 } from 'react-hook-form';
 
+import { useRevealFieldRequest } from '@/components/form/reveal-field';
 import { HelpButton } from '@/components/help/help-button';
 import { Button } from '@/components/ui/button';
 import {
@@ -264,7 +265,7 @@ export const JobSection = ({
 
 /**
  * A disclosure for the rarely changed fields of a section. It opens by itself when one of the
- * fields in it gets a validation error.
+ * fields in it gets a validation error, or when one of them is asked for.
  */
 export const MoreOptions = ({
   control,
@@ -292,6 +293,13 @@ export const MoreOptions = ({
   if (errorKey !== openedForErrors) {
     setOpenedForErrors(errorKey);
     if (errorKey !== undefined) setOpen(true);
+  }
+  // A field inside is asked for, for example from the list of errors.
+  const revealKey = useRevealFieldRequest(names)?.id;
+  const [openedForReveal, setOpenedForReveal] = useState(revealKey);
+  if (revealKey !== openedForReveal) {
+    setOpenedForReveal(revealKey);
+    if (revealKey !== undefined) setOpen(true);
   }
 
   return (

@@ -18,7 +18,7 @@
  */
 
 import { Check, ChevronsUpDown } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 
 import { AddOnLevelPage } from '@/components/add-on-level-page';
 import { SearchableInfiniteList } from '@/components/searchable-infinite-list';
@@ -39,6 +39,8 @@ type SecretSelectProps = {
   repositoryId?: string;
   permissions: UseSecretsParams['permissions'];
   className?: string;
+  /** The ref of the button that opens the list, so that a form can focus the field. */
+  ref?: Ref<HTMLButtonElement>;
 };
 
 /**
@@ -60,6 +62,7 @@ export const SecretSelect = ({
   repositoryId,
   permissions,
   className,
+  ref,
 }: SecretSelectProps) => {
   const [open, setOpen] = useState(false);
   const secrets = useSecrets({
@@ -75,6 +78,7 @@ export const SecretSelect = ({
       trigger={
         <FormControl>
           <Button
+            ref={ref}
             variant='outline'
             role='combobox'
             aria-expanded={open}

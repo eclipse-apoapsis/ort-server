@@ -140,13 +140,9 @@ export function usePluginSelection<
 
     keepDisplayOrder();
 
-    // TName only points at `string[]` fields, so the cast is safe. The field is marked as dirty,
-    // so that leaving the form asks first and the selection is kept if the plugins change.
-    form.setValue(
-      field.name,
-      nextSelectedPluginIds as FieldPathValue<TFieldValues, TName>,
-      { shouldDirty: true }
-    );
+    // As a change in the field, this marks the selection as dirty, so that leaving the form asks
+    // first and the selection is kept if the plugins change.
+    field.onChange(nextSelectedPluginIds);
 
     if (selected) plugins.forEach((plugin) => applyEnabled(plugin.id));
   };

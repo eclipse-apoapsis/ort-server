@@ -536,19 +536,29 @@ describe('CreateRunForm', () => {
     expect(onSubmit.mock.calls[0]![0].revision).toBe('main');
   });
 
-  it('shows validation errors without submitting an invalid form', async () => {
+  it('lists the errors by the names the form shows and focuses the first one', async () => {
     const { onSubmit, user } = renderCreateRunForm();
 
     await screen.findByRole('button', { name: 'Start run' });
     await user.click(getJobSwitch('Advisor'));
     await user.click(screen.getByRole('button', { name: 'Start run' }));
 
-    expect(
-      await screen.findByText(
-        'Required option "serverUrl" is missing for "OSV".'
-      )
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: /serverUrl/ })).toHaveFocus()
+    );
     expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: '1 problem to fix' }));
+
+    const list = await screen.findByRole('dialog', {
+      name: 'Fix 1 problem to start the run',
+    });
+    expect(
+      within(list).getByRole('link', { name: 'Advisor › OSV › serverUrl' })
+    ).toBeInTheDocument();
+    expect(list).toHaveTextContent(
+      'Required option "serverUrl" is missing for "OSV".'
+    );
   });
 
   it('names the run a rerun is based on next to the button that starts the run', async () => {
@@ -564,6 +574,258 @@ describe('CreateRunForm', () => {
     await screen.findByRole('button', { name: 'Start run' });
 
     expect(screen.getByText('Based on run 12')).toBeInTheDocument();
+  });
+
+  it('lists the errors of a section in the order the form shows them', async () => {
+    const gradleInspectorPlugin = createPluginDescriptor({
+      id: 'GradleInspector',
+      type: 'PACKAGE_MANAGER',
+      displayName: 'Gradle',
+    });
+    const { user } = renderCreateRunForm(vi.fn(), {
+      plugins: [
+        advisorPlugin,
+        scannerPlugin,
+        ...packageManagerPlugins,
+        gradleInspectorPlugin,
+      ],
+    });
+
+    await screen.findByRole('switch', { name: 'Analyzer' });
+    await user.click(screen.getByLabelText('Enable Gradle Legacy'));
+    await user.click(screen.getByLabelText('Enable Gradle'));
+    await user.click(screen.getByRole('button', { name: 'More options' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Add environment variable' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+
+    // The first error is the conflict of the package managers, not the variable after it.
+    const packageManagers = within(
+      screen.getByRole('region', { name: 'Analyzer' })
+    ).getAllByLabelText('Enable/disable all')[0];
+    await waitFor(() => expect(packageManagers).toHaveFocus());
+
+    await user.click(
+      await screen.findByRole('button', { name: /problems to fix/ })
+    );
+
+    const links = within(await screen.findByRole('dialog')).getAllByRole(
+      'link'
+    );
+    expect(links[0]).toHaveAccessibleName(
+      'Analyzer › Enabled package managers'
+    );
+    expect(links.at(-1)).toHaveAccessibleName(
+      /^Analyzer › Environment variables/
+    );
+  });
+
+  it('lists the errors of reordered plugins in the order the form shows them', async () => {
+    const provider = (id: string) =>
+      createPluginDescriptor({
+        id,
+        type: 'PACKAGE_CONFIGURATION_PROVIDER',
+        displayName: id,
+        options: [
+          {
+            name: 'url',
+            type: 'STRING',
+            description: 'The URL.',
+            isFixed: false,
+            isNullable: false,
+            isRequired: true,
+          },
+        ],
+      });
+    const { user } = renderCreateRunForm(vi.fn(), {
+      plugins: [
+        provider('Alpha'),
+        provider('Gamma'),
+        scannerPlugin,
+        ...packageManagerPlugins,
+      ],
+      rerun: createOrtRun({
+        revision: '',
+        path: '',
+        jobConfigs: {
+          evaluator: {
+            packageConfigurationProviders: [
+              { type: 'Gamma', enabled: true },
+              { type: 'Alpha', enabled: true },
+            ],
+          },
+        },
+      }),
+    });
+
+    await screen.findByRole('button', { name: 'Start run' });
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+
+    // The rerun shows Gamma before Alpha, though Alpha is the first available plugin.
+    const urls = within(
+      screen.getByRole('region', { name: 'Evaluator' })
+    ).getAllByRole('textbox', { name: /url/ });
+    await waitFor(() => expect(urls[0]).toHaveFocus());
+    await user.click(
+      await screen.findByRole('button', { name: /problems to fix/ })
+    );
+    const links = within(await screen.findByRole('dialog')).getAllByRole(
+      'link'
+    );
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Evaluator › Package configuration providers › Gamma › url',
+      'Evaluator › Package configuration providers › Alpha › url',
+    ]);
+  });
+
+  it('lists the errors of the options of a plugin in the order the form shows them', async () => {
+    const option = (
+      name: string,
+      type: PreconfiguredPluginOption['type']
+    ): PreconfiguredPluginOption => ({
+      name,
+      type,
+      description: `The ${name}.`,
+      isFixed: false,
+      isNullable: false,
+      isRequired: true,
+    });
+    const mixedPlugin = createPluginDescriptor({
+      id: 'Mixed',
+      type: 'ADVISOR',
+      displayName: 'Mixed',
+      options: [
+        option('first', 'STRING'),
+        option('second', 'SECRET'),
+        option('third', 'STRING'),
+      ],
+    });
+    const { user } = renderCreateRunForm(vi.fn(), {
+      plugins: [mixedPlugin, scannerPlugin, ...packageManagerPlugins],
+    });
+
+    await screen.findByRole('button', { name: 'Start run' });
+    await user.click(getJobSwitch('Advisor'));
+    await user.click(screen.getByLabelText('Enable Mixed'));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+    await user.click(
+      await screen.findByRole('button', { name: /problems to fix/ })
+    );
+
+    const links = within(await screen.findByRole('dialog')).getAllByRole(
+      'link'
+    );
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Advisor › Mixed › first',
+      'Advisor › Mixed › second',
+      'Advisor › Mixed › third',
+    ]);
+  });
+
+  it('focuses the field of an error picked in the list of errors', async () => {
+    const { user } = renderCreateRunForm();
+
+    await screen.findByRole('button', { name: 'Start run' });
+    await user.click(getJobSwitch('Advisor'));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+    await user.click(screen.getByLabelText('Revision'));
+    await user.click(
+      await screen.findByRole('button', { name: '1 problem to fix' })
+    );
+
+    await user.click(
+      await screen.findByRole('link', { name: 'Advisor › OSV › serverUrl' })
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: /serverUrl/ })).toHaveFocus()
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens the rarely changed analyzer options to focus an error picked in them', async () => {
+    const { user } = renderCreateRunForm();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'More options' })
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Add environment variable' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+    await user.click(screen.getByRole('button', { name: 'More options' }));
+    await user.click(
+      await screen.findByRole('button', { name: /problems? to fix/ })
+    );
+
+    await user.click(
+      within(await screen.findByRole('dialog')).getAllByRole('link')[0]!
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
+    );
+  });
+
+  it('opens a plugin enabled with all others to focus an error picked in it', async () => {
+    const { user } = renderCreateRunForm();
+
+    await screen.findByRole('button', { name: 'Start run' });
+    await user.click(getJobSwitch('Advisor'));
+    await user.click(screen.getByLabelText('Enable OSV'));
+    await user.click(screen.getByRole('button', { name: 'More options' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Add environment variable' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+    await user.click(
+      within(screen.getByRole('region', { name: 'Advisor' })).getByLabelText(
+        'Enable/disable all'
+      )
+    );
+    await user.click(
+      await screen.findByRole('button', { name: /problems? to fix/ })
+    );
+
+    await user.click(
+      await screen.findByRole('link', { name: 'Advisor › OSV › serverUrl' })
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: /serverUrl/ })).toHaveFocus()
+    );
+  });
+
+  it('focuses the heading of the section when the invalid field cannot take the focus', async () => {
+    const secretPlugin = createPluginDescriptor({
+      id: 'Secured',
+      type: 'ADVISOR',
+      displayName: 'Secured',
+      options: [
+        {
+          name: 'token',
+          type: 'SECRET',
+          description: 'The token.',
+          isFixed: false,
+          isNullable: false,
+          isRequired: true,
+        },
+      ],
+    });
+    const { user } = renderCreateRunForm(vi.fn(), {
+      plugins: [secretPlugin, scannerPlugin, ...packageManagerPlugins],
+      secrets: [],
+    });
+
+    await screen.findByRole('button', { name: 'Start run' });
+    await user.click(getJobSwitch('Advisor'));
+    await user.click(screen.getByLabelText('Enable Secured'));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /^Advisor/ })).toHaveFocus()
+    );
   });
 
   it('lists the sections with the jobs that are off and the sections with errors', async () => {
@@ -873,14 +1135,33 @@ describe('CreateRunForm', () => {
     expect(
       await screen.findByRole('textbox', { name: /serverUrl/ })
     ).toBeInTheDocument();
-    expect(screen.getByText(/is missing for "OSV"/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '1 problem to fix' })
+    ).toBeInTheDocument();
 
     await user.click(getJobSwitch('Advisor'));
 
     await waitFor(() =>
-      expect(screen.queryByText(/is missing for "OSV"/)).toBeNull()
+      expect(screen.queryByRole('button', { name: /to fix/ })).toBeNull()
     );
     expect(screen.queryByRole('textbox', { name: /serverUrl/ })).toBeNull();
+  });
+
+  it('drops the errors of a plugin that is deselected after a failed start', async () => {
+    const { user } = renderCreateRunForm();
+
+    await screen.findByRole('button', { name: 'Start run' });
+    await user.click(getJobSwitch('Advisor'));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+    expect(
+      await screen.findByRole('button', { name: '1 problem to fix' })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Enable OSV'));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /to fix/ })).toBeNull()
+    );
   });
 
   it('keeps typed option overrides and clears obsolete validation errors on a plugin change', async () => {
@@ -897,19 +1178,21 @@ describe('CreateRunForm', () => {
     await screen.findByRole('switch', { name: 'Advisor' });
     await user.click(getJobSwitch('Advisor'));
     await user.click(screen.getByRole('button', { name: 'Start run' }));
+    await user.click(
+      await screen.findByRole('button', { name: '1 problem to fix' })
+    );
     expect(
       await screen.findByText(
         'Required option "serverUrl" is missing for "OSV".'
       )
     ).toBeVisible();
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Unrelated render' }));
     expect(
-      screen.getByText('Required option "serverUrl" is missing for "OSV".')
-    ).toBeVisible();
+      screen.getByRole('button', { name: '1 problem to fix' })
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Swap plugins' }));
-    expect(
-      screen.queryByText('Required option "serverUrl" is missing for "OSV".')
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /to fix/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(onSubmit).toHaveBeenCalledOnce();
   });
@@ -1088,8 +1371,7 @@ describe('CreateRunForm', () => {
     await user.click(screen.getByLabelText('Enable Gradle Legacy'));
     await user.click(screen.getByLabelText('Enable Gradle'));
     await user.click(screen.getByRole('button', { name: 'Start run' }));
-    // The conflict is shown at the field and in the list of all errors.
-    expect(await screen.findAllByText(conflict)).toHaveLength(2);
+    expect(await screen.findByText(conflict)).toBeVisible();
 
     const packageManagers = screen
       .getByText('Enabled package managers')
@@ -1169,6 +1451,86 @@ describe('CreateRunForm', () => {
       )
     ).toBeVisible();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('focuses the secret of an environment variable picked in the list of errors', async () => {
+    // The secret select reads the secrets with a query.
+    const { user } = renderInteractiveWithRouter(
+      <CreateRunForm
+        defaultPlugins={defaultPlugins}
+        isSubmitting={false}
+        isSuperuser={false}
+        onSubmit={vi.fn()}
+        permissions={permissions}
+        plugins={[advisorPlugin, scannerPlugin, ...packageManagerPlugins]}
+        rerun={rerun}
+        secrets={secrets}
+      />,
+      {
+        path: createRunPath,
+        routes: [
+          {
+            path: '/organizations/$orgId/products/$productId/repositories/$repoId/create-run',
+          },
+        ],
+        withQueryClient: true,
+      }
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'More options' })
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Add environment secret' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+    await user.click(
+      await screen.findByRole('button', { name: /problems to fix/ })
+    );
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('link', { name: /Secret/ })
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Secret/ })).toHaveFocus()
+    );
+  });
+
+  it('focuses the reason picked in the list of errors, not another invalid field', async () => {
+    const { user } = renderCreateRunForm();
+
+    await screen.findByRole('heading', { name: /^Scopes/ });
+    for (const pattern of ['[', 'runtime']) {
+      await user.click(
+        screen.getByRole('button', { name: 'Add scope pattern' })
+      );
+      await user.type(
+        screen.getByPlaceholderText(/type a regular expression/),
+        pattern.replace('[', '[[')
+      );
+      await user.click(
+        screen.getByRole('option', {
+          name: `Exclude scopes matching ${pattern}`,
+        })
+      );
+    }
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+
+    await user.click(
+      await screen.findByRole('button', { name: '3 problems to fix' })
+    );
+    await user.click(
+      await screen.findByRole('link', {
+        name: 'Includes and excludes › Scopes › Row 2 › Reason',
+      })
+    );
+
+    const scopes = screen.getByRole('group', { name: 'Scopes' });
+    await waitFor(() =>
+      expect(
+        within(scopes).getAllByRole('combobox', { name: 'Reason' })[1]
+      ).toHaveFocus()
+    );
   });
 
   it('offers a typed pattern as an include or exclude that no suggestion has', async () => {
