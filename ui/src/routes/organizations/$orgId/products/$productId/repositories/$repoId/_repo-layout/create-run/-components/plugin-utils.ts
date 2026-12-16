@@ -31,6 +31,7 @@ import { ADMIN_SECRET_VALUE } from '@/components/form/plugin-multi-select-field'
 import {
   getMissingRequiredOptions,
   isOptionValueMissing,
+  optionDefaultFormValue,
   optionValueDiffersFromDefault,
   pluginOptionValueToFormValue,
 } from '@/helpers/plugin-options';
@@ -305,21 +306,13 @@ export function getPluginDefaultValues(
       const secrets: Record<string, string> = {};
 
       plugin.options.forEach((option) => {
-        if (option.defaultValue !== undefined) {
-          if (option.type === 'SECRET') {
-            // A secret option never carries a real default value. A non-null default indicates
-            // that an administrator provided a value via a plugin template. Initialize the
-            // dropdown with a placeholder in this case.
-            if (option.defaultValue !== null) {
-              secrets[option.name] = ADMIN_SECRET_VALUE;
-            }
-            return;
-          } else {
-            options[option.name] = pluginOptionValueToFormValue(
-              option.defaultValue,
-              option.type
-            );
-          }
+        const value = optionDefaultFormValue(option);
+        if (value === undefined) return;
+
+        if (option.type === 'SECRET') {
+          secrets[option.name] = value as string;
+        } else {
+          options[option.name] = value;
         }
       });
 
