@@ -63,8 +63,8 @@ describe('getSecretSelectDisplayValue', () => {
     );
   });
 
-  it('keeps undefined for required fields so the placeholder is shown', () => {
-    expect(getSecretSelectDisplayValue(undefined, true)).toBeUndefined();
+  it('shows the placeholder for a required field without a value', () => {
+    expect(getSecretSelectDisplayValue(undefined, true)).toBe('');
   });
 
   it('maps undefined to the explicit not defined option for optional fields', () => {
@@ -79,10 +79,10 @@ describe('mapSecretSelectValue', () => {
     expect(mapSecretSelectValue('apiKeySCANOSS')).toBe('apiKeySCANOSS');
   });
 
-  it('maps the explicit not defined option to undefined', () => {
+  it('maps the explicit not defined option to an empty value', () => {
     expect(
       mapSecretSelectValue(getSecretSelectDisplayValue(undefined, false))
-    ).toBeUndefined();
+    ).toBe('');
   });
 });
 

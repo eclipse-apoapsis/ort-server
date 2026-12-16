@@ -59,7 +59,11 @@ export const SecretOptionInput = ({
           field.onChange(mapSecretSelectValue(value));
         }}
         defaultValue={undefined}
-        value={getSecretSelectDisplayValue(field.value, option.isRequired)}
+        value={getSecretSelectDisplayValue(
+          field.value,
+          option.isRequired,
+          option.defaultValue != null
+        )}
         disabled={option.isFixed}
       >
         <SelectTrigger>

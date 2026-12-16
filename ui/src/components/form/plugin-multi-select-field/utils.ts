@@ -90,38 +90,64 @@ export function getPluginsInDisplayOrder<T extends { id: string }>(
   ];
 }
 
+/**
+ * Get the entry the secret select shows. A missing value shows "Not defined", or for a required
+ * option the placeholder. That is `''` rather than `undefined`, so that the select stays
+ * controlled and does not keep showing the secret selected before the value was cleared. If an
+ * administrator provided a secret, an optional option without a value uses it, and the select
+ * offers no "Not defined", so it shows the administrator's secret.
+ */
 export function getSecretSelectDisplayValue(
   value: string | undefined,
-  isRequired: boolean
-): string | undefined {
-  if (value === undefined) {
-    return isRequired ? undefined : UNDEFINED_SECRET_VALUE;
+  isRequired: boolean,
+  hasAdminSecret = false
+): string {
+  if (value === undefined || value === '') {
+    if (isRequired) return '';
+    return hasAdminSecret ? ADMIN_SECRET_VALUE : UNDEFINED_SECRET_VALUE;
   }
 
   return value;
 }
 
+/**
+ * Map the selected entry to the form value. "Not defined" becomes `''`, which counts as not set
+ * and is not sent. It cannot be `undefined`, because the form then shows the value the field
+ * started with, such as the value of a rerun.
+ */
 export function mapSecretSelectValue(
   value: string | undefined
 ): string | undefined {
-  return value === UNDEFINED_SECRET_VALUE ? undefined : value;
+  return value === UNDEFINED_SECRET_VALUE ? '' : value;
 }
 
+/**
+ * Get the entry the enum select shows. A missing value shows "Reset to default" or "Not
+ * defined", or for a required option the placeholder. That is `''` rather than `undefined`, so
+ * that the select stays controlled and does not keep showing the entry selected before the
+ * value was cleared.
+ */
 export function getEnumSelectDisplayValue(
   value: string | undefined,
   isRequired: boolean
-): string | undefined {
+): string {
   if (value === undefined || value === '') {
-    return isRequired ? undefined : UNDEFINED_ENUM_VALUE;
+    return isRequired ? '' : UNDEFINED_ENUM_VALUE;
   }
 
   return value;
 }
 
+/**
+ * Map the selected entry to the form value. "Reset to default" and "Not defined" become `''`,
+ * which counts as not set, so that the option is not sent and its default applies. It cannot
+ * be `undefined`, because the form then shows the value the field started with, such as the
+ * value of a rerun.
+ */
 export function mapEnumSelectValue(
   value: string | undefined
 ): string | undefined {
-  return value === UNDEFINED_ENUM_VALUE ? undefined : value;
+  return value === UNDEFINED_ENUM_VALUE ? '' : value;
 }
 
 export function moveItem<T>(
