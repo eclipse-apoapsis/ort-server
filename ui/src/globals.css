@@ -71,6 +71,7 @@
   --color-err-soft: var(--err-soft);
   --color-live: var(--live);
   --color-live-foreground: var(--live-foreground);
+  --color-toggle: var(--toggle);
   --color-neutral-soft: var(--neutral-soft);
 
   --color-sev-critical: var(--sev-critical);
@@ -205,6 +206,11 @@
    */
   --live: #1f5fd1;
   --live-foreground: #ffffff;
+  /*
+   * A switch that is on. Indigo, because no job, status or the brand uses it, so that a switch
+   * that is on stands out without looking like a status or a warning.
+   */
+  --toggle: #4f46e5;
   --neutral-soft: #ededea;
 
   --sev-critical: #8f1d2c;
@@ -285,6 +291,7 @@
   /* White on this blue is below 4.5:1, so text on it is dark. */
   --live: #6fa0f5;
   --live-foreground: #17181d;
+  --toggle: #8b93f8;
   --neutral-soft: #23252b;
 
   --sev-critical: #ff6b81;

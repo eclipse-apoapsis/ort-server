@@ -210,6 +210,9 @@ block.
 - **Live blue** (`live`, #1f5fd1; dark #6fa0f5): Running runs and jobs, as solid fills
   and as text. It is deeper than the Evaluator blue, so the two are not mistaken for each
   other. In dark mode text on it is dark, because white on #6fa0f5 is below 4.5:1.
+- **Switch indigo** (`toggle`, #4f46e5; dark #8b93f8): A switch that is on, and nothing
+  else. No job, status or the brand uses indigo, so a switch that is on stands out
+  without looking like a status or a warning. Checkboxes and radio buttons stay ink.
 - **Severity ramp**: Critical oxblood (#8f1d2c), High vermilion (#d4421e), Medium ochre
   (#d99a06), Low grey (#8a8d94). Vulnerability ratings and health metric criticalities
   only. Medium and low are light in both modes, so text on them is ink in both.
