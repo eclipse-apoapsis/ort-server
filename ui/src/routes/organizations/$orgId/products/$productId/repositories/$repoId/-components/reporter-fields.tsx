@@ -21,29 +21,19 @@ import { UseFormReturn, useWatch } from 'react-hook-form';
 
 import { PreconfiguredPluginDescriptor, Secret } from '@/api';
 import { PluginMultiSelectField } from '@/components/form/plugin-multi-select-field';
-import {
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form';
-import { Switch } from '@/components/ui/switch';
 import { jobConfigFields } from '@/lib/job-config-fields';
 import {
   CreateRunFormValues,
   DefaultPluginSelections,
 } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components';
+import {
+  JobSection,
+  SwitchField,
+} from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components/form-section';
+import { summarizePlugins } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components/section-summaries';
 
 type ReporterFieldsProps = {
   form: UseFormReturn<CreateRunFormValues>;
-  value: string;
-  onToggle: () => void;
   reporterPlugins: PreconfiguredPluginDescriptor[];
   isSuperuser: boolean;
   packageConfigurationProviderPlugins: PreconfiguredPluginDescriptor[];
@@ -54,8 +44,6 @@ type ReporterFieldsProps = {
 
 export const ReporterFields = ({
   form,
-  value,
-  onToggle,
   reporterPlugins,
   isSuperuser,
   packageConfigurationProviderPlugins,
@@ -66,83 +54,59 @@ export const ReporterFields = ({
     control: form.control,
     name: 'jobConfigs.evaluator.enabled',
   });
+  const formats = useWatch({
+    control: form.control,
+    name: 'jobConfigs.reporter.formats',
+  });
 
   return (
-    <div className='flex flex-row align-middle'>
-      <FormField
-        control={form.control}
-        name='jobConfigs.reporter.enabled'
-        render={({ field }) => (
-          <FormItem>
-            <FormControl>
-              <Switch
-                className='my-4 mr-4'
-                checked={field.value}
-                onCheckedChange={field.onChange}
-              />
-            </FormControl>
-          </FormItem>
-        )}
+    <JobSection
+      control={form.control}
+      job='reporter'
+      summary={summarizePlugins(
+        formats,
+        reporterPlugins,
+        'No report formats selected'
+      )}
+    >
+      <PluginMultiSelectField
+        form={form}
+        name='jobConfigs.reporter.formats'
+        defaultPluginIds={defaultPluginSelections?.reporters}
+        configName='jobConfigs.reporter.config'
+        label={jobConfigFields['reporter.formats'].label}
+        description={jobConfigFields['reporter.formats'].description}
+        plugins={reporterPlugins}
+        secrets={secrets}
       />
-      <AccordionItem value={value} className='flex-1'>
-        <AccordionTrigger onClick={onToggle}>Reporter</AccordionTrigger>
-        <AccordionContent className='flex flex-col gap-6'>
-          <PluginMultiSelectField
-            form={form}
-            name='jobConfigs.reporter.formats'
-            defaultPluginIds={defaultPluginSelections?.reporters}
-            configName='jobConfigs.reporter.config'
-            label={jobConfigFields['reporter.formats'].label}
-            description={jobConfigFields['reporter.formats'].description}
-            plugins={reporterPlugins}
-            secrets={secrets}
-          />
-          {!evaluatorEnabled && (
-            <PluginMultiSelectField
-              form={form}
-              name='jobConfigs.reporter.packageConfigurationProviders'
-              defaultPluginIds={
-                defaultPluginSelections?.packageConfigurationProviders
-              }
-              configName='jobConfigs.reporter.packageConfigurationProviderConfig'
-              label={
-                jobConfigFields['reporter.packageConfigurationProviders'].label
-              }
-              description={
-                jobConfigFields['reporter.packageConfigurationProviders']
-                  .description
-              }
-              plugins={packageConfigurationProviderPlugins}
-              secrets={secrets}
-              enableReordering
-            />
-          )}
-          {isSuperuser && (
-            <FormField
-              control={form.control}
-              name='jobConfigs.reporter.keepAliveWorker'
-              render={({ field }) => (
-                <FormItem className='mb-4 flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel>
-                      {jobConfigFields['reporter.keepAliveWorker'].label}
-                    </FormLabel>
-                    <FormDescription>
-                      {jobConfigFields['reporter.keepAliveWorker'].description}
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          )}
-        </AccordionContent>
-      </AccordionItem>
-    </div>
+      {!evaluatorEnabled && (
+        <PluginMultiSelectField
+          form={form}
+          name='jobConfigs.reporter.packageConfigurationProviders'
+          defaultPluginIds={
+            defaultPluginSelections?.packageConfigurationProviders
+          }
+          configName='jobConfigs.reporter.packageConfigurationProviderConfig'
+          label={
+            jobConfigFields['reporter.packageConfigurationProviders'].label
+          }
+          description={
+            jobConfigFields['reporter.packageConfigurationProviders']
+              .description
+          }
+          plugins={packageConfigurationProviderPlugins}
+          secrets={secrets}
+          enableReordering
+        />
+      )}
+      {isSuperuser && (
+        <SwitchField
+          control={form.control}
+          name='jobConfigs.reporter.keepAliveWorker'
+          label={jobConfigFields['reporter.keepAliveWorker'].label}
+          description={jobConfigFields['reporter.keepAliveWorker'].description}
+        />
+      )}
+    </JobSection>
   );
 };

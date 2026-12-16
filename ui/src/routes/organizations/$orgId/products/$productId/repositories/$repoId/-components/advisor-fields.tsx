@@ -17,33 +17,23 @@
  * License-Filename: LICENSE
  */
 
-import { UseFormReturn } from 'react-hook-form';
+import { UseFormReturn, useWatch } from 'react-hook-form';
 
 import { PreconfiguredPluginDescriptor, Secret } from '@/api';
 import { PluginMultiSelectField } from '@/components/form/plugin-multi-select-field';
-import {
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form';
-import { Switch } from '@/components/ui/switch';
 import { jobConfigFields } from '@/lib/job-config-fields';
 import {
   CreateRunFormValues,
   DefaultPluginSelections,
 } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components';
+import {
+  JobSection,
+  SwitchField,
+} from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components/form-section';
+import { summarizePlugins } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components/section-summaries';
 
 type AdvisorFieldsProps = {
   form: UseFormReturn<CreateRunFormValues>;
-  value: string;
-  onToggle: () => void;
   advisorPlugins: PreconfiguredPluginDescriptor[];
   secrets: Secret[];
   isSuperuser: boolean;
@@ -53,91 +43,50 @@ type AdvisorFieldsProps = {
 
 export const AdvisorFields = ({
   form,
-  value,
-  onToggle,
   advisorPlugins,
   secrets,
   isSuperuser,
   defaultPluginSelections,
 }: AdvisorFieldsProps) => {
+  const advisors = useWatch({
+    control: form.control,
+    name: 'jobConfigs.advisor.advisors',
+  });
+
   return (
-    <div className='flex flex-row align-middle'>
-      <FormField
+    <JobSection
+      control={form.control}
+      job='advisor'
+      summary={summarizePlugins(
+        advisors,
+        advisorPlugins,
+        'No advisors selected'
+      )}
+    >
+      <SwitchField
         control={form.control}
-        name='jobConfigs.advisor.enabled'
-        render={({ field }) => (
-          <FormItem>
-            <FormControl>
-              <Switch
-                className='my-4 mr-4'
-                checked={field.value}
-                onCheckedChange={field.onChange}
-              />
-            </FormControl>
-          </FormItem>
-        )}
+        name='jobConfigs.advisor.skipExcluded'
+        label={jobConfigFields['advisor.skipExcluded'].label}
+        description={jobConfigFields['advisor.skipExcluded'].description}
       />
-      <AccordionItem value={value} className='flex-1'>
-        <AccordionTrigger onClick={onToggle}>Advisor</AccordionTrigger>
-        <AccordionContent className='flex flex-col gap-6'>
-          <FormField
-            control={form.control}
-            name='jobConfigs.advisor.skipExcluded'
-            render={({ field }) => (
-              <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
-                <div className='space-y-2'>
-                  <FormLabel>
-                    {jobConfigFields['advisor.skipExcluded'].label}
-                  </FormLabel>
-                  <FormDescription>
-                    {jobConfigFields['advisor.skipExcluded'].description}
-                  </FormDescription>
-                </div>
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <PluginMultiSelectField
-            form={form}
-            name='jobConfigs.advisor.advisors'
-            defaultPluginIds={defaultPluginSelections?.advisors}
-            configName='jobConfigs.advisor.config'
-            label={jobConfigFields['advisor.advisors'].label}
-            description={jobConfigFields['advisor.advisors'].description}
-            plugins={advisorPlugins}
-            secrets={secrets}
-          />
-          {isSuperuser && (
-            <FormField
-              control={form.control}
-              name='jobConfigs.advisor.keepAliveWorker'
-              render={({ field }) => (
-                <FormItem className='mb-4 flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel>
-                      {jobConfigFields['advisor.keepAliveWorker'].label}
-                    </FormLabel>
-                    <FormDescription>
-                      {jobConfigFields['advisor.keepAliveWorker'].description}
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          )}
-        </AccordionContent>
-      </AccordionItem>
-    </div>
+      <PluginMultiSelectField
+        form={form}
+        name='jobConfigs.advisor.advisors'
+        defaultPluginIds={defaultPluginSelections?.advisors}
+        configName='jobConfigs.advisor.config'
+        label={jobConfigFields['advisor.advisors'].label}
+        description={jobConfigFields['advisor.advisors'].description}
+        plugins={advisorPlugins}
+        secrets={secrets}
+      />
+      {isSuperuser && (
+        <SwitchField
+          control={form.control}
+          name='jobConfigs.advisor.keepAliveWorker'
+          label={jobConfigFields['advisor.keepAliveWorker'].label}
+          description={jobConfigFields['advisor.keepAliveWorker'].description}
+        />
+      )}
+    </JobSection>
   );
 };

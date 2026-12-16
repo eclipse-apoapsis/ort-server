@@ -18,17 +18,11 @@
  */
 
 import { PlusIcon, TrashIcon } from 'lucide-react';
-import { useFieldArray, UseFormReturn } from 'react-hook-form';
+import { useFieldArray, UseFormReturn, useWatch } from 'react-hook-form';
 
-import {
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -36,125 +30,100 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { jobConfigFields } from '@/lib/job-config-fields';
+import { cn } from '@/lib/utils';
 import { CreateRunFormValues } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components';
+import {
+  JobSection,
+  SwitchField,
+} from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components/form-section';
+import { summarizeNotifier } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/_repo-layout/create-run/-components/section-summaries';
 
 type NotifierFieldsProps = {
   form: UseFormReturn<CreateRunFormValues>;
-  value: string;
-  onToggle: () => void;
   isSuperuser: boolean;
 };
 
-export const NotifierFields = ({
-  form,
-  value,
-  onToggle,
-  isSuperuser,
-}: NotifierFieldsProps) => {
+export const NotifierFields = ({ form, isSuperuser }: NotifierFieldsProps) => {
   const { fields, append, remove } = useFieldArray({
     name: 'jobConfigs.notifier.recipientAddresses',
     control: form.control,
   });
+  const recipientAddresses = useWatch({
+    control: form.control,
+    name: 'jobConfigs.notifier.recipientAddresses',
+  });
 
   return (
-    <div className='flex flex-row align-middle'>
-      <FormField
-        control={form.control}
-        name='jobConfigs.notifier.enabled'
-        render={({ field }) => (
-          <FormItem>
-            <FormControl>
-              <Switch
-                className='my-4 mr-4'
-                checked={field.value}
-                onCheckedChange={field.onChange}
+    <JobSection
+      control={form.control}
+      job='notifier'
+      summary={summarizeNotifier(recipientAddresses)}
+    >
+      <div>
+        <div>
+          <Label className='font-semibold'>
+            {jobConfigFields['notifier.recipientAddresses'].label}
+          </Label>
+        </div>
+        {fields.map((field, index) => (
+          <div
+            key={field.id}
+            className='my-2 flex flex-row items-end space-x-2'
+          >
+            <div className='flex-auto'>
+              <FormField
+                control={form.control}
+                name={`jobConfigs.notifier.recipientAddresses.${index}.email`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={cn(index > 0 && 'sr-only')}>
+                      {index === 0
+                        ? 'E-mail address'
+                        : `E-mail address ${index + 1}`}
+                    </FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </FormControl>
-          </FormItem>
-        )}
-      />
-      <AccordionItem value={value} className='flex-1'>
-        <AccordionTrigger onClick={onToggle}>Notifier</AccordionTrigger>
-        <AccordionContent className='flex flex-col gap-6'>
-          <div>
-            <div>
-              <Label className='font-semibold'>
-                {jobConfigFields['notifier.recipientAddresses'].label}
-              </Label>
             </div>
-            {fields.map((field, index) => (
-              <div
-                key={field.id}
-                className='my-2 flex flex-row items-end space-x-2'
-              >
-                <div className='flex-auto'>
-                  <FormField
-                    control={form.control}
-                    name={`jobConfigs.notifier.recipientAddresses.${index}.email`}
-                    render={({ field }) => (
-                      <FormItem>
-                        {index === 0 && <FormLabel>E-mail address</FormLabel>}
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='icon'
-                  onClick={() => {
-                    remove(index);
-                  }}
-                >
-                  <TrashIcon className='text-err h-4 w-4' />
-                </Button>
-              </div>
-            ))}
             <Button
-              size='sm'
-              className='mt-2'
-              variant='outline'
               type='button'
+              variant='outline'
+              size='icon'
+              aria-label={`Remove recipient ${index + 1}`}
               onClick={() => {
-                append({ email: '' });
+                remove(index);
               }}
             >
-              Add recipient address
-              <PlusIcon className='ml-1 h-4 w-4' />
+              <TrashIcon className='text-err h-4 w-4' />
             </Button>
           </div>
-          {isSuperuser && (
-            <FormField
-              control={form.control}
-              name='jobConfigs.notifier.keepAliveWorker'
-              render={({ field }) => (
-                <FormItem className='mb-4 flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel>
-                      {jobConfigFields['notifier.keepAliveWorker'].label}
-                    </FormLabel>
-                    <FormDescription>
-                      {jobConfigFields['notifier.keepAliveWorker'].description}
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          )}
-        </AccordionContent>
-      </AccordionItem>
-    </div>
+        ))}
+        <Button
+          size='sm'
+          className='mt-2'
+          variant='outline'
+          type='button'
+          onClick={() => {
+            append({ email: '' });
+          }}
+        >
+          Add recipient address
+          <PlusIcon className='ml-1 h-4 w-4' />
+        </Button>
+      </div>
+      {isSuperuser && (
+        <SwitchField
+          control={form.control}
+          name='jobConfigs.notifier.keepAliveWorker'
+          label={jobConfigFields['notifier.keepAliveWorker'].label}
+          description={jobConfigFields['notifier.keepAliveWorker'].description}
+        />
+      )}
+    </JobSection>
   );
 };

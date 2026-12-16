@@ -18,16 +18,10 @@
  */
 
 import { TrashIcon, TriangleAlert } from 'lucide-react';
+import { useId } from 'react';
 import { useFieldArray, UseFormReturn, useWatch } from 'react-hook-form';
 
-import { HelpButton } from '@/components/help/help-button';
 import { InlineCode } from '@/components/typography.tsx';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -46,6 +40,8 @@ import {
 } from '@/components/ui/select';
 import { useDebounce } from '@/hooks/use-debounce';
 import { includesExcludesField } from '@/lib/job-config-fields';
+import { cn } from '@/lib/utils';
+import { FormSection } from './form-section';
 import {
   getReasonOptions,
   guessReason,
@@ -61,12 +57,10 @@ import {
   type ProjectSuggestions,
 } from './project-suggestions';
 import type { CreateRunFormValues } from './run-schema';
+import { summarizeIncludesExcludes } from './section-summaries';
 
 type IncludesExcludesSectionProps = {
   form: UseFormReturn<CreateRunFormValues>;
-  /** The open accordion items of the form; the items of this section are "scopes" and "paths". */
-  openItems: string[];
-  onOpenItemsChange: (openItems: string[]) => void;
   /** The suggestions from the projects of the last analyzed run, null if there is no such run. */
   projectSuggestions?: ProjectSuggestions | null;
   projectSuggestionsLoading?: boolean;
@@ -75,27 +69,26 @@ type IncludesExcludesSectionProps = {
 /** The section of the create run form for the path and scope includes and excludes of a run. */
 export const IncludesExcludesSection = ({
   form,
-  openItems,
-  onOpenItemsChange,
   projectSuggestions,
   projectSuggestionsLoading,
-}: IncludesExcludesSectionProps) => (
-  <>
-    <div className='mt-4 flex items-center gap-1'>
-      <h3>{includesExcludesField.label}</h3>
-      <HelpButton topic='runs#includes-excludes' />
-    </div>
-    <div className='text-muted-foreground text-sm'>
-      {includesExcludesField.description}
-    </div>
-    <Accordion
-      type='multiple'
-      className='ml-4'
-      value={openItems}
-      onValueChange={onOpenItemsChange}
+}: IncludesExcludesSectionProps) => {
+  const [scopes, paths] = useWatch({
+    control: form.control,
+    name: ['scopes', 'paths'],
+  });
+
+  return (
+    <FormSection
+      section='includesExcludes'
+      title={includesExcludesField.label}
+      summary={summarizeIncludesExcludes(scopes, paths)}
+      help='runs#includes-excludes'
     >
+      <div className='text-muted-foreground text-sm'>
+        {includesExcludesField.description}
+      </div>
       {(['scopes', 'paths'] as const).map((kind) => (
-        <IncludesExcludesItem
+        <IncludesExcludesGroup
           key={kind}
           form={form}
           kind={kind}
@@ -103,9 +96,9 @@ export const IncludesExcludesSection = ({
           projectSuggestionsLoading={projectSuggestionsLoading}
         />
       ))}
-    </Accordion>
-  </>
-);
+    </FormSection>
+  );
+};
 
 const texts = {
   scopes: {
@@ -136,38 +129,34 @@ const texts = {
   },
 } as const;
 
-// The widths of the columns, shared by the header and the rows so that they line up.
-const columns = {
-  type: 'w-28 shrink-0',
-  pattern: 'min-w-48 flex-1',
-  reason: 'w-80 shrink-0',
-  comment: 'min-w-40 flex-1',
-  // The width of the remove button.
-  actions: 'w-9 shrink-0',
-};
+// The columns of an entry, shared by the header and the entries so that they line up: the type,
+// the pattern, the reason, which fits the longest reason, and the remove button. The comment goes
+// on a second line under the pattern and the reason, so that the pattern keeps enough room.
+const grid = 'grid gap-2 @[36rem]:grid-cols-[7rem_minmax(0,1fr)_17rem_2.25rem]';
 
-// When the section is narrow, the fields of a row wrap, so each field shows its own label instead
-// of the header.
-const fieldLabelClass = '@[50rem]:sr-only';
+// When the section is narrow, the fields of an entry are stacked, so each field shows its own
+// label instead of the header.
+const fieldLabelClass = '@[36rem]:sr-only';
 
 const typeLabels: Record<IncludeExcludeType, string> = {
   exclude: 'Exclude',
   include: 'Include',
 };
 
-type IncludesExcludesItemProps = {
+type IncludesExcludesGroupProps = {
   form: UseFormReturn<CreateRunFormValues>;
   kind: IncludeExcludeKind;
   projectSuggestions?: ProjectSuggestions | null;
   projectSuggestionsLoading?: boolean;
 };
 
-const IncludesExcludesItem = ({
+const IncludesExcludesGroup = ({
   form,
   kind,
   projectSuggestions,
   projectSuggestionsLoading,
-}: IncludesExcludesItemProps) => {
+}: IncludesExcludesGroupProps) => {
+  const headingId = useId();
   const { fields, append, remove } = useFieldArray({
     name: kind,
     control: form.control,
@@ -208,182 +197,177 @@ const IncludesExcludesItem = ({
   };
 
   return (
-    <AccordionItem value={kind}>
-      <AccordionTrigger>
-        <span>
-          {texts[kind].title}
-          <span className='text-muted-foreground font-normal'>
-            {' · '}
-            {summary}
-          </span>
-          {leavesNothing && (
-            <TriangleAlert
-              aria-label={texts[kind].leavesNothingLabel}
-              className='text-warn ml-2 inline size-4 align-text-bottom'
-            />
-          )}
+    <div
+      role='group'
+      aria-labelledby={headingId}
+      className='@container flex flex-col gap-3'
+    >
+      <h3 className='text-sm font-medium'>
+        <span id={headingId}>{texts[kind].title}</span>
+        <span className='text-muted-foreground font-normal'>
+          {' · '}
+          {summary}
         </span>
-      </AccordionTrigger>
-      <AccordionContent className='@container flex flex-col gap-3'>
-        <div className='text-muted-foreground text-sm'>
-          {texts[kind].description}
+        {leavesNothing && (
+          <TriangleAlert
+            aria-label={texts[kind].leavesNothingLabel}
+            className='text-warn ml-2 inline size-4 align-text-bottom'
+          />
+        )}
+      </h3>
+      <div className='text-muted-foreground text-sm'>
+        {texts[kind].description}
+      </div>
+      {fields.length > 0 && (
+        <div
+          aria-hidden
+          className={cn(grid, '-mb-1 hidden text-sm font-medium @[36rem]:grid')}
+        >
+          <div>Type</div>
+          <div>Pattern</div>
+          <div>Reason</div>
         </div>
-        {fields.length > 0 && (
-          <div
-            aria-hidden
-            className='-mb-1 hidden gap-2 text-sm font-medium @[50rem]:flex'
-          >
-            <div className={columns.type}>Type</div>
-            <div className={columns.pattern}>Pattern</div>
-            <div className={columns.reason}>Reason</div>
-            <div className={columns.comment}>Comment</div>
-            <div className={columns.actions} />
-          </div>
-        )}
-        {fields.map((field, index) => {
-          const type = entries[index]?.type ?? field.type;
-          // The rows move up when one is removed, so the debounced entries are used only once they
-          // have caught up.
-          const debouncedEntry =
-            debouncedEntries.length === entries.length
-              ? debouncedEntries[index]
-              : undefined;
+      )}
+      {fields.map((field, index) => {
+        const type = entries[index]?.type ?? field.type;
+        // The rows move up when one is removed, so the debounced entries are used only once they
+        // have caught up.
+        const debouncedEntry =
+          debouncedEntries.length === entries.length
+            ? debouncedEntries[index]
+            : undefined;
 
-          return (
-            <div
-              key={field.id}
-              className='flex flex-wrap items-start gap-2 @[50rem]:flex-nowrap'
-            >
-              <FormField
-                control={form.control}
-                name={`${kind}.${index}.type`}
-                render={({ field }) => (
-                  <FormItem className={columns.type}>
-                    <FormLabel className={fieldLabelClass}>Type</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={(value) =>
-                        changeType(index, value as IncludeExcludeType)
-                      }
-                    >
-                      <FormControl>
-                        <SelectTrigger className='w-full'>
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {(['exclude', 'include'] as const).map((value) => (
-                          <SelectItem key={value} value={value}>
-                            {typeLabels[value]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={`${kind}.${index}.pattern`}
-                render={({ field }) => (
-                  <FormItem className={columns.pattern}>
-                    <FormLabel className={fieldLabelClass}>Pattern</FormLabel>
+        return (
+          <div key={field.id} className={cn(grid, 'items-start')}>
+            <FormField
+              control={form.control}
+              name={`${kind}.${index}.type`}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={fieldLabelClass}>Type</FormLabel>
+                  <Select
+                    value={field.value}
+                    onValueChange={(value) =>
+                      changeType(index, value as IncludeExcludeType)
+                    }
+                  >
                     <FormControl>
-                      <Input {...field} className='font-mono' />
+                      <SelectTrigger className='w-full'>
+                        <SelectValue />
+                      </SelectTrigger>
                     </FormControl>
-                    <FormMessage />
-                    {projectSuggestions && debouncedEntry && (
-                      <MatchCount
-                        kind={kind}
-                        entry={debouncedEntry}
-                        suggestions={projectSuggestions}
-                      />
-                    )}
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={`${kind}.${index}.reason`}
-                render={({ field }) => (
-                  <FormItem className={columns.reason}>
-                    <FormLabel className={fieldLabelClass}>Reason</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className='w-full'>
-                          <SelectValue placeholder='Choose a reason' />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {getReasonOptions(kind, type).map((reason) => (
-                          <SelectItem key={reason} value={reason}>
-                            {reason}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={`${kind}.${index}.comment`}
-                render={({ field }) => (
-                  <FormItem className={columns.comment}>
-                    <FormLabel className={fieldLabelClass}>Comment</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder='(optional)' />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <Button
-                type='button'
-                variant='outline'
-                size='icon'
-                aria-label='Remove pattern'
-                className={columns.actions}
-                onClick={() => remove(index)}
-              >
-                <TrashIcon className='text-err h-4 w-4' />
-              </Button>
-            </div>
-          );
-        })}
-        {included > 0 && (
-          <div className='text-muted-foreground text-sm'>
-            {texts[kind].includeNote}
-          </div>
-        )}
-        {leavesNothing && projectSuggestions && (
-          <div
-            role='alert'
-            className='border-warn flex items-start gap-2 rounded-md border px-3 py-2 text-sm'
-          >
-            <TriangleAlert className='text-warn mt-0.5 size-4 shrink-0' />
-            <span>
-              {entries.length === 1
-                ? 'This pattern would '
-                : 'Together, these patterns would '}
-              {texts[kind].leavesNothing(
-                remaining.total,
-                describeRun(projectSuggestions)
+                    <SelectContent>
+                      {(['exclude', 'include'] as const).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {typeLabels[value]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
               )}
-            </span>
+            />
+            <FormField
+              control={form.control}
+              name={`${kind}.${index}.pattern`}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={fieldLabelClass}>Pattern</FormLabel>
+                  <FormControl>
+                    <Input {...field} className='font-mono' />
+                  </FormControl>
+                  <FormMessage />
+                  {projectSuggestions && debouncedEntry && (
+                    <MatchCount
+                      kind={kind}
+                      entry={debouncedEntry}
+                      suggestions={projectSuggestions}
+                    />
+                  )}
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name={`${kind}.${index}.reason`}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={fieldLabelClass}>Reason</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className='w-full'>
+                        <SelectValue placeholder='Choose a reason' />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {getReasonOptions(kind, type).map((reason) => (
+                        <SelectItem key={reason} value={reason}>
+                          {reason}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name={`${kind}.${index}.comment`}
+              render={({ field }) => (
+                <FormItem className='@[36rem]:col-span-2 @[36rem]:col-start-2 @[36rem]:row-start-2'>
+                  <FormLabel className={fieldLabelClass}>Comment</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder='Comment (optional)' />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <Button
+              type='button'
+              variant='outline'
+              size='icon'
+              aria-label='Remove pattern'
+              className='@[36rem]:col-start-4 @[36rem]:row-start-1'
+              onClick={() => remove(index)}
+            >
+              <TrashIcon className='text-err h-4 w-4' />
+            </Button>
           </div>
-        )}
-        <PatternCombobox
-          kind={kind}
-          entries={entries}
-          // Keep the focus in the list of suggestions, so that it stays open.
-          onAdd={(entry) => append(entry, { shouldFocus: false })}
-          onRemove={remove}
-          projectSuggestions={projectSuggestions}
-          projectSuggestionsLoading={projectSuggestionsLoading}
-        />
-      </AccordionContent>
-    </AccordionItem>
+        );
+      })}
+      {included > 0 && (
+        <div className='text-muted-foreground text-sm'>
+          {texts[kind].includeNote}
+        </div>
+      )}
+      {leavesNothing && projectSuggestions && (
+        <div
+          role='alert'
+          className='border-warn flex items-start gap-2 rounded-md border px-3 py-2 text-sm'
+        >
+          <TriangleAlert className='text-warn mt-0.5 size-4 shrink-0' />
+          <span>
+            {entries.length === 1
+              ? 'This pattern would '
+              : 'Together, these patterns would '}
+            {texts[kind].leavesNothing(
+              remaining.total,
+              describeRun(projectSuggestions)
+            )}
+          </span>
+        </div>
+      )}
+      <PatternCombobox
+        kind={kind}
+        entries={entries}
+        // Keep the focus in the list of suggestions, so that it stays open.
+        onAdd={(entry) => append(entry, { shouldFocus: false })}
+        onRemove={remove}
+        projectSuggestions={projectSuggestions}
+        projectSuggestionsLoading={projectSuggestionsLoading}
+      />
+    </div>
   );
 };
 

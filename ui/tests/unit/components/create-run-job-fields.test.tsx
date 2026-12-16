@@ -25,7 +25,6 @@ import type { ReactNode } from 'react';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
 
-import { Accordion } from '@/components/ui/accordion';
 import {
   getDefaultPluginSelections,
   type CreateRunFormValues,
@@ -95,7 +94,7 @@ const packageManagerPlugins = [
 ];
 const permissions = createPermissions();
 const secrets = createPluginSecrets();
-const formDefaultValues = createFormDefaultValues({
+const baseFormDefaultValues = createFormDefaultValues({
   plugins: {
     advisorPlugins,
     scannerPlugins,
@@ -105,7 +104,14 @@ const formDefaultValues = createFormDefaultValues({
   },
   isSuperuser: true,
 });
-const onToggle = () => {};
+// Every job is enabled, so that the sections show their settings.
+const formDefaultValues = {
+  ...baseFormDefaultValues,
+  jobConfigs: {
+    ...baseFormDefaultValues.jobConfigs,
+    notifier: { ...baseFormDefaultValues.jobConfigs.notifier, enabled: true },
+  },
+};
 const defaultPluginSelections = getDefaultPluginSelections([], {
   advisorPlugins,
   scannerPlugins,
@@ -117,7 +123,6 @@ const defaultPluginSelections = getDefaultPluginSelections([], {
 
 type JobFieldsTestCase = {
   name: string;
-  sectionValue: string;
   contentLabel: string;
   render: (form: UseFormReturn<CreateRunFormValues>) => ReactNode;
 };
@@ -129,19 +134,15 @@ const AnalyzerFieldsHarness = () => {
 
   return (
     <FormProvider {...form}>
-      <Accordion type='multiple' defaultValue={['analyzer']}>
-        <AnalyzerFields
-          form={form}
-          defaultPluginSelections={defaultPluginSelections}
-          value='analyzer'
-          onToggle={onToggle}
-          isSuperuser
-          packageCurationProviderPlugins={packageCurationProviderPlugins}
-          packageManagerPlugins={packageManagerPlugins}
-          pluginSecrets={secrets}
-          permissions={permissions}
-        />
-      </Accordion>
+      <AnalyzerFields
+        form={form}
+        defaultPluginSelections={defaultPluginSelections}
+        isSuperuser
+        packageCurationProviderPlugins={packageCurationProviderPlugins}
+        packageManagerPlugins={packageManagerPlugins}
+        pluginSecrets={secrets}
+        permissions={permissions}
+      />
     </FormProvider>
   );
 };
@@ -149,14 +150,11 @@ const AnalyzerFieldsHarness = () => {
 const testCases: JobFieldsTestCase[] = [
   {
     name: 'advisor',
-    sectionValue: 'advisor',
     contentLabel: 'Skip excluded',
     render: (form) => (
       <AdvisorFields
         form={form}
         defaultPluginSelections={defaultPluginSelections}
-        value='advisor'
-        onToggle={onToggle}
         advisorPlugins={advisorPlugins}
         secrets={secrets}
         isSuperuser
@@ -165,14 +163,11 @@ const testCases: JobFieldsTestCase[] = [
   },
   {
     name: 'evaluator',
-    sectionValue: 'evaluator',
     contentLabel: 'Package configuration providers',
     render: (form) => (
       <EvaluatorFields
         form={form}
         defaultPluginSelections={defaultPluginSelections}
-        value='evaluator'
-        onToggle={onToggle}
         isSuperuser
         packageConfigurationProviderPlugins={
           packageConfigurationProviderPlugins
@@ -183,27 +178,16 @@ const testCases: JobFieldsTestCase[] = [
   },
   {
     name: 'notifier',
-    sectionValue: 'notifier',
     contentLabel: 'Recipient addresses',
-    render: (form) => (
-      <NotifierFields
-        form={form}
-        value='notifier'
-        onToggle={onToggle}
-        isSuperuser
-      />
-    ),
+    render: (form) => <NotifierFields form={form} isSuperuser />,
   },
   {
     name: 'reporter',
-    sectionValue: 'reporter',
     contentLabel: 'Report formats',
     render: (form) => (
       <ReporterFields
         form={form}
         defaultPluginSelections={defaultPluginSelections}
-        value='reporter'
-        onToggle={onToggle}
         reporterPlugins={reporterPlugins}
         isSuperuser
         packageConfigurationProviderPlugins={
@@ -215,14 +199,11 @@ const testCases: JobFieldsTestCase[] = [
   },
   {
     name: 'scanner',
-    sectionValue: 'scanner',
     contentLabel: 'Skip concluded',
     render: (form) => (
       <ScannerFields
         form={form}
         defaultPluginSelections={defaultPluginSelections}
-        value='scanner'
-        onToggle={onToggle}
         scannerPlugins={scannerPlugins}
         secrets={secrets}
         isSuperuser
@@ -233,18 +214,69 @@ const testCases: JobFieldsTestCase[] = [
 
 describe('create run job fields', () => {
   it.each(testCases)(
-    'renders the $name controls inside an open accordion',
-    ({ sectionValue, contentLabel, render }) => {
+    'renders the $name controls while the job is enabled',
+    ({ contentLabel, render }) => {
       const markup = renderWithForm(render, {
         defaultValues: formDefaultValues,
-        openAccordion: sectionValue,
       });
 
       expect(markup).toContain(contentLabel);
     }
   );
 
-  it('renders the analyzer controls inside an open accordion', async () => {
+  it('names the fields of each recipient of the notifier', async () => {
+    const user = userEvent.setup();
+    renderWithStableForm((form) => <NotifierFields form={form} isSuperuser />, {
+      defaultValues: formDefaultValues,
+    });
+
+    const add = screen.getByRole('button', { name: 'Add recipient address' });
+    await user.click(add);
+    await user.click(add);
+
+    expect(
+      screen.getByRole('textbox', { name: 'E-mail address 2' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove recipient 2' })
+    ).toBeInTheDocument();
+  });
+
+  it('collapses a disabled job to its header and shows its settings on request', async () => {
+    const user = userEvent.setup();
+    renderWithStableForm(
+      (form) => (
+        <AdvisorFields
+          form={form}
+          defaultPluginSelections={defaultPluginSelections}
+          advisorPlugins={advisorPlugins}
+          secrets={secrets}
+          isSuperuser
+        />
+      ),
+      {
+        defaultValues: {
+          ...formDefaultValues,
+          jobConfigs: {
+            ...formDefaultValues.jobConfigs,
+            advisor: {
+              ...formDefaultValues.jobConfigs.advisor,
+              enabled: false,
+            },
+          },
+        },
+      }
+    );
+
+    expect(screen.getByText('Not included in this run')).toBeInTheDocument();
+    expect(screen.queryByText('Skip excluded')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Show settings' }));
+
+    expect(screen.getByText('Skip excluded')).toBeInTheDocument();
+  });
+
+  it('renders the analyzer controls', async () => {
     const markup = await renderStaticWithRouter(<AnalyzerFieldsHarness />, {
       path: '/organizations/1/products/2/repositories/3',
       routes: [
@@ -306,14 +338,12 @@ describe('create run job fields', () => {
         <EvaluatorFields
           form={form}
           defaultPluginSelections={defaultPluginSelections}
-          value='evaluator'
-          onToggle={onToggle}
           isSuperuser
           packageConfigurationProviderPlugins={providers}
           secrets={secrets}
         />
       ),
-      { defaultValues: values, openAccordion: 'evaluator' }
+      { defaultValues: values }
     );
 
     const positions = ['Gamma', 'Alpha', 'Beta'].map((id) =>
@@ -326,20 +356,16 @@ describe('create run job fields', () => {
   it('hides the reporter package configuration providers once the evaluator is enabled', () => {
     const { form } = renderWithStableForm(
       (form) => (
-        <Accordion type='multiple' defaultValue={['reporter']}>
-          <ReporterFields
-            form={form}
-            defaultPluginSelections={defaultPluginSelections}
-            value='reporter'
-            onToggle={onToggle}
-            reporterPlugins={reporterPlugins}
-            isSuperuser
-            packageConfigurationProviderPlugins={
-              packageConfigurationProviderPlugins
-            }
-            secrets={secrets}
-          />
-        </Accordion>
+        <ReporterFields
+          form={form}
+          defaultPluginSelections={defaultPluginSelections}
+          reporterPlugins={reporterPlugins}
+          isSuperuser
+          packageConfigurationProviderPlugins={
+            packageConfigurationProviderPlugins
+          }
+          secrets={secrets}
+        />
       ),
       {
         defaultValues: {
@@ -372,19 +398,15 @@ describe('create run job fields', () => {
     const user = userEvent.setup();
     const { StableFormHarness } = createStableFormHarness(
       (form) => (
-        <Accordion type='multiple' defaultValue={['analyzer']}>
-          <AnalyzerFields
-            form={form}
-            defaultPluginSelections={defaultPluginSelections}
-            value='analyzer'
-            onToggle={onToggle}
-            isSuperuser
-            packageCurationProviderPlugins={packageCurationProviderPlugins}
-            packageManagerPlugins={packageManagerPlugins}
-            pluginSecrets={secrets}
-            permissions={permissions}
-          />
-        </Accordion>
+        <AnalyzerFields
+          form={form}
+          defaultPluginSelections={defaultPluginSelections}
+          isSuperuser
+          packageCurationProviderPlugins={packageCurationProviderPlugins}
+          packageManagerPlugins={packageManagerPlugins}
+          pluginSecrets={secrets}
+          permissions={permissions}
+        />
       ),
       {
         defaultValues: {
