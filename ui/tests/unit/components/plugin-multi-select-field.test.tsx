@@ -278,6 +278,42 @@ describe('PluginMultiSelectField', () => {
     expect(getValues().mustRunAfter.A).toEqual(['B']);
   });
 
+  it('moves the focus to the plugin when a reset option has no input to focus', async () => {
+    const user = userEvent.setup();
+    // A secret option whose secret is gone, with no secrets left to pick, shows a message
+    // instead of a select.
+    const plugin = createPluginDescriptor({
+      id: 'A',
+      displayName: 'Plugin A',
+      options: [
+        {
+          name: 'token',
+          type: 'SECRET',
+          description: 'The token.',
+          isFixed: false,
+          isNullable: false,
+          isRequired: false,
+        },
+      ],
+    });
+    renderField({
+      plugins: [plugin],
+      defaultValues: {
+        plugins: ['A'],
+        config: { A: { options: {}, secrets: { token: 'gone' } } },
+      },
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Reset token to its default' })
+    );
+
+    expect(document.activeElement).toHaveAttribute(
+      'data-slot',
+      'accordion-trigger'
+    );
+  });
+
   describe('reset to defaults button', () => {
     const resetButton = () =>
       screen.queryByRole('button', { name: 'Reset to defaults' });

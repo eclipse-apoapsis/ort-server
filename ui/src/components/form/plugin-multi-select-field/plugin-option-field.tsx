@@ -17,6 +17,7 @@
  * License-Filename: LICENSE
  */
 
+import { RotateCcwIcon } from 'lucide-react';
 import type {
   Control,
   ControllerRenderProps,
@@ -26,14 +27,17 @@ import type {
 
 import type { PreconfiguredPluginOption, Secret } from '@/api';
 import { Badge } from '@/components/ui/badge.tsx';
+import { Button } from '@/components/ui/button';
 import {
   FormDescription,
   FormField,
   FormItem,
   FormLabel,
 } from '@/components/ui/form';
+import { useFormField } from '@/components/ui/form-context';
 import {
   isOptionValueMissing,
+  optionDefaultFormValue,
   optionDiffersFromDefault,
 } from '@/helpers/plugin-options';
 import { cn } from '@/lib/utils';
@@ -94,6 +98,68 @@ const renderOptionInput = (
 };
 
 /**
+ * The value that resets an option to its default. An option without a default goes back to the
+ * empty value of its input, which counts as not set and is not sent. It cannot be `undefined`,
+ * because the form shows the value a field started with instead of `undefined`. A boolean has
+ * no empty value, so an option without a default is not reset then.
+ */
+const optionResetValue = (option: PreconfiguredPluginOption) => {
+  // An optional enum is reset as its "Reset to default" entry does it: without a value, so that
+  // the default applies even if it changes when the plugins are loaded again.
+  if (option.type === 'ENUM' && !option.isRequired) return '';
+  if (option.defaultValue != null) return optionDefaultFormValue(option);
+  if (option.type === 'BOOLEAN') return undefined;
+  return option.type === 'ENUM_LIST' || option.type === 'STRING_LIST' ? [] : '';
+};
+
+/** Check whether an option has a value to reset to, see `optionResetValue`. */
+const canResetOption = (option: PreconfiguredPluginOption) =>
+  option.type !== 'BOOLEAN' || option.defaultValue != null;
+
+/** A button that resets a modified option to its default and moves the focus to its input. */
+const ResetOptionButton = ({
+  option,
+  onReset,
+}: {
+  option: PreconfiguredPluginOption;
+  onReset: () => void;
+}) => {
+  const { formItemId } = useFormField();
+
+  return (
+    <Button
+      type='button'
+      variant='ghost'
+      size='xs'
+      aria-label={`Reset ${option.name} to its default`}
+      title='Reset to default'
+      onClick={(event) => {
+        const item = event.currentTarget.closest('[data-slot="form-item"]');
+        onReset();
+        // The button goes away with the change, so the focus would otherwise be lost. A select
+        // does not carry the id of the form item, so its trigger is looked up in the item.
+        const input =
+          document.getElementById(formItemId) ??
+          item?.querySelector<HTMLElement>(
+            'input:not([type="hidden"]), [role="combobox"]'
+          );
+        input?.focus();
+        // A secret option without any secrets to pick shows a message instead of an input, so
+        // the focus moves to the plugin's header then.
+        if (!input || document.activeElement !== input) {
+          item
+            ?.closest('[data-slot="accordion-item"]')
+            ?.querySelector<HTMLElement>('[data-slot="accordion-trigger"]')
+            ?.focus();
+        }
+      }}
+    >
+      <RotateCcwIcon />
+    </Button>
+  );
+};
+
+/**
  * A form field for one plugin option: its name and type, an input matching the type, its
  * description, and a notice if an administrator has fixed the value.
  */
@@ -108,6 +174,8 @@ export const PluginOptionField = <TFieldValues extends FieldValues>({
     control={control}
     name={name}
     render={({ field }) => {
+      const isModified =
+        enabled && optionDiffersFromDefault(option, field.value);
       const label = (
         <FormLabel>
           {option.name}
@@ -128,7 +196,7 @@ export const PluginOptionField = <TFieldValues extends FieldValues>({
                 REQUIRED
               </Badge>
             )}
-          {enabled && optionDiffersFromDefault(option, field.value) && (
+          {isModified && (
             <Badge
               variant='small'
               className='bg-warn-soft text-warn'
@@ -138,6 +206,13 @@ export const PluginOptionField = <TFieldValues extends FieldValues>({
             </Badge>
           )}
         </FormLabel>
+      );
+      // The button sits beside the label, as a label must not contain another control.
+      const resetButton = isModified && canResetOption(option) && (
+        <ResetOptionButton
+          option={option}
+          onReset={() => field.onChange(optionResetValue(option))}
+        />
       );
       // The inputs do not depend on the form's value types, so drop them here.
       const input = renderOptionInput(
@@ -155,10 +230,14 @@ export const PluginOptionField = <TFieldValues extends FieldValues>({
             <div className='flex items-center gap-2'>
               {input}
               {label}
+              {resetButton}
             </div>
           ) : (
             <>
-              {label}
+              <div className='flex items-center gap-1'>
+                {label}
+                {resetButton}
+              </div>
               {input}
             </>
           )}
