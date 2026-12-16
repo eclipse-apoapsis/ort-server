@@ -850,7 +850,9 @@ describe('CreateRunForm', () => {
       .getByText('Enabled package managers')
       .closest<HTMLElement>('[data-slot="form-item"]')!;
     await user.click(
-      within(packageManagers).getByRole('button', { name: 'Reset to defaults' })
+      within(packageManagers).getByRole('button', {
+        name: 'Reset selection to defaults',
+      })
     );
 
     await waitFor(() =>

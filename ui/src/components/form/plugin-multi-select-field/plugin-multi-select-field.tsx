@@ -17,13 +17,15 @@
  * License-Filename: LICENSE
  */
 
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   get,
   useFormState,
+  useWatch,
   type ControllerRenderProps,
   type FieldPathByValue,
   type FieldValues,
+  type Path,
   type UseFormReturn,
 } from 'react-hook-form';
 
@@ -45,7 +47,7 @@ import { PluginSettings } from './plugin-settings';
 import { ResetToDefaultsButton } from './reset-to-defaults-button';
 import { SelectAllCheckbox } from './select-all-checkbox';
 import type { ScannerScope } from './types';
-import { fieldPath } from './utils';
+import { fieldPath, selectionDiffersFromDefaults } from './utils';
 
 type PluginMultiSelectFieldProps<
   TFieldValues extends FieldValues,
@@ -80,8 +82,8 @@ type PluginMultiSelectFieldProps<
    */
   enableReordering?: boolean;
   /**
-   * The plugins that are selected by default. When provided, a button is shown that
-   * replaces the current selection with these plugins.
+   * The plugins that are selected by default. When provided, a button replaces the current
+   * selection with these plugins, shown while the selection differs from them.
    */
   defaultPluginIds?: readonly string[];
   /** The default scanner scopes of the default plugins, if the plugins have scopes. */
@@ -175,6 +177,24 @@ const PluginMultiSelectFieldContent = <
     ),
   });
   const pluginIds = plugins.map((plugin) => plugin.id);
+  const selectAllRef = useRef<HTMLButtonElement>(null);
+
+  // The scanner scopes, to tell whether resetting the selection would change them.
+  const scannerScopes = useWatch({
+    control: form.control,
+    name: (scannerScopeName ?? field.name) as Path<TFieldValues>,
+    disabled: !scannerScopeName,
+  }) as Record<string, ScannerScope | undefined> | undefined;
+  // Offer the reset only while it would change something.
+  const canResetToDefaults =
+    defaultPluginIds !== undefined &&
+    selectionDiffersFromDefaults({
+      selectedIds: (field.value ?? []) as string[],
+      defaultIds: defaultPluginIds,
+      ordered: enableReordering,
+      scopes: scannerScopeName ? scannerScopes : undefined,
+      defaultScopes: defaultScannerScopes,
+    });
 
   // Expand a plugin with settings when it is enabled, and collapse it when it is disabled.
   const setSelected = (
@@ -255,13 +275,19 @@ const PluginMultiSelectFieldContent = <
       headerActions={
         <div className='flex items-center justify-between'>
           <SelectAllCheckbox
+            checkboxRef={selectAllRef}
             state={selection.allState}
             onChange={setAllSelected}
           />
           <div className='flex items-center gap-2'>
-            {defaultPluginIds && (
+            {defaultPluginIds && canResetToDefaults && (
               <ResetToDefaultsButton
-                onClick={() => resetToDefaults(defaultPluginIds)}
+                onClick={() => {
+                  resetToDefaults(defaultPluginIds);
+                  // The button goes away after the reset, so move the focus to a control
+                  // that stays.
+                  selectAllRef.current?.focus();
+                }}
               />
             )}
             {expandableIds.length > 0 && (

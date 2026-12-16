@@ -18,7 +18,7 @@
  */
 
 import type { CheckedState } from '@radix-ui/react-checkbox';
-import { useId } from 'react';
+import { useId, type Ref } from 'react';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -27,11 +27,13 @@ type SelectAllCheckboxProps = {
   /** Checked when all plugins are enabled, indeterminate when some are. */
   state: CheckedState;
   onChange: (selected: boolean) => void;
+  checkboxRef?: Ref<HTMLButtonElement>;
 };
 
 export const SelectAllCheckbox = ({
   state,
   onChange,
+  checkboxRef,
 }: SelectAllCheckboxProps) => {
   // Several plugin fields can be shown at once, so each needs its own id.
   const id = useId();
@@ -39,6 +41,7 @@ export const SelectAllCheckbox = ({
   return (
     <div className='flex items-center space-x-3'>
       <Checkbox
+        ref={checkboxRef}
         id={id}
         checked={state}
         onCheckedChange={(checked) => onChange(checked === true)}

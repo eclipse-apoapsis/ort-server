@@ -316,12 +316,32 @@ describe('PluginMultiSelectField', () => {
 
   describe('reset to defaults button', () => {
     const resetButton = () =>
-      screen.queryByRole('button', { name: 'Reset to defaults' });
+      screen.queryByRole('button', { name: 'Reset selection to defaults' });
 
     it('is not shown without a default selection', () => {
       renderField();
 
       expect(resetButton()).not.toBeInTheDocument();
+    });
+
+    it('is shown only while the selection differs from the default plugins', async () => {
+      const user = userEvent.setup();
+      renderField({
+        withScannerScope: true,
+        defaultValues: { plugins: ['A'], scopes: { A: 'projects' } },
+        defaultPluginIds: ['A'],
+        defaultScannerScopes: { A: 'projects' },
+      });
+
+      expect(resetButton()).not.toBeInTheDocument();
+
+      await user.click(pluginCheckbox('Plugin B'));
+      expect(resetButton()).toBeInTheDocument();
+
+      await user.click(resetButton()!);
+      expect(resetButton()).not.toBeInTheDocument();
+      // The button goes away, so the focus moves to the checkbox that enables all plugins.
+      expect(selectAllCheckbox()).toHaveFocus();
     });
 
     it('replaces the selection with the default plugins', async () => {
