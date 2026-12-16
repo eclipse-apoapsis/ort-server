@@ -162,6 +162,35 @@ describe('createRunFormSchema', () => {
     ]);
   });
 
+  it('validates the required plugin options of a job only while the job is enabled', () => {
+    const advisorPlugin = createPluginDescriptor({
+      id: 'OSV',
+      type: 'ADVISOR',
+      options: [
+        {
+          name: 'serverUrl',
+          description: 'The OSV server URL.',
+          type: 'STRING',
+          isFixed: false,
+          isNullable: false,
+          isRequired: true,
+        },
+      ],
+    });
+    const schema = createRunFormSchema([advisorPlugin], [], [], [], [], []);
+    const formData = createValidFormData();
+    formData.jobConfigs.advisor.advisors = ['OSV'];
+    formData.jobConfigs.advisor.config = {
+      OSV: { options: {}, secrets: {} },
+    };
+
+    formData.jobConfigs.advisor.enabled = false;
+    expect(schema.safeParse(formData).success).toBe(true);
+
+    formData.jobConfigs.advisor.enabled = true;
+    expect(schema.safeParse(formData).success).toBe(false);
+  });
+
   it('validates reporter package configuration providers when evaluator is disabled', () => {
     const schema = createRunFormSchema(
       [],

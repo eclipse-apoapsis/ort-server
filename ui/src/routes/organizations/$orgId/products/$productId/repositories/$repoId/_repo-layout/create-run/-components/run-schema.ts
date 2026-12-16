@@ -151,6 +151,8 @@ export const createRunFormSchema = (
             config: z.object(advisorConfigSchema).optional(),
           })
           .superRefine((data, ctx) => {
+            // A disabled job is left out of the run, so the options of its plugins do not matter.
+            if (!data.enabled) return;
             validateRequiredPluginOptions(
               advisorPlugins,
               data.advisors,
@@ -177,6 +179,8 @@ export const createRunFormSchema = (
             config: z.object(scannerConfigSchema).optional(),
           })
           .superRefine((data, ctx) => {
+            // A disabled job is left out of the run, so the options of its plugins do not matter.
+            if (!data.enabled) return;
             validateRequiredPluginOptions(
               scannerPlugins,
               data.scanners,
@@ -213,6 +217,8 @@ export const createRunFormSchema = (
               .optional(),
           })
           .superRefine((data, ctx) => {
+            // A disabled job is left out of the run, so the options of its plugins do not matter.
+            if (!data.enabled) return;
             validateRequiredPluginOptions(
               reporterPlugins,
               data.formats,
