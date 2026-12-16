@@ -22,7 +22,7 @@
 # setting file permissions for the user, setting up certificates, etc. And, it defines the temurin base image.
 
 ARG CREDENTIAL_HELPER_VERSION=0.2.1
-ARG TEMURIN_VERSION=25.0.5.1_2-jdk-noble@sha256:e1a6ad3d4280bd8c0e501c240b51c85534caf2322a2ae9156fc64ed263f3892f
+ARG TEMURIN_VERSION=25.0.5.1_2-jdk-noble@sha256:d3d20a08e97fab1a351c42d90299f8af205227884cbf282e15d58026c887668a
 
 FROM alpine:3.25 AS credential-helper
 
