@@ -20,6 +20,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useParams } from '@tanstack/react-router';
 import {
+  Braces,
   History,
   Loader2,
   PlusIcon,
@@ -57,8 +58,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import type { HelpTopic } from '@/help/topics';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -103,7 +102,11 @@ import {
   flattenErrors,
   type CreateRunFormValues,
 } from './run-schema';
-import { summarizeKeyValues, summarizeSource } from './section-summaries';
+import {
+  pluralize,
+  summarizeKeyValues,
+  summarizeSource,
+} from './section-summaries';
 
 type CreateRunPermissions = {
   organization: OrganizationPermissions | undefined;
@@ -152,9 +155,38 @@ export const CreateRunForm = ({
   rerun,
   secrets,
 }: CreateRunFormProps) => {
-  const [isTest, setIsTest] = useState(false);
+  const [showRequest, setShowRequest] = useState(false);
   // A run must not be created without knowing which plugins are available.
   const pluginsUnavailable = pluginsLoading || pluginsLoadFailed;
+
+  const requestShown = showRequest && !pluginsUnavailable;
+  // Move to the request when it is opened from the bar at the bottom, but not when it comes back
+  // after the plugins are loaded again. The request stands above the bar, so the focus moves
+  // with it.
+  const scrollToRequestPending = useRef(false);
+  useEffect(() => {
+    if (!requestShown || !scrollToRequestPending.current) return;
+    scrollToRequestPending.current = false;
+    const request = document.getElementById(REQUEST_PREVIEW_ID);
+    request?.focus({ preventScroll: true });
+    scrollToElement(request, 'start');
+  }, [requestShown]);
+
+  // Keep a field that gets the focus clear of the bar at the bottom, which covers the page.
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.scrollPaddingBottom = `${bar.offsetHeight}px`;
+    });
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.scrollPaddingBottom = '';
+    };
+  }, []);
 
   // Memoize the grouping so that its identity only changes with the plugins.
   const pluginGroups = useMemo((): PluginGroups => {
@@ -350,6 +382,8 @@ export const CreateRunForm = ({
     await onSubmit(formValuesToPayload(values, plugins));
   }
 
+  const errorCount = flattenErrors(form.formState.errors).length;
+
   return (
     <div className='flex flex-col gap-8'>
       <PageHeader
@@ -457,62 +491,76 @@ export const CreateRunForm = ({
                 <NotifierFields form={form} isSuperuser={isSuperuser} />
               </>
             )}
-            <div className='flex flex-col items-start gap-4 border-t pt-6'>
-              {Object.keys(form.formState.errors).length > 0 && (
-                <div className='text-destructive text-sm font-medium'>
-                  {flattenErrors(form.formState.errors).map(
-                    ({ path, message }) => (
-                      <div key={path}>
-                        <strong>{path}:</strong> {message}
-                      </div>
-                    )
-                  )}
-                </div>
-              )}
-              <div className='flex w-full items-center justify-between'>
-                <Button
-                  type='submit'
-                  disabled={isSubmitting || pluginsUnavailable}
-                >
-                  {pluginsLoading ? (
-                    <>
-                      <Loader2 size={16} className='animate-spin' />
-                      Loading available plugins...
-                    </>
-                  ) : pluginsLoadFailed ? (
-                    <>
-                      <TriangleAlert size={16} />
-                      The plugins could not be loaded
-                    </>
-                  ) : isSubmitting ? (
-                    <>
-                      <span className='sr-only'>Creating run...</span>
-                      <Loader2 size={16} className='mx-3 animate-spin' />
-                    </>
-                  ) : (
-                    'Create'
-                  )}
-                </Button>
-                <div className='flex items-center space-x-2'>
-                  <Switch
-                    id='test-form'
-                    checked={isTest}
-                    disabled={pluginsUnavailable}
-                    onCheckedChange={setIsTest}
-                  />
-                  <Label className='text-muted-foreground' htmlFor='test-form'>
-                    Show payload
-                  </Label>
-                </div>
+            {Object.keys(form.formState.errors).length > 0 && (
+              <div className='text-destructive text-sm font-medium'>
+                {flattenErrors(form.formState.errors).map(
+                  ({ path, message }) => (
+                    <div key={path}>
+                      <strong>{path}:</strong> {message}
+                    </div>
+                  )
+                )}
               </div>
-              {isTest && !pluginsUnavailable && (
-                <PayloadView
-                  id='payload'
-                  title='Form payload'
-                  description='You can copy this payload to use it when triggering runs via the API or CLI.'
-                  payload={formValuesToPayload(watchedValues, plugins)}
-                />
+            )}
+            {showRequest && !pluginsUnavailable && (
+              <RequestPreview
+                payload={formValuesToPayload(watchedValues, plugins)}
+              />
+            )}
+            {/* Starting the run stays in view at the bottom of the page. */}
+            <div
+              ref={barRef}
+              className='bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky bottom-0 z-20 -mx-4 -mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 backdrop-blur'
+            >
+              <Button
+                type='submit'
+                disabled={isSubmitting || pluginsUnavailable}
+              >
+                {pluginsLoading ? (
+                  <>
+                    <Loader2 size={16} className='animate-spin' />
+                    Loading available plugins...
+                  </>
+                ) : pluginsLoadFailed ? (
+                  <>
+                    <TriangleAlert size={16} />
+                    The plugins could not be loaded
+                  </>
+                ) : isSubmitting ? (
+                  <>
+                    <span className='sr-only'>Starting run...</span>
+                    <Loader2 size={16} className='mx-3 animate-spin' />
+                  </>
+                ) : (
+                  'Start run'
+                )}
+              </Button>
+              {rerun && (
+                <span className='text-muted-foreground text-xs'>
+                  Based on run {rerun.index}
+                </span>
               )}
+              {errorCount > 0 && (
+                <span className='text-err text-xs font-medium'>
+                  {pluralize(errorCount, 'problem')} to fix
+                </span>
+              )}
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='ml-auto'
+                aria-expanded={requestShown}
+                aria-controls={requestShown ? REQUEST_PREVIEW_ID : undefined}
+                disabled={pluginsUnavailable}
+                onClick={() => {
+                  scrollToRequestPending.current = !showRequest;
+                  setShowRequest(!showRequest);
+                }}
+              >
+                <Braces />
+                View request
+              </Button>
             </div>
           </form>
         </div>
@@ -525,18 +573,44 @@ const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Scroll to a section and move the focus to its heading. */
-const goToSection = (section: SectionId) => {
+const scrollToElement = (
+  element: Element | null | undefined,
+  block: ScrollLogicalPosition
+) => {
   // `scrollIntoView` is missing in jsdom.
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  document.getElementById(sectionDomId(section))?.scrollIntoView?.({
-    block: 'start',
+  element?.scrollIntoView?.({
+    block,
     behavior: prefersReducedMotion() ? 'auto' : 'smooth',
   });
+};
+
+/** Scroll to a section and move the focus to its heading. */
+const goToSection = (section: SectionId) => {
+  scrollToElement(document.getElementById(sectionDomId(section)), 'start');
   document
     .getElementById(sectionHeadingId(section))
     ?.focus({ preventScroll: true });
 };
+
+const REQUEST_PREVIEW_ID = 'create-run-request';
+
+/** The request that starting the run sends, for use with the API or the CLI. */
+const RequestPreview = ({ payload }: { payload: unknown }) => (
+  <section
+    id={REQUEST_PREVIEW_ID}
+    tabIndex={-1}
+    aria-label='Request'
+    className='flex scroll-mt-16 flex-col border-t pt-2'
+  >
+    <PayloadView
+      id='payload'
+      title='Request'
+      description='You can copy this payload to use it when triggering runs via the API or CLI.'
+      payload={payload}
+    />
+  </section>
+);
 
 /** The list of the sections beside the form, with the state of each job and the errors. */
 const SectionNav = ({

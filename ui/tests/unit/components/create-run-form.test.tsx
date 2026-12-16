@@ -176,7 +176,8 @@ const enabledPackageManagers = ['Maven', 'NPM', 'Unmanaged'];
 const showPayload = async (
   user: ReturnType<typeof renderCreateRunForm>['user']
 ) => {
-  await user.click(await screen.findByRole('switch', { name: 'Show payload' }));
+  await user.click(await screen.findByRole('button', { name: 'View request' }));
+  expect(screen.getByRole('region', { name: 'Request' })).toHaveFocus();
   return screen.getByLabelText(
     'You can copy this payload to use it when triggering runs via the API or CLI.'
   ) as HTMLTextAreaElement;
@@ -406,17 +407,17 @@ describe('CreateRunForm', () => {
       name: 'Loading available plugins...',
     });
     expect(button).toBeDisabled();
-    expect(within(button).queryByText('Creating run...')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Create' })).toBeNull();
+    expect(within(button).queryByText('Starting run...')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start run' })).toBeNull();
     expect(screen.queryByRole('switch', { name: 'Advisor' })).toBeNull();
-    expect(screen.getByRole('switch', { name: 'Show payload' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'View request' })).toBeDisabled();
 
     await user.type(screen.getByLabelText('Revision'), 'feature');
     await user.click(screen.getByRole('button', { name: 'Swap plugins' }));
     expect(screen.getByLabelText('Revision')).toHaveValue('feature');
     expect(screen.queryByText('Loading available plugins...')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Create' })).toBeEnabled();
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    expect(screen.getByRole('button', { name: 'Start run' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         revision: 'feature',
@@ -455,9 +456,9 @@ describe('CreateRunForm', () => {
       name: 'The plugins could not be loaded',
     });
     expect(button).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Create' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start run' })).toBeNull();
     expect(screen.queryByRole('switch', { name: 'Advisor' })).toBeNull();
-    expect(screen.getByRole('switch', { name: 'Show payload' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'View request' })).toBeDisabled();
 
     await user.type(screen.getByLabelText('Revision'), 'feature');
     await user.click(button);
@@ -472,7 +473,7 @@ describe('CreateRunForm', () => {
     await user.click(getJobSwitch('Advisor'));
     await user.type(screen.getByLabelText(/serverUrl/), 'https://osv.dev');
     await user.click(getJobSwitch('Scanner'));
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
 
     expect(onSubmit).toHaveBeenCalledOnce();
     expect(onSubmit).toHaveBeenCalledWith({
@@ -526,7 +527,7 @@ describe('CreateRunForm', () => {
     await user.type(await screen.findByLabelText('Revision'), 'main{Enter}');
     expect(onSubmit).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0]![0].revision).toBe('main');
   });
@@ -534,9 +535,9 @@ describe('CreateRunForm', () => {
   it('shows validation errors without submitting an invalid form', async () => {
     const { onSubmit, user } = renderCreateRunForm();
 
-    await screen.findByRole('button', { name: 'Create' });
+    await screen.findByRole('button', { name: 'Start run' });
     await user.click(getJobSwitch('Advisor'));
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
 
     expect(
       await screen.findByText(
@@ -546,19 +547,34 @@ describe('CreateRunForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('names the run a rerun is based on next to the button that starts the run', async () => {
+    renderCreateRunForm(vi.fn(), {
+      rerun: createOrtRun({
+        index: 12,
+        revision: '',
+        path: '',
+        jobConfigs: {},
+      }),
+    });
+
+    await screen.findByRole('button', { name: 'Start run' });
+
+    expect(screen.getByText('Based on run 12')).toBeInTheDocument();
+  });
+
   it('lists the sections with the jobs that are off and the sections with errors', async () => {
     const { user } = renderCreateRunForm();
     const nav = await screen.findByRole('navigation', {
       name: 'Form sections',
     });
-    await screen.findByRole('button', { name: 'Create' });
+    await screen.findByRole('button', { name: 'Start run' });
 
     expect(
       within(nav).getByRole('link', { name: 'Scanner, off' })
     ).toBeInTheDocument();
 
     await user.click(getJobSwitch('Advisor'));
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
 
     expect(
       await within(nav).findByRole('link', { name: 'Advisor, has errors' })
@@ -622,7 +638,7 @@ describe('CreateRunForm', () => {
     await user.click(
       screen.getByRole('checkbox', { name: 'Enable New Advisor' })
     );
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(onSubmit).toHaveBeenCalledOnce();
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -742,7 +758,7 @@ describe('CreateRunForm', () => {
       screen.getByRole('button', { name: 'Add environment variable' })
     );
     await user.click(screen.getByRole('button', { name: 'More options' }));
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'A');
     await user.type(screen.getByRole('textbox', { name: 'Value' }), 'b');
 
@@ -758,7 +774,7 @@ describe('CreateRunForm', () => {
     expect(
       screen.getByRole('button', { name: 'More options' })
     ).toHaveAttribute('aria-expanded', 'false');
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(
       screen.getByRole('button', { name: 'More options' })
     ).toHaveAttribute('aria-expanded', 'true');
@@ -804,9 +820,9 @@ describe('CreateRunForm', () => {
   it('drops the errors of a job that is switched off after a failed start', async () => {
     const { user } = renderCreateRunForm();
 
-    await screen.findByRole('button', { name: 'Create' });
+    await screen.findByRole('button', { name: 'Start run' });
     await user.click(getJobSwitch('Advisor'));
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(
       await screen.findByRole('textbox', { name: /serverUrl/ })
     ).toBeInTheDocument();
@@ -833,7 +849,7 @@ describe('CreateRunForm', () => {
     );
     await screen.findByRole('switch', { name: 'Advisor' });
     await user.click(getJobSwitch('Advisor'));
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(
       await screen.findByText(
         'Required option "serverUrl" is missing for "OSV".'
@@ -847,7 +863,7 @@ describe('CreateRunForm', () => {
     expect(
       screen.queryByText('Required option "serverUrl" is missing for "OSV".')
     ).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(onSubmit).toHaveBeenCalledOnce();
   });
 
@@ -872,7 +888,7 @@ describe('CreateRunForm', () => {
     expect(screen.getByRole('textbox', { name: /serverUrl/ })).toHaveValue(
       'https://custom.example'
     );
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         jobConfigs: expect.objectContaining({
@@ -900,7 +916,7 @@ describe('CreateRunForm', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Swap plugins' })
     );
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         jobConfigs: expect.objectContaining({
@@ -976,7 +992,7 @@ describe('CreateRunForm', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Swap plugins' })
     );
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         jobConfigs: expect.objectContaining({
@@ -1024,7 +1040,7 @@ describe('CreateRunForm', () => {
     await screen.findByRole('switch', { name: 'Analyzer' });
     await user.click(screen.getByLabelText('Enable Gradle Legacy'));
     await user.click(screen.getByLabelText('Enable Gradle'));
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
     // The conflict is shown at the field and in the list of all errors.
     expect(await screen.findAllByText(conflict)).toHaveLength(2);
 
@@ -1074,7 +1090,7 @@ describe('CreateRunForm', () => {
       '1 excluded'
     );
 
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1098,7 +1114,7 @@ describe('CreateRunForm', () => {
     await user.click(
       screen.getByRole('option', { name: 'Exclude scopes matching runtime' })
     );
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
 
     expect(
       await within(screen.getByRole('group', { name: 'Scopes' })).findByText(
