@@ -667,6 +667,88 @@ describe('CreateRunForm', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
+  it.each([
+    { name: 'a new run', run: null, expanded: 'false' },
+    {
+      name: 'a rerun with an environment variable',
+      run: createOrtRun({
+        revision: '',
+        path: '',
+        jobConfigs: {
+          analyzer: {
+            environmentConfig: {
+              environmentVariables: [{ name: 'JAVA_HOME', value: '/opt/java' }],
+            },
+          },
+        },
+      }),
+      expanded: 'true',
+    },
+  ])(
+    'shows the rarely changed analyzer options from the start only on $name',
+    async ({ run, expanded }) => {
+      const plugins = [advisorPlugin, scannerPlugin, ...packageManagerPlugins];
+      renderSwappableForm(plugins, plugins, vi.fn(), run);
+
+      expect(
+        await screen.findByRole('button', { name: 'More options' })
+      ).toHaveAttribute('aria-expanded', expanded);
+    }
+  );
+
+  it('keeps the rarely changed analyzer options open while their error is fixed', async () => {
+    const { user } = renderCreateRunForm();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'More options' })
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Add environment variable' })
+    );
+    await user.click(screen.getByRole('button', { name: 'More options' }));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'A');
+    await user.type(screen.getByRole('textbox', { name: 'Value' }), 'b');
+
+    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveValue('b');
+    expect(
+      screen.getByRole('button', { name: 'More options' })
+    ).toHaveAttribute('aria-expanded', 'true');
+
+    // With an error back in them, the options can still be closed. The next start opens them
+    // again.
+    await user.clear(screen.getByRole('textbox', { name: 'Value' }));
+    await user.click(screen.getByRole('button', { name: 'More options' }));
+    expect(
+      screen.getByRole('button', { name: 'More options' })
+    ).toHaveAttribute('aria-expanded', 'false');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    expect(
+      screen.getByRole('button', { name: 'More options' })
+    ).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('names the fields of each environment variable', async () => {
+    const { user } = renderCreateRunForm();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'More options' })
+    );
+    const add = screen.getByRole('button', {
+      name: 'Add environment variable',
+    });
+    await user.click(add);
+    await user.click(add);
+
+    expect(screen.getByRole('textbox', { name: 'Name 2' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'Value 2' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove environment variable 2' })
+    ).toBeInTheDocument();
+  });
+
   it('sums up the values of the sections', async () => {
     const { user } = renderCreateRunForm();
 

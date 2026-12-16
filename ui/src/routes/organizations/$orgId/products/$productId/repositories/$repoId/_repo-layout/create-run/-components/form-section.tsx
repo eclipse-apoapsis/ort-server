@@ -17,6 +17,7 @@
  * License-Filename: LICENSE
  */
 
+import { ChevronRight } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import {
   get,
@@ -24,6 +25,7 @@ import {
   useFormState,
   useWatch,
   type Control,
+  type FieldPath,
   type FieldPathByValue,
 } from 'react-hook-form';
 
@@ -257,5 +259,65 @@ export const JobSection = ({
         </div>
       )}
     </section>
+  );
+};
+
+/**
+ * A disclosure for the rarely changed fields of a section. It opens by itself when one of the
+ * fields in it gets a validation error.
+ */
+export const MoreOptions = ({
+  control,
+  names,
+  defaultOpen = false,
+  children,
+}: {
+  control: FormControlOf;
+  /** The form paths of the fields inside, to open the disclosure on their errors. */
+  names: FieldPath<CreateRunFormValues>[];
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) => {
+  const contentId = useId();
+  const formState = useFormState({ control, name: names });
+  const hasErrors = names.some(
+    (name) => get(formState.errors, name) !== undefined
+  );
+  const [open, setOpen] = useState(defaultOpen || hasErrors);
+  // Errors open the fields when they show up and on each failed start. The fields then stay open
+  // while the errors are fixed, so that the field being typed into does not go away, but they can
+  // still be closed.
+  const errorKey = hasErrors ? formState.submitCount : undefined;
+  const [openedForErrors, setOpenedForErrors] = useState(errorKey);
+  if (errorKey !== openedForErrors) {
+    setOpenedForErrors(errorKey);
+    if (errorKey !== undefined) setOpen(true);
+  }
+
+  return (
+    <div className='flex flex-col gap-6'>
+      <Button
+        type='button'
+        variant='ghost'
+        size='sm'
+        className='-ml-2 w-fit'
+        aria-expanded={open}
+        aria-controls={open ? contentId : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        <ChevronRight
+          className={cn(
+            'transition-transform duration-150 motion-reduce:transition-none',
+            open && 'rotate-90'
+          )}
+        />
+        More options
+      </Button>
+      {open && (
+        <div id={contentId} className='flex flex-col gap-6'>
+          {children}
+        </div>
+      )}
+    </div>
   );
 };

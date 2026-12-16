@@ -286,7 +286,8 @@ describe('create run job fields', () => {
       ],
     });
 
-    expect(markup).toContain('Repository configuration path');
+    expect(markup).toContain('Enabled package managers');
+    expect(markup).toContain('More options');
   });
 
   it('renders the generated package manager plugin fields', async () => {
@@ -433,7 +434,10 @@ describe('create run job fields', () => {
     await router.load();
     render(<RouterTestProvider router={router} />);
 
-    const phases = await screen.findByText('Phases');
+    await user.click(
+      await screen.findByRole('button', { name: 'More options' })
+    );
+    const phases = screen.getByText('Phases');
     expect(phases.closest('.grid')).toHaveClass('invisible');
 
     await user.click(screen.getByRole('switch', { name: 'Keep worker alive' }));
