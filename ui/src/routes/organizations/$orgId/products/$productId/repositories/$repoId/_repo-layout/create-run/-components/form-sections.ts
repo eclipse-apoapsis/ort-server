@@ -17,6 +17,10 @@
  * License-Filename: LICENSE
  */
 
+import { get, type FieldErrors } from 'react-hook-form';
+
+import type { CreateRunFormValues } from './run-schema';
+
 export const JOB_SECTION_IDS = [
   'analyzer',
   'advisor',
@@ -69,3 +73,43 @@ export const sectionDomId = (section: SectionId) => `create-run-${section}`;
 /** The element ID of the heading of a section. */
 export const sectionHeadingId = (section: SectionId) =>
   `${sectionDomId(section)}-title`;
+
+/** Check whether a section is a job section. */
+export const isJobSection = (section: SectionId): section is JobSectionId =>
+  (JOB_SECTION_IDS as readonly string[]).includes(section);
+
+/** The form paths that hold the values of a section. */
+const sectionPaths = (section: SectionId): string[] => {
+  switch (section) {
+    case 'source':
+      return [
+        'revision',
+        'path',
+        'jobConfigContext',
+        'environmentConfigPath',
+        'jobConfigs.ruleSet',
+      ];
+    case 'parameters':
+      return ['jobConfigs.parameters'];
+    case 'labels':
+      return ['labels'];
+    case 'includesExcludes':
+      return ['scopes', 'paths'];
+    default:
+      return [`jobConfigs.${section}`];
+  }
+};
+
+/**
+ * Check whether a section has a validation error. This takes the whole form state rather than
+ * its errors: React Hook Form changes the errors object in place, so React Compiler would keep a
+ * result computed from that object for as long as the object stays the same, while the form
+ * state object changes with every update.
+ */
+export const sectionHasErrors = (
+  formState: { errors: FieldErrors<CreateRunFormValues> },
+  section: SectionId
+) =>
+  sectionPaths(section).some(
+    (path) => get(formState.errors, path) !== undefined
+  );

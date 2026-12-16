@@ -546,6 +546,42 @@ describe('CreateRunForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('lists the sections with the jobs that are off and the sections with errors', async () => {
+    const { user } = renderCreateRunForm();
+    const nav = await screen.findByRole('navigation', {
+      name: 'Form sections',
+    });
+    await screen.findByRole('button', { name: 'Create' });
+
+    expect(
+      within(nav).getByRole('link', { name: 'Scanner, off' })
+    ).toBeInTheDocument();
+
+    await user.click(getJobSwitch('Advisor'));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(
+      await within(nav).findByRole('link', { name: 'Advisor, has errors' })
+    ).toBeInTheDocument();
+    expect(
+      within(nav).getByRole('link', { name: 'Source' })
+    ).toBeInTheDocument();
+  });
+
+  it('moves to a section from the list of sections', async () => {
+    const { user } = renderCreateRunForm();
+    const nav = await screen.findByRole('navigation', {
+      name: 'Form sections',
+    });
+
+    await user.click(within(nav).getByRole('link', { name: 'Notifier, off' }));
+
+    expect(screen.getByRole('heading', { name: 'Notifier' })).toHaveFocus();
+    expect(
+      within(nav).getByRole('link', { name: 'Notifier, off' })
+    ).toHaveAttribute('aria-current', 'location');
+  });
+
   it('applies new plugin defaults without replacing user edits', async () => {
     const newAdvisor = createPluginDescriptor({
       id: 'NewAdvisor',
