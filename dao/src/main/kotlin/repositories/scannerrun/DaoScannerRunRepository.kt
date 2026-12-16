@@ -26,6 +26,7 @@ import org.eclipse.apoapsis.ortserver.dao.getEntityOrNull
 import org.eclipse.apoapsis.ortserver.dao.mapAndDeduplicate
 import org.eclipse.apoapsis.ortserver.dao.queries.ortrun.GetIssuesForOrtRunQuery
 import org.eclipse.apoapsis.ortserver.dao.tables.PackageProvenanceDao
+import org.eclipse.apoapsis.ortserver.dao.tables.filterNewest
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.EnvironmentDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.OrtRunIssueDao
 import org.eclipse.apoapsis.ortserver.dao.transaction
@@ -86,8 +87,9 @@ class DaoScannerRunRepository(private val db: Database) : ScannerRunRepository {
         // Get the provenance resolution results for the scanned packages.
         val provenanceResolutionResults = getProvenanceResolutionResults(scannerRunDao.packageProvenances)
 
-        // Get the scan results for the scanner run.
-        val scanResults = scannerRunDao.scanResults.mapTo(mutableSetOf()) { it.mapToModel() }
+        // Get the scan results for the scanner run. Runs can be associated with multiple scan results for the same
+        // provenance and scanner, which ORT does not accept, so only the newest of them is used.
+        val scanResults = scannerRunDao.scanResults.filterNewest().mapTo(mutableSetOf()) { it.mapToModel() }
 
         val scanners = mutableMapOf<Identifier, MutableSet<String>>()
         ScannerRunsScannersDao.find { ScannerRunsScannersTable.scannerRunId eq id }.forEach { dao ->
