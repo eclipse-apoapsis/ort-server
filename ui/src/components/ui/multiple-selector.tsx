@@ -466,6 +466,11 @@ const MultipleSelector = React.forwardRef<
       return undefined;
     };
 
+    const showClearAll =
+      !hideClearAllButton &&
+      !disabled &&
+      selected.some((option) => !option.fixed);
+
     return (
       <Command
         ref={dropdownRef}
@@ -499,7 +504,13 @@ const MultipleSelector = React.forwardRef<
             inputRef.current?.focus();
           }}
         >
-          <div className='relative flex flex-wrap gap-1'>
+          <div
+            className={cn(
+              'relative flex flex-wrap gap-1',
+              // Keep the values clear of the button that removes all of them.
+              showClearAll && 'pr-7'
+            )}
+          >
             {selected.map((option) => {
               return (
                 <Badge
@@ -578,11 +589,7 @@ const MultipleSelector = React.forwardRef<
               }}
               className={cn(
                 'absolute right-0 h-6 w-6 p-0',
-                (hideClearAllButton ||
-                  disabled ||
-                  selected.length < 1 ||
-                  selected.filter((s) => s.fixed).length === selected.length) &&
-                  'hidden'
+                !showClearAll && 'hidden'
               )}
             >
               <X />

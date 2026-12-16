@@ -71,7 +71,7 @@ export const PluginListItem = ({
   const summary = (
     <MarkdownRenderer
       markdown={plugin.summary}
-      className='text-muted-foreground max-w-none pb-1 [&_p]:my-0'
+      className='text-muted-foreground max-w-none pb-1 wrap-break-word [&_p]:my-0'
     />
   );
 
@@ -80,8 +80,8 @@ export const PluginListItem = ({
     return (
       <div className='flex flex-row items-start space-x-3'>
         {controls}
-        <div className='flex flex-col'>
-          <span className='flex h-5.5 items-center text-sm leading-none'>
+        <div className='flex min-w-0 flex-1 flex-col'>
+          <span className='flex min-h-5.5 items-center text-sm leading-none wrap-anywhere'>
             {plugin.displayName}
           </span>
           {summary}
@@ -105,9 +105,9 @@ export const PluginListItem = ({
       )}
     >
       {controls}
-      <div className='flex flex-1 flex-col'>
+      <div className='flex min-w-0 flex-1 flex-col'>
         <AccordionTrigger className='items-center py-0 font-normal hover:no-underline'>
-          <span className='flex min-h-5.5 flex-wrap items-center gap-2 leading-none'>
+          <span className='flex min-h-5.5 min-w-0 flex-wrap items-center gap-2 leading-none wrap-anywhere'>
             {plugin.displayName}
             {markers}
           </span>

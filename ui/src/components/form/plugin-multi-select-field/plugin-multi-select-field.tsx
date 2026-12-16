@@ -273,13 +273,13 @@ const PluginMultiSelectFieldContent = <
       description={description}
       className={className}
       headerActions={
-        <div className='flex items-center justify-between'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
           <SelectAllCheckbox
             checkboxRef={selectAllRef}
             state={selection.allState}
             onChange={setAllSelected}
           />
-          <div className='flex items-center gap-2'>
+          <div className='flex flex-wrap items-center gap-2'>
             {defaultPluginIds && canResetToDefaults && (
               <ResetToDefaultsButton
                 onClick={() => {

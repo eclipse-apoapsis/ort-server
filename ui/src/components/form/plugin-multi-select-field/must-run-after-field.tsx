@@ -51,7 +51,7 @@ export const MustRunAfterField = <TFieldValues extends FieldValues>({
         <FormLabel>Must run after</FormLabel>
         <FormControl>
           <MultipleSelector
-            className='min-w-[280px]'
+            className='w-full max-w-70'
             placeholder='Select values'
             hidePlaceholderWhenSelected
             value={toSelectorOptions(parsePluginOptionList(field.value))}

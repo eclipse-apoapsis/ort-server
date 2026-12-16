@@ -66,7 +66,7 @@ export const SecretOptionInput = ({
         )}
         disabled={option.isFixed}
       >
-        <SelectTrigger>
+        <SelectTrigger className='w-full max-w-70'>
           <SelectValue placeholder='Select a secret' />
         </SelectTrigger>
         <SelectContent>

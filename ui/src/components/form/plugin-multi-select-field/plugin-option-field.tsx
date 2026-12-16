@@ -177,7 +177,8 @@ export const PluginOptionField = <TFieldValues extends FieldValues>({
       const isModified =
         enabled && optionDiffersFromDefault(option, field.value);
       const label = (
-        <FormLabel>
+        // On a narrow screen a long option name breaks, and the marks wrap below it.
+        <FormLabel className='min-w-0 flex-wrap wrap-anywhere'>
           {option.name}
           <Badge
             variant='small'
@@ -241,7 +242,10 @@ export const PluginOptionField = <TFieldValues extends FieldValues>({
               {input}
             </>
           )}
-          <FormDescription className={cn(isBoolean && 'pl-6')}>
+          {/* A long link in a description wraps rather than sticks out. */}
+          <FormDescription
+            className={cn('wrap-break-word', isBoolean && 'pl-6')}
+          >
             {option.description}
           </FormDescription>
           {option.isFixed && (
