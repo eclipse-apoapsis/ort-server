@@ -22,6 +22,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.WordSpec
 import io.kotest.matchers.collections.beEmpty
 import io.kotest.matchers.collections.containExactly
+import io.kotest.matchers.collections.containExactlyInAnyOrder
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 
@@ -154,6 +155,19 @@ class DetectedLicenseFindingsQueryTest : WordSpec({
             paths(projection, DetectedLicenseFilters(isProject = true)) should containExactly("project:LICENSE")
             paths(projection, DetectedLicenseFilters(isProject = false, expression = "MIT")) should
                 containExactly("lib1:src/test/t.c", "lib2:LICENSE")
+        }
+
+        "filter by scanner" {
+            val projection = DetectedLicensesTestData(dbExtension).createScannersProjection()
+
+            suspend fun expressions(scanner: String?) =
+                findings(projection, DetectedLicenseFilters(scanner = scanner)).data
+                    .map { "${it.identifier.name}:${it.expression}" }
+
+            expressions(null) should containExactlyInAnyOrder("lib1:MIT", "lib1:Apache-2.0", "lib2:MIT")
+            expressions(TEST_SCANNER) should containExactly("lib1:MIT")
+            expressions(OTHER_SCANNER) should containExactlyInAnyOrder("lib1:Apache-2.0", "lib2:MIT")
+            expressions("unknown") should beEmpty()
         }
 
         "sort the findings by the package URL, with those of projects last" {

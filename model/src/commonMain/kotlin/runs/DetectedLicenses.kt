@@ -57,7 +57,10 @@ data class DetectedLicenseFilters(
      * Whether only findings of projects match, or only findings of packages. If null, findings of both match. If a
      * project is also a package of the run, it is a project.
      */
-    val isProject: Boolean? = null
+    val isProject: Boolean? = null,
+
+    /** The name of the scanner that created the findings. If null, the findings of all scanners match. */
+    val scanner: String? = null
 )
 
 /** The findings of an ORT run for a single license. */

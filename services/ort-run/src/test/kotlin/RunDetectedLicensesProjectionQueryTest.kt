@@ -22,6 +22,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.WordSpec
 import io.kotest.matchers.collections.beEmpty
 import io.kotest.matchers.collections.containExactly
+import io.kotest.matchers.collections.containExactlyInAnyOrder
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 
@@ -95,6 +96,23 @@ class RunDetectedLicensesProjectionQueryTest : WordSpec({
                 containExactly("MIT")
             licenses(projection, DetectedLicenseFilters(isProject = false)).data.map { it.packageCount }.max() shouldBe
                 2
+        }
+
+        "filter by scanner" {
+            val projection = DetectedLicensesTestData(dbExtension).createScannersProjection()
+
+            licenses(projection).data should containExactly(
+                DetectedLicense("Apache-2.0", emptySet(), findingCount = 1, packageCount = 1),
+                DetectedLicense("MIT", emptySet(), findingCount = 2, packageCount = 2)
+            )
+            licenses(projection, DetectedLicenseFilters(scanner = TEST_SCANNER)).data should containExactly(
+                DetectedLicense("MIT", emptySet(), findingCount = 1, packageCount = 1)
+            )
+            expressions(projection, DetectedLicenseFilters(scanner = OTHER_SCANNER)).data.map { it.expression } should
+                containExactlyInAnyOrder("Apache-2.0", "MIT")
+            packages(projection, DetectedLicenseFilters(scanner = TEST_SCANNER)).data.map { it.identifier } should
+                containExactly(lib1)
+            packages(projection, DetectedLicenseFilters(scanner = "unknown")).data should beEmpty()
         }
 
         "filter by status and excluded packages" {
