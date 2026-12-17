@@ -23,7 +23,11 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { OrtRun, PreconfiguredPluginDescriptor } from '@/api';
+import type {
+  OrtRun,
+  PreconfiguredPluginDescriptor,
+  PreconfiguredPluginOption,
+} from '@/api';
 import { HelpPanel } from '@/components/help/help-panel';
 import {
   CreateRunForm,
@@ -597,6 +601,49 @@ describe('CreateRunForm', () => {
       within(nav).getByRole('link', { name: 'Notifier, off' })
     ).toHaveAttribute('aria-current', 'location');
   });
+
+  it.each<Pick<PreconfiguredPluginOption, 'type' | 'enumEntries'>>([
+    { type: 'ENUM', enumEntries: ['low', 'high'] },
+    { type: 'ENUM_LIST', enumEntries: ['low', 'high'] },
+    { type: 'SECRET', enumEntries: null },
+  ])(
+    'focuses a missing required $type plugin option after a failed start',
+    async ({ type, enumEntries }) => {
+      const choicesPlugin = createPluginDescriptor({
+        id: 'Choices',
+        type: 'ADVISOR',
+        displayName: 'Choices',
+        options: [
+          {
+            name: 'choice',
+            type,
+            description: 'The choice.',
+            enumEntries,
+            isFixed: false,
+            isNullable: false,
+            isRequired: true,
+          },
+        ],
+      });
+      const { user } = renderCreateRunForm(vi.fn(), {
+        plugins: [choicesPlugin, scannerPlugin, ...packageManagerPlugins],
+      });
+
+      await screen.findByRole('button', { name: 'Start run' });
+      await user.click(getJobSwitch('Advisor'));
+      await user.click(screen.getByLabelText('Enable Choices'));
+      await user.click(screen.getByRole('button', { name: 'Start run' }));
+
+      const optionItem = screen
+        .getByText('choice', { selector: '[data-slot="form-label"]' })
+        .closest<HTMLElement>('[data-slot="form-item"]');
+      await waitFor(() =>
+        expect(optionItem).toContainElement(
+          document.activeElement as HTMLElement
+        )
+      );
+    }
+  );
 
   it('applies new plugin defaults without replacing user edits', async () => {
     const newAdvisor = createPluginDescriptor({

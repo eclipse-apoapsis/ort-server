@@ -19,12 +19,17 @@
 
 import { FormControl } from '@/components/ui/form';
 import MultipleSelector from '@/components/ui/multiple-selector';
-import type { OptionInputProps } from '../types';
+import type { FocusableOptionInputProps } from '../types';
 import { parsePluginOptionList, toSelectorOptions } from '../utils';
 
-export const EnumListOptionInput = ({ field, option }: OptionInputProps) => (
+export const EnumListOptionInput = ({
+  field,
+  focusRef,
+  option,
+}: FocusableOptionInputProps) => (
   <FormControl>
     <MultipleSelector
+      ref={focusRef}
       className='w-full max-w-70'
       // A long value breaks between lines on a narrow screen.
       badgeClassName='h-auto min-h-5 max-w-full break-all whitespace-normal'

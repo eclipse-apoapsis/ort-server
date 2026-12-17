@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select.tsx';
-import type { OptionInputProps } from '../types';
+import type { FocusableOptionInputProps } from '../types';
 import {
   ADMIN_SECRET_VALUE,
   getSecretSelectDisplayValue,
@@ -34,7 +34,7 @@ import {
   UNDEFINED_SECRET_VALUE,
 } from '../utils';
 
-type SecretOptionInputProps = OptionInputProps & {
+type SecretOptionInputProps = FocusableOptionInputProps & {
   secrets: readonly Secret[];
 };
 
@@ -45,6 +45,7 @@ type SecretOptionInputProps = OptionInputProps & {
  */
 export const SecretOptionInput = ({
   field,
+  focusRef,
   option,
   secrets,
 }: SecretOptionInputProps) => (
@@ -66,7 +67,7 @@ export const SecretOptionInput = ({
         )}
         disabled={option.isFixed}
       >
-        <SelectTrigger className='w-full max-w-70'>
+        <SelectTrigger ref={focusRef} className='w-full max-w-70'>
           <SelectValue placeholder='Select a secret' />
         </SelectTrigger>
         <SelectContent>
