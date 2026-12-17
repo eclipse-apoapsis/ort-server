@@ -157,8 +157,7 @@ Next to the path:
   correct a wrong finding in future runs.
 - The Software Heritage logo opens the file at the lines of the finding in the
   [Software Heritage](https://www.softwareheritage.org) archive, which keeps copies of public
-  source code. It is shown for packages from GitHub, npm, PyPI and Maven. If the archive has no
-  copy of this version, the link leads to an error page.
+  source code. If the archive has no copy of the file, the link leads to an error page.
 
 ## Lines {#lines}
 
