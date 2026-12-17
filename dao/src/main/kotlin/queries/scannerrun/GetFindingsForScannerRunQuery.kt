@@ -49,6 +49,9 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
  * of a scan summary, this allows to reference the findings in the database.
  */
 data class ScanResultFindings(
+    /** The database ID of the scan result. */
+    val scanResultId: Long,
+
     /** The provenance of the scan result. */
     val provenance: KnownProvenance,
 
@@ -117,6 +120,7 @@ class GetFindingsForScannerRunQuery(
 
                 row.toProvenance()?.let { provenance ->
                     ScanResultFindings(
+                        scanResultId = row[ScanResultsTable.id].value,
                         provenance = provenance,
                         scanner = ScannerDetail(
                             name = row[ScanResultsTable.scannerName],
