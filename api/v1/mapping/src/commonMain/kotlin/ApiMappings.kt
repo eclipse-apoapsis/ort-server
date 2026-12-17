@@ -33,6 +33,8 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.ComparisonOperator as ApiComp
 import org.eclipse.apoapsis.ortserver.api.v1.model.CopyrightFindingStatus as ApiCopyrightFindingStatus
 import org.eclipse.apoapsis.ortserver.api.v1.model.Criticality as ApiCriticality
 import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedCopyrightFinding as ApiDetectedCopyrightFinding
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedFindingProvenance as ApiDetectedFindingProvenance
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedFindingScanner as ApiDetectedFindingScanner
 import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseExpressionSummary as ApiDetectedLicenseExpressionSummary
 import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseFinding as ApiDetectedLicenseFinding
 import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensePackageSummary as ApiDetectedLicensePackageSummary
@@ -196,6 +198,10 @@ import org.eclipse.apoapsis.ortserver.model.runs.repository.ScopeExclude
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ScopeInclude
 import org.eclipse.apoapsis.ortserver.model.runs.repository.ScopeIncludesExcludes
 import org.eclipse.apoapsis.ortserver.model.runs.repository.VcsInfoCurationData
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.ArtifactProvenance
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.KnownProvenance
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.RepositoryProvenance
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerDetail
 import org.eclipse.apoapsis.ortserver.model.util.ComparisonOperator
 import org.eclipse.apoapsis.ortserver.model.util.FilterOperatorAndValue
 import org.eclipse.apoapsis.ortserver.shared.apimappings.mapToApi
@@ -1087,6 +1093,16 @@ fun LicenseFindingCuration.mapToApiAppliedCuration() =
         comment = comment
     )
 
+fun ScannerDetail.mapToApiFindingScanner() =
+    ApiDetectedFindingScanner(name = name, version = version, configuration = configuration)
+
+fun KnownProvenance.mapToApiFindingProvenance(subRepositoryPath: String) =
+    ApiDetectedFindingProvenance(
+        sourceArtifact = (this as? ArtifactProvenance)?.sourceArtifact?.mapToApi(),
+        vcs = (this as? RepositoryProvenance)?.let { it.vcsInfo.copy(revision = it.resolvedRevision).mapToApi() },
+        subRepositoryPath = subRepositoryPath.ifEmpty { null }
+    )
+
 fun DetectedLicenseFinding.mapToApi() =
     ApiDetectedLicenseFinding(
         identifier = identifier.mapToApi(),
@@ -1097,6 +1113,8 @@ fun DetectedLicenseFinding.mapToApi() =
         sha1 = sha1,
         sha1git = sha1git,
         purl = purl,
+        scanner = scanner.mapToApiFindingScanner(),
+        provenance = provenance.mapToApiFindingProvenance(subRepositoryPath),
         expression = expression,
         detectedExpression = detectedExpression,
         status = ApiLicenseFindingStatus.valueOf(status.name),
@@ -1115,6 +1133,8 @@ fun DetectedCopyrightFinding.mapToApi() =
         sha1 = sha1,
         sha1git = sha1git,
         purl = purl,
+        scanner = scanner.mapToApiFindingScanner(),
+        provenance = provenance.mapToApiFindingProvenance(subRepositoryPath),
         statement = statement,
         status = status?.let { ApiCopyrightFindingStatus.valueOf(it.name) },
         matchedExpressions = matchedExpressions,
