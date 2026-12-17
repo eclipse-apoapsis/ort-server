@@ -238,6 +238,7 @@ private fun DetectedLicensesProjection.matches(
     if (!filters.includeExcluded) condition = condition and (table.excluded eq false)
 
     filters.isProject?.also { condition = condition and (table.isProject eq it) }
+    filters.scanner?.also { condition = condition and (table.scannerName eq it) }
 
     filters.expression?.also { condition = condition and (table.expression eq it) }
 

@@ -47,6 +47,9 @@ import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
 /** The name of the scanner that creates the findings of a [TestFile] by default. */
 internal const val TEST_SCANNER = "ScanCode"
 
+/** The name of another scanner. */
+internal const val OTHER_SCANNER = "Provenant"
+
 /**
  * A file of a package or project with the licenses and copyright statements of the findings that the scanner with the
  * name [scanner] created for it. To create a file with findings of multiple scanners, use one instance per scanner.
@@ -268,14 +271,36 @@ internal class DetectedLicensesTestData(private val dbExtension: DatabaseTestExt
             )
         )
 
-        listOf(false, true).forEach {
-            val builder = RunDetectedLicensesProjectionBuilder(it)
-            val key = ProjectionKey(run.ortRunId, builder.type)
-            ProjectionRegistry(dbExtension.db).requestBuild(key, builder.schemaVersion)
-            dbExtension.db.transaction { builder.build(run.ortRunId) }
-        }
+        buildProjection(run, configured = false)
+        buildProjection(run, configured = true)
 
         return DetectedLicensesProjection(run.ortRunId, configured)
+    }
+
+    /**
+     * Create the projection of a run with findings of two scanners as stored by the scanner: Both scanners found a
+     * license and a copyright statement in the license file of the first library, and only the second scanner found
+     * a license in the second library.
+     */
+    suspend fun createScannersProjection(): DetectedLicensesProjection {
+        val run = createRun(
+            files = listOf(
+                TestFile(lib1, "LICENSE", listOf("MIT"), listOf("Copyright (C) $TEST_SCANNER")),
+                TestFile(lib1, "LICENSE", listOf("Apache-2.0"), listOf("Copyright (C) $OTHER_SCANNER"), OTHER_SCANNER),
+                TestFile(lib2, "NOTICE", listOf("MIT"), scanner = OTHER_SCANNER)
+            )
+        )
+
+        buildProjection(run, configured = false)
+
+        return DetectedLicensesProjection(run.ortRunId, configured = false)
+    }
+
+    private suspend fun buildProjection(run: TestRun, configured: Boolean) {
+        val builder = RunDetectedLicensesProjectionBuilder(configured)
+        val key = ProjectionKey(run.ortRunId, builder.type)
+        ProjectionRegistry(dbExtension.db).requestBuild(key, builder.schemaVersion)
+        dbExtension.db.transaction { builder.build(run.ortRunId) }
     }
 }
 

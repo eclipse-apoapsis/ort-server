@@ -32,6 +32,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.L
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.LicenseFindingCurationsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.PathExcludesTable
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingsTable
+import org.eclipse.apoapsis.ortserver.dao.tables.ScanResultsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicenseFilters
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicenseFinding
@@ -56,6 +57,7 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
@@ -273,6 +275,8 @@ private class FindingsSource(private val projection: DetectedLicensesProjection)
             )
         }
 
+        filters.scanner?.also { condition = condition and isFromScanner(findings.scanResultId, it) }
+
         filters.expression?.also { condition = condition and (expression eq it) }
 
         filters.identifier?.also {
@@ -370,6 +374,14 @@ private fun List<Pair<DetectedLicenseFinding, Long>>.withLicenses(
         finding.copy(licenses = licenses, notChosenLicenses = licenses.filter { it in notChosen })
     }
 }
+
+/** Return a condition for whether the scan result with the given [scanResultId] is from the [scanner]. */
+internal fun isFromScanner(scanResultId: Expression<EntityID<Long>>, scanner: String): Op<Boolean> =
+    exists(
+        ScanResultsTable.select(ScanResultsTable.id).where {
+            (ScanResultsTable.id eq scanResultId) and (ScanResultsTable.scannerName eq scanner)
+        }
+    )
 
 /**
  * Return the package URLs of the packages of the ORT run with the given [ortRunId] that have one of the given
