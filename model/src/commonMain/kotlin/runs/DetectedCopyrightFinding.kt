@@ -55,6 +55,9 @@ data class DetectedCopyrightFilters(
      */
     val isProject: Boolean? = null,
 
+    /** The name of the scanner that created the findings. If null, the findings of all scanners match. */
+    val scanner: String? = null,
+
     /**
      * A single license that the expression of a license finding must contain that the findings are matched to. Like
      * the status, the matches are only known if the configuration was applied, otherwise this filter is ignored.

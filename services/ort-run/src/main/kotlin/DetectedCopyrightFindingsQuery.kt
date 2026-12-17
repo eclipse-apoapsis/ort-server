@@ -240,6 +240,8 @@ private fun DetectedLicensesProjection.matches(filters: DetectedCopyrightFilters
 
     filters.isProject?.also { condition = condition and if (it) isProject(ortRunId) else not(isProject(ortRunId)) }
 
+    filters.scanner?.also { condition = condition and isFromScanner(findings.scanResultId, it) }
+
     filters.identifier?.also {
         condition = condition and (IdentifiersTable.type eq it.type) and
             (IdentifiersTable.namespace eq it.namespace) and (IdentifiersTable.name eq it.name) and
