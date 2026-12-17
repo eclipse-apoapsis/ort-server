@@ -52,7 +52,6 @@ kotest = "6.2.7"
 kotestAssertionsKtor = "2.0.0"
 kotlinResult = "2.3.1"
 ktorOpenApi = "5.7.0"
-ktorRateLimit = "3.6.2"
 kubernetesClient = "28.0.0"
 log4j = "2.26.1"
 logback = "1.6.9"
@@ -126,7 +125,6 @@ kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 ktor-openApi = { module = "io.github.smiley4:ktor-openapi", version.ref = "ktorOpenApi" }
 ktor-swaggerUi = { module = "io.github.smiley4:ktor-swagger-ui", version.ref = "ktorOpenApi" }
-ktor-rateLimit = { module = "io.ktor:ktor-server-rate-limit-jvm", version.ref = "ktorRateLimit" }
 kubernetes-client = { module = "io.kubernetes:client-java", version.ref = "kubernetesClient" }
 kubernetes-clientApiFluent = { module = "io.kubernetes:client-java-api-fluent", version.ref = "kubernetesClient" }
 log4j-to-slf4j = { module = "org.apache.logging.log4j:log4j-to-slf4j", version.ref = "log4j" }
