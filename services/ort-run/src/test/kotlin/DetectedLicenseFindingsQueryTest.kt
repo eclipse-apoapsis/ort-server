@@ -28,6 +28,8 @@ import io.kotest.matchers.shouldBe
 
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.test.testScanResultProvenance
+import org.eclipse.apoapsis.ortserver.dao.test.testScanner
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicenseFilters
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicenseFinding
@@ -157,6 +159,18 @@ class DetectedLicenseFindingsQueryTest : WordSpec({
                 containExactly("lib1:src/test/t.c", "lib2:LICENSE")
         }
 
+        "return the scanner and the scanned provenance of each finding" {
+            val projection = DetectedLicensesTestData(dbExtension).createScannersProjection()
+
+            val result = findings(projection, DetectedLicenseFilters(identifier = lib1)).data
+
+            result.associate { it.expression to it.scanner } shouldBe mapOf(
+                "MIT" to testScanner(TEST_SCANNER),
+                "Apache-2.0" to testScanner(OTHER_SCANNER)
+            )
+            result.map { it.provenance }.distinct() should containExactly(testScanResultProvenance)
+        }
+
         "filter by scanner" {
             val projection = DetectedLicensesTestData(dbExtension).createScannersProjection()
 
@@ -270,6 +284,9 @@ private fun finding(identifier: Identifier, path: String, expression: String) =
         sha1 = null,
         sha1git = null,
         purl = testPurl(identifier),
+        scanner = testScanner(),
+        provenance = testScanResultProvenance,
+        subRepositoryPath = "",
         expression = expression,
         detectedExpression = expression,
         status = LicenseFindingStatus.INCLUDED,
