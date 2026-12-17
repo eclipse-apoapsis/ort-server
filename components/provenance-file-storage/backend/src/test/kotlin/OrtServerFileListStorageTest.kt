@@ -58,11 +58,11 @@ class OrtServerFileListStorageTest : WordSpec({
     val fileList = FileList(
         provenance = provenance,
         files = setOf(
-            FileList.Entry("path1", "checksum1"),
-            FileList.Entry("path2", "checksum2"),
-            FileList.Entry("path3", "checksum3"),
-            FileList.Entry("path4", "checksum4"),
-            FileList.Entry("path5", "checksum5")
+            FileList.Entry("path1", "checksum1", "sha1git1"),
+            FileList.Entry("path2", "checksum2", "sha1git2"),
+            FileList.Entry("path3", "checksum3", "sha1git3"),
+            FileList.Entry("path4", "checksum4", "sha1git4"),
+            FileList.Entry("path5", "checksum5", "sha1git5")
         )
     )
 

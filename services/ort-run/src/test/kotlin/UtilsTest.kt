@@ -46,11 +46,11 @@ class UtilsTest : WordSpec({
 
             val fileList1 = ScannerFileList(
                 ignorePatterns = setOf("ignorePattern1"),
-                files = setOf(ScannerFileList.FileEntry("path1", "sha1"))
+                files = setOf(ScannerFileList.FileEntry("path1", "sha1", "sha1git"))
             )
             val fileList2 = ScannerFileList(
                 ignorePatterns = setOf("ignorePattern2"),
-                files = setOf(ScannerFileList.FileEntry("path2", "sha1"))
+                files = setOf(ScannerFileList.FileEntry("path2", "sha1", "sha1git"))
             )
 
             val fileListResolver = mockk<FileListResolver> {
@@ -63,11 +63,11 @@ class UtilsTest : WordSpec({
             fileLists should containExactlyInAnyOrder(
                 ModelFileList(
                     provenance1,
-                    setOf(ModelFileList.Entry("path1", "sha1"))
+                    setOf(ModelFileList.Entry("path1", "sha1", "sha1git"))
                 ),
                 ModelFileList(
                     provenance2,
-                    setOf(ModelFileList.Entry("path2", "sha1"))
+                    setOf(ModelFileList.Entry("path2", "sha1", "sha1git"))
                 )
             )
         }

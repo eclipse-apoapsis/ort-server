@@ -152,8 +152,7 @@ internal fun resolveFiles(
                 subRepositoryPath = file.subRepositoryPath,
                 path = path,
                 sha1 = file.entry?.sha1,
-                // TODO: Set the SHA-1-GIT from the file list entry once the used ORT version provides it.
-                sha1git = null,
+                sha1git = file.entry?.sha1git,
                 licenseFindingIds = file.licenseFindingIds,
                 copyrightFindingIds = file.copyrightFindingIds
             )

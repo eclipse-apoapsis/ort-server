@@ -169,6 +169,13 @@ class OrtServerScanResultStorage(
     }
 
     /**
+     * Deleting scan results is not supported, because they are shared between ORT runs and are referenced by the
+     * scanner runs that used them.
+     */
+    override suspend fun delete(provenance: KnownProvenance, scannerMatcher: ScannerMatcher?): Boolean =
+        throw ScanStorageException("Deleting scan results is not supported by the ORT Server scan result storage.")
+
+    /**
      * Return a [Map] with all issues that are related to all scan results encountered for the current run. This
      * includes issues from scan results read from the storage and issues from results written to the storage.
      * Such issues need to be associated with the run.

@@ -48,7 +48,7 @@ internal suspend fun getFileLists(fileListResolver: FileListResolver, provenance
                 fileListResolver.get(provenance)?.let { fileList ->
                     FileList(
                         provenance,
-                        fileList.files.mapTo(mutableSetOf()) { FileList.Entry(it.path, it.sha1) }
+                        fileList.files.mapTo(mutableSetOf()) { FileList.Entry(it.path, it.sha1, it.sha1git) }
                     )
                 }
             }

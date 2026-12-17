@@ -162,7 +162,7 @@ dependencyResolutionManagement {
         }
 
         create("ortLibs") {
-            from("org.ossreviewtoolkit:version-catalog:101.0.0")
+            from("org.ossreviewtoolkit:version-catalog:102.0.0")
         }
     }
 }
