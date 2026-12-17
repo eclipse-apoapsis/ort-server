@@ -31,6 +31,7 @@ import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifierDao
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.test.createScanResult
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.utils.test.Integration
@@ -81,14 +82,18 @@ class ResolvedFilesTableTest : WordSpec({
             it[sha1git] = null
         }
 
+        val scanResultId = createScanResult(scanSummary)
+
         ResolvedLicenseFindingsTable.insert {
             it[resolvedFileId] = fileId
             it[licenseFindingId] = licenseFinding.id
+            it[this.scanResultId] = scanResultId
         }
 
         ResolvedCopyrightFindingsTable.insert {
             it[resolvedFileId] = fileId
             it[copyrightFindingId] = copyrightFinding.id
+            it[this.scanResultId] = scanResultId
         }
 
         // Ignore an existing row, so that only the resolved file can violate a unique constraint.

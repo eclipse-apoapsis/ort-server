@@ -132,6 +132,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.storeResolvedProje
 import org.eclipse.apoapsis.ortserver.dao.tables.CopyrightFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
+import org.eclipse.apoapsis.ortserver.dao.test.createScanResult
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.logaccess.LogFileCriteria
@@ -172,6 +173,7 @@ import org.eclipse.apoapsis.ortserver.model.runs.ProcessedDeclaredLicense
 import org.eclipse.apoapsis.ortserver.model.runs.Project
 import org.eclipse.apoapsis.ortserver.model.runs.RemoteArtifact
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFileFinding
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseCategory
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenseClassifications
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedLicenses
@@ -3441,6 +3443,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                 hash = "hash-${ortRun.id}"
             }
 
+            val scanResultId = createScanResult(summary)
+
             fun createLicenseFinding(findingLicense: String) =
                 LicenseFindingDao.new {
                     scanSummary = summary
@@ -3449,7 +3453,7 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                     startLine = 1
                     endLine = 2
                     score = 100f
-                }.id.value
+                }.let { ResolvedFileFinding(it.id.value, scanResultId) }
 
             fun createCopyrightFinding(findingStatement: String) =
                 CopyrightFindingDao.new {
@@ -3458,7 +3462,7 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                     path = "LICENSE"
                     startLine = 3
                     endLine = 3
-                }.id.value
+                }.let { ResolvedFileFinding(it.id.value, scanResultId) }
 
             storeResolvedFiles(
                 ortRun.id,
@@ -3469,8 +3473,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                         path = "LICENSE",
                         sha1 = null,
                         sha1git = null,
-                        licenseFindingIds = setOf(createLicenseFinding("Apache-2.0 OR MIT")),
-                        copyrightFindingIds = setOf(createCopyrightFinding("Copyright (C) Lib"))
+                        licenseFindings = setOf(createLicenseFinding("Apache-2.0 OR MIT")),
+                        copyrightFindings = setOf(createCopyrightFinding("Copyright (C) Lib"))
                     ),
                     ResolvedFile(
                         identifier = findingsLib2,
@@ -3478,8 +3482,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                         path = "LICENSE",
                         sha1 = null,
                         sha1git = null,
-                        licenseFindingIds = setOf(createLicenseFinding("MIT")),
-                        copyrightFindingIds = emptySet()
+                        licenseFindings = setOf(createLicenseFinding("MIT")),
+                        copyrightFindings = emptySet()
                     )
                 ) + listOfNotNull(
                     additionalPath?.let {
@@ -3489,8 +3493,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                             path = it,
                             sha1 = null,
                             sha1git = null,
-                            licenseFindingIds = setOf(createLicenseFinding("MIT")),
-                            copyrightFindingIds = setOf(createCopyrightFinding("Copyright (C) Other"))
+                            licenseFindings = setOf(createLicenseFinding("MIT")),
+                            copyrightFindings = setOf(createCopyrightFinding("Copyright (C) Other"))
                         )
                     }
                 )

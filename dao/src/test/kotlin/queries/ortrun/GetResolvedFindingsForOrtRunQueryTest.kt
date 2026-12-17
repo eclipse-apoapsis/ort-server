@@ -32,9 +32,11 @@ import org.eclipse.apoapsis.ortserver.dao.tables.CopyrightFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.test.createScanResult
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFileFinding
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.CopyrightFinding
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.LicenseFinding
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.TextLocation
@@ -57,8 +59,11 @@ class GetResolvedFindingsForOrtRunQueryTest : WordSpec({
         return ortRun.id
     }
 
+    /** The IDs of the scan results of the created findings. All findings of a test have different IDs. */
+    val scanResultIds = mutableMapOf<Long, Long>()
+
     /**
-     * Create a scan summary with a license finding with and without a score and a copyright finding, which all have
+     * Create a scan result with a license finding with and without a score and a copyright finding, which all have
      * the given [path], and return the IDs of the findings.
      */
     fun createFindings(path: String): Triple<Long, Long, Long> {
@@ -94,8 +99,14 @@ class GetResolvedFindingsForOrtRunQueryTest : WordSpec({
             endLine = 1
         }
 
+        val scanResultId = createScanResult(scanSummary)
+
         return Triple(licenseFinding.id.value, licenseFindingWithoutScore.id.value, copyrightFinding.id.value)
+            .also { ids -> ids.toList().forEach { scanResultIds[it] = scanResultId } }
     }
+
+    fun Set<Long>.toResolvedFileFindings() =
+        mapTo(mutableSetOf()) { ResolvedFileFinding(it, scanResultIds.getValue(it)) }
 
     fun file(
         identifier: Identifier,
@@ -103,7 +114,15 @@ class GetResolvedFindingsForOrtRunQueryTest : WordSpec({
         licenseFindingIds: Set<Long>,
         copyrightFindingIds: Set<Long> = emptySet(),
         subRepositoryPath: String = ""
-    ) = ResolvedFile(identifier, subRepositoryPath, path, null, null, licenseFindingIds, copyrightFindingIds)
+    ) = ResolvedFile(
+        identifier = identifier,
+        subRepositoryPath = subRepositoryPath,
+        path = path,
+        sha1 = null,
+        sha1git = null,
+        licenseFindings = licenseFindingIds.toResolvedFileFindings(),
+        copyrightFindings = copyrightFindingIds.toResolvedFileFindings()
+    )
 
     suspend fun execute(ortRunId: Long) =
         dbExtension.db.transaction { GetResolvedFindingsForOrtRunQuery(ortRunId).execute() }

@@ -21,6 +21,7 @@ package org.eclipse.apoapsis.ortserver.workers.scanner
 
 import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.ScanResultFindings
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFileFinding
 import org.eclipse.apoapsis.ortserver.services.ortrun.getSingleLicenses
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToModel
 import org.eclipse.apoapsis.ortserver.services.ortrun.mapToOrt
@@ -98,7 +99,7 @@ internal fun resolveFiles(
             scanner: ScannerDetails,
             path: String,
             getId: (StoredFindings, String) -> Long?,
-            add: (ResolvedFileBuilder, Long) -> Unit
+            add: (ResolvedFileBuilder, ResolvedFileFinding) -> Unit
         ) {
             provenancesByPath.forEach { (subRepositoryPath, provenance) ->
                 val relativePath = when {
@@ -107,13 +108,14 @@ internal fun resolveFiles(
                     else -> return@forEach
                 }
 
-                val id = storedFindings[provenance to scanner]?.let { getId(it, relativePath) } ?: return@forEach
+                val stored = storedFindings[provenance to scanner] ?: return@forEach
+                val id = getId(stored, relativePath) ?: return@forEach
 
                 val file = files.getOrPut(path) {
                     ResolvedFileBuilder(subRepositoryPath, fileEntries[provenance]?.get(relativePath))
                 }
 
-                add(file, id)
+                add(file, ResolvedFileFinding(findingId = id, scanResultId = stored.scanResultId))
                 return
             }
 
@@ -130,7 +132,7 @@ internal fun resolveFiles(
                     scanResult.scanner,
                     finding.location.path,
                     { stored, path -> stored.licenseFindingIds[finding.withPath(path)] },
-                    { file, id -> file.licenseFindingIds += id }
+                    { file, resolvedFinding -> file.licenseFindings.add(resolvedFinding) }
                 )
             }
 
@@ -139,7 +141,7 @@ internal fun resolveFiles(
                     scanResult.scanner,
                     finding.location.path,
                     { stored, path -> stored.copyrightFindingIds[finding.withPath(path)] },
-                    { file, id -> file.copyrightFindingIds += id }
+                    { file, resolvedFinding -> file.copyrightFindings.add(resolvedFinding) }
                 )
             }
         }
@@ -153,8 +155,8 @@ internal fun resolveFiles(
                 path = path,
                 sha1 = file.entry?.sha1,
                 sha1git = file.entry?.sha1git,
-                licenseFindingIds = file.licenseFindingIds,
-                copyrightFindingIds = file.copyrightFindingIds
+                licenseFindings = file.licenseFindings.toResolvedFileFindings(),
+                copyrightFindings = file.copyrightFindings.toResolvedFileFindings()
             )
         }
     }
@@ -168,7 +170,7 @@ internal fun getSingleLicenses(
     files: Collection<ResolvedFile>,
     findings: Collection<ScanResultFindings>
 ): Map<String, Set<String>> {
-    val licenseFindingIds = files.flatMapTo(mutableSetOf()) { it.licenseFindingIds }
+    val licenseFindingIds = files.flatMapTo(mutableSetOf()) { file -> file.licenseFindings.map { it.findingId } }
 
     val expressions = findings.flatMapTo(mutableSetOf()) { result ->
         result.licenseFindings.filterKeys { it in licenseFindingIds }.values.map { it.spdxLicense }
@@ -177,17 +179,30 @@ internal fun getSingleLicenses(
     return getSingleLicenses(expressions)
 }
 
-/** The IDs of the stored findings of a provenance and scanner. */
+/** The ID of the scan result of a provenance and scanner, and the IDs of its stored findings. */
 private class StoredFindings(
+    val scanResultId: Long,
     val licenseFindingIds: Map<LicenseFinding, Long>,
     val copyrightFindingIds: Map<CopyrightFinding, Long>
 )
 
-/** A builder to collect the findings of a file. */
+/**
+ * A builder to collect the findings of a file, as the IDs of their scan results by the IDs of the findings. A finding
+ * is assigned to a file only once: Scan results can share a scan summary and with it the IDs of its findings, in
+ * which case the finding is assigned with the newest scan result, which is the one with the highest ID.
+ */
 private class ResolvedFileBuilder(val subRepositoryPath: String, val entry: FileList.Entry?) {
-    val licenseFindingIds = mutableSetOf<Long>()
-    val copyrightFindingIds = mutableSetOf<Long>()
+    val licenseFindings = mutableMapOf<Long, Long>()
+    val copyrightFindings = mutableMapOf<Long, Long>()
 }
+
+/** Add the [finding], unless it was already added with a newer scan result. */
+private fun MutableMap<Long, Long>.add(finding: ResolvedFileFinding) {
+    merge(finding.findingId, finding.scanResultId, ::maxOf)
+}
+
+private fun Map<Long, Long>.toResolvedFileFindings(): Set<ResolvedFileFinding> =
+    mapTo(mutableSetOf()) { (findingId, scanResultId) -> ResolvedFileFinding(findingId, scanResultId) }
 
 /**
  * Convert the findings to ORT findings and associate them by the provenance and scanner of their scan result. The
@@ -202,6 +217,7 @@ private fun Collection<ScanResultFindings>.toStoredFindings(
     mapNotNull { result ->
         resolvedProvenances[result.provenance.mapToOrt().normalize()]?.let { provenance ->
             val storedFindings = StoredFindings(
+                scanResultId = result.scanResultId,
                 licenseFindingIds = buildMap {
                     result.licenseFindings.forEach { (id, finding) -> putIfAbsent(finding.mapToOrt(), id) }
                 },

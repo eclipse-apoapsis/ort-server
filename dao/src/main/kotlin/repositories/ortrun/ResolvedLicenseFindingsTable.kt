@@ -20,6 +20,7 @@
 package org.eclipse.apoapsis.ortserver.dao.repositories.ortrun
 
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingsTable
+import org.eclipse.apoapsis.ortserver.dao.tables.ScanResultsTable
 
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.Table
@@ -28,6 +29,9 @@ import org.jetbrains.exposed.v1.core.Table
 object ResolvedLicenseFindingsTable : Table("resolved_license_findings") {
     val resolvedFileId = reference("resolved_file_id", ResolvedFilesTable, onDelete = ReferenceOption.CASCADE)
     val licenseFindingId = reference("license_finding_id", LicenseFindingsTable)
+
+    /** The scan result the finding comes from, as the scan summary of a finding can be shared by scan results. */
+    val scanResultId = reference("scan_result_id", ScanResultsTable)
 
     override val primaryKey: PrimaryKey
         get() = PrimaryKey(resolvedFileId, licenseFindingId, name = "${tableName}_pkey")

@@ -58,6 +58,7 @@ import org.eclipse.apoapsis.ortserver.model.resolvedconfiguration.ResolvedItemsR
 import org.eclipse.apoapsis.ortserver.model.runs.AnalyzerRun
 import org.eclipse.apoapsis.ortserver.model.runs.Issue
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFileFinding
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.CopyrightFinding
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.KnownProvenance
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.LicenseFinding
@@ -967,8 +968,8 @@ class ScannerWorkerTest : StringSpec({
                             path = "LICENSE",
                             sha1 = null,
                             sha1git = null,
-                            licenseFindingIds = setOf(1L),
-                            copyrightFindingIds = setOf(2L)
+                            licenseFindings = setOf(ResolvedFileFinding(findingId = 1L, scanResultId = 3L)),
+                            copyrightFindings = setOf(ResolvedFileFinding(findingId = 2L, scanResultId = 3L))
                         )
                     )
                 )
