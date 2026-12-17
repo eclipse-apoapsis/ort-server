@@ -26,6 +26,8 @@ import io.ktor.http.HttpStatusCode
 
 import org.eclipse.apoapsis.ortserver.api.v1.model.CopyrightFindingStatus
 import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedCopyrightFinding
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedFindingProvenance
+import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedFindingScanner
 import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseExpressionSummary
 import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicenseFinding
 import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensePackageSummary
@@ -34,6 +36,7 @@ import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensesInfo
 import org.eclipse.apoapsis.ortserver.api.v1.model.DetectedLicensesState
 import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseCategory
 import org.eclipse.apoapsis.ortserver.api.v1.model.LicenseFindingStatus
+import org.eclipse.apoapsis.ortserver.api.v1.model.VcsInfo
 import org.eclipse.apoapsis.ortserver.shared.apimodel.ErrorResponse
 import org.eclipse.apoapsis.ortserver.shared.apimodel.Identifier
 import org.eclipse.apoapsis.ortserver.shared.apimodel.PagedResponse
@@ -92,6 +95,21 @@ val getRunDetectedLicensesInfo: RouteConfig.() -> Unit = {
         }
     }
 }
+
+private val exampleScanner = DetectedFindingScanner(
+    name = "ScanCode",
+    version = "32.4.1",
+    configuration = "--copyright --license --info --strip-root --timeout 300"
+)
+
+private val exampleProvenance = DetectedFindingProvenance(
+    vcs = VcsInfo(
+        type = "GIT",
+        url = "https://github.com/example/name.git",
+        revision = "0000000000000000000000000000000000000000",
+        path = ""
+    )
+)
 
 val getRunDetectedLicenseSummaries = detectedLicensesRoute(
     operationId = "getRunDetectedLicenseSummaries",
@@ -154,6 +172,8 @@ val getRunLicenseFindings = detectedLicensesRoute(
             score = 100f,
             sha1 = "da39a3ee5e6b4b0d3255bfef95601890afd80709",
             purl = "pkg:maven/org.example/name@1.0",
+            scanner = exampleScanner,
+            provenance = exampleProvenance,
             expression = "Apache-2.0 OR MIT",
             detectedExpression = "Apache-2.0 OR MIT",
             status = LicenseFindingStatus.INCLUDED,
@@ -198,6 +218,8 @@ val getRunCopyrightFindings = detectedLicensesRoute(
             path = "LICENSE",
             startLine = 1,
             endLine = 1,
+            scanner = exampleScanner,
+            provenance = exampleProvenance,
             statement = "Copyright (C) 2026 Example",
             status = CopyrightFindingStatus.MATCHED,
             matchedExpressions = listOf("MIT"),

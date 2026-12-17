@@ -76,6 +76,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApi
+import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApiFindingProvenance
+import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApiFindingScanner
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToApiSummary
 import org.eclipse.apoapsis.ortserver.api.v1.mapping.mapToModel
 import org.eclipse.apoapsis.ortserver.api.v1.model.ComparisonOperator
@@ -133,6 +135,8 @@ import org.eclipse.apoapsis.ortserver.dao.tables.CopyrightFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.test.createScanResult
+import org.eclipse.apoapsis.ortserver.dao.test.testScanResultProvenance
+import org.eclipse.apoapsis.ortserver.dao.test.testScanner
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.dao.utils.toDatabasePrecision
 import org.eclipse.apoapsis.ortserver.logaccess.LogFileCriteria
@@ -3851,6 +3855,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                         endLine = 2,
                         score = 100f,
                         purl = "pkg:Maven/com.example/lib1@1.0",
+                        scanner = testScanner().mapToApiFindingScanner(),
+                        provenance = testScanResultProvenance.mapToApiFindingProvenance(""),
                         expression = "Apache-2.0 OR MIT",
                         detectedExpression = "Apache-2.0 OR MIT",
                         status = LicenseFindingStatus.INCLUDED,
@@ -3865,6 +3871,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                         endLine = 2,
                         score = 100f,
                         purl = "pkg:Maven/com.example/lib2@1.0",
+                        scanner = testScanner().mapToApiFindingScanner(),
+                        provenance = testScanResultProvenance.mapToApiFindingProvenance(""),
                         expression = "MIT",
                         detectedExpression = "MIT",
                         status = LicenseFindingStatus.INCLUDED,
@@ -3987,6 +3995,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                         startLine = 3,
                         endLine = 3,
                         purl = "pkg:Maven/com.example/lib1@1.0",
+                        scanner = testScanner().mapToApiFindingScanner(),
+                        provenance = testScanResultProvenance.mapToApiFindingProvenance(""),
                         statement = "Copyright (C) Lib",
                         status = CopyrightFindingStatus.UNMATCHED,
                         matchedExpressions = emptyList(),

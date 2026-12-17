@@ -151,6 +151,38 @@ data class AppliedLicenseFindingCuration(
     val comment: String = ""
 )
 
+/** The scanner that created a finding. */
+@Serializable
+data class DetectedFindingScanner(
+    val name: String,
+    val version: String,
+
+    /** The configuration of the scanner that affects its results, like its command line options. */
+    val configuration: String
+)
+
+/**
+ * The provenance that was scanned for a finding, which is either a source artifact or a repository. If the file of the
+ * finding is part of a sub-repository, the repository is the sub-repository.
+ */
+@Serializable
+data class DetectedFindingProvenance(
+    /** The source artifact that was scanned, if the finding is from a source artifact. */
+    val sourceArtifact: RemoteArtifact? = null,
+
+    /**
+     * The repository that was scanned, if the finding is from a repository. The revision is the one that was scanned.
+     * The path is always empty, as repositories are scanned as a whole.
+     */
+    val vcs: VcsInfo? = null,
+
+    /**
+     * The path of the sub-repository the file of the finding is part of, which is also the start of the path of the
+     * file. It is not set for a file of the root repository or of a source artifact.
+     */
+    val subRepositoryPath: String? = null
+)
+
 /** A license finding that ORT assigns to a package or project of an ORT run. */
 @Serializable
 data class DetectedLicenseFinding(
@@ -171,6 +203,12 @@ data class DetectedLicenseFinding(
 
     /** The package URL of the package. Projects have no package URL. */
     val purl: String? = null,
+
+    /** The scanner that created the finding. */
+    val scanner: DetectedFindingScanner,
+
+    /** The provenance that was scanned. */
+    val provenance: DetectedFindingProvenance,
 
     /**
      * The license expression of the finding after applying the [curation]. If the finding was removed, this is the
@@ -215,6 +253,12 @@ data class DetectedCopyrightFinding(
 
     /** The package URL of the package. Projects have no package URL. */
     val purl: String? = null,
+
+    /** The scanner that created the finding. */
+    val scanner: DetectedFindingScanner,
+
+    /** The provenance that was scanned. */
+    val provenance: DetectedFindingProvenance,
 
     val statement: String,
 
