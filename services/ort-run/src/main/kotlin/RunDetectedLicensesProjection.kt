@@ -32,6 +32,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedNotChosenL
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.getResolvedLicenseExpressions
 import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.LicenseFindingCurationsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingsTable
+import org.eclipse.apoapsis.ortserver.dao.tables.ScanResultsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.model.runs.LicenseFindingStatus
 
@@ -49,7 +50,8 @@ import org.jetbrains.exposed.v1.jdbc.select
 
 /**
  * The table of the projection of the detected licenses of an ORT run. It contains one row for each combination of a
- * package or project, the license expression of its license findings, and the status of these findings. The table has
+ * package or project, the license expression of its license findings, the status of these findings, and the name of
+ * the scanner that created them. The table has
  * no primary key, as license expressions can be longer than an index entry allows: The rows are kept unique by an
  * index on the hash of the expression instead.
  */
@@ -66,6 +68,7 @@ internal object ProjectedRunDetectedLicensesTable : Table("projected_run_detecte
     val excluded = bool("excluded")
     val expression = text("expression")
     val status = text("status").transform({ enumValueOf<LicenseFindingStatus>(it) }, { it.name })
+    val scannerName = text("scanner_name")
     val findingCount = long("finding_count")
     val licenses = array<String>("licenses")
     val notChosenLicenses = array<String>("not_chosen_licenses")
@@ -91,7 +94,7 @@ class RunDetectedLicensesProjectionBuilder(private val configured: Boolean) : Pr
         const val CONFIGURED_TYPE = "run-detected-licenses-configured"
 
         /** The current version of the schema of the projection. */
-        const val SCHEMA_VERSION = 1
+        const val SCHEMA_VERSION = 2
     }
 
     override val type = if (configured) CONFIGURED_TYPE else RESOLVED_TYPE
@@ -125,25 +128,32 @@ class RunDetectedLicensesProjectionBuilder(private val configured: Boolean) : Pr
             this[table.excluded] = subject.excluded
             this[table.expression] = key.expression
             this[table.status] = key.status
+            this[table.scannerName] = key.scannerName
             this[table.findingCount] = count
             this[table.licenses] = licenses.sorted()
             this[table.notChosenLicenses] = licenses.filter { it in notChosen }.sorted()
         }
     }
 
+    /** The license findings of the resolved files with the scan results they come from. */
+    private val resolvedLicenseFindings =
+        ResolvedFilesTable.innerJoin(ResolvedLicenseFindingsTable).innerJoin(LicenseFindingsTable)
+            .join(ScanResultsTable, JoinType.INNER, ResolvedLicenseFindingsTable.scanResultId, ScanResultsTable.id)
+
     /** Count the license findings of the resolved files of the ORT run with the given [ortRunId] as detected. */
     private fun countResolvedFindings(ortRunId: Long): Map<FindingsKey, Long> {
         val count = ResolvedLicenseFindingsTable.licenseFindingId.count()
 
-        return ResolvedFilesTable.innerJoin(ResolvedLicenseFindingsTable).innerJoin(LicenseFindingsTable)
-            .select(ResolvedFilesTable.identifierId, LicenseFindingsTable.license, count)
+        return resolvedLicenseFindings
+            .select(ResolvedFilesTable.identifierId, LicenseFindingsTable.license, ScanResultsTable.scannerName, count)
             .where { ResolvedFilesTable.ortRunId eq ortRunId }
-            .groupBy(ResolvedFilesTable.identifierId, LicenseFindingsTable.license)
+            .groupBy(ResolvedFilesTable.identifierId, LicenseFindingsTable.license, ScanResultsTable.scannerName)
             .associate { row ->
                 val key = FindingsKey(
                     identifierId = row[ResolvedFilesTable.identifierId].value,
                     expression = row[LicenseFindingsTable.license],
-                    status = LicenseFindingStatus.INCLUDED
+                    status = LicenseFindingStatus.INCLUDED,
+                    scannerName = row[ScanResultsTable.scannerName]
                 )
 
                 key to row[count]
@@ -163,7 +173,7 @@ class RunDetectedLicensesProjectionBuilder(private val configured: Boolean) : Pr
         ).alias("is_excluded")
 
         // Use a subquery for the findings, so that they can be grouped by whether their file is excluded.
-        val findings = ResolvedFilesTable.innerJoin(ResolvedLicenseFindingsTable).innerJoin(LicenseFindingsTable)
+        val findings = resolvedLicenseFindings
             .join(curations, JoinType.LEFT) {
                 (curations.resolvedFileId eq ResolvedLicenseFindingsTable.resolvedFileId) and
                     (curations.licenseFindingId eq ResolvedLicenseFindingsTable.licenseFindingId)
@@ -175,6 +185,7 @@ class RunDetectedLicensesProjectionBuilder(private val configured: Boolean) : Pr
                 ResolvedFilesTable.identifierId,
                 LicenseFindingsTable.license,
                 LicenseFindingCurationsTable.concludedLicense,
+                ScanResultsTable.scannerName,
                 isExcluded
             )
             .where { ResolvedFilesTable.ortRunId eq ortRunId }
@@ -183,13 +194,14 @@ class RunDetectedLicensesProjectionBuilder(private val configured: Boolean) : Pr
         val identifierId = findings[ResolvedFilesTable.identifierId]
         val license = findings[LicenseFindingsTable.license]
         val concludedLicense = findings[LicenseFindingCurationsTable.concludedLicense]
+        val scannerName = findings[ScanResultsTable.scannerName]
         val excluded = findings[isExcluded]
         val count = license.count()
 
         val counts = mutableMapOf<FindingsKey, Long>()
 
-        findings.select(identifierId, license, concludedLicense, excluded, count)
-            .groupBy(identifierId, license, concludedLicense, excluded)
+        findings.select(identifierId, license, concludedLicense, scannerName, excluded, count)
+            .groupBy(identifierId, license, concludedLicense, scannerName, excluded)
             .forEach { row ->
                 val concluded: String? = row[concludedLicense]
                 val status = when {
@@ -202,7 +214,8 @@ class RunDetectedLicensesProjectionBuilder(private val configured: Boolean) : Pr
                 val key = FindingsKey(
                     identifierId = row[identifierId].value,
                     expression = concluded?.takeUnless { status == LicenseFindingStatus.REMOVED } ?: row[license],
-                    status = status
+                    status = status,
+                    scannerName = row[scannerName]
                 )
 
                 // Different detected licenses can be curated to the same license.
@@ -292,7 +305,12 @@ internal const val REMOVED_LICENSE = "NONE"
 private const val IDENTIFIER_CHUNK_SIZE = 1000
 
 /** The properties by which the license findings of an ORT run are aggregated. */
-private data class FindingsKey(val identifierId: Long, val expression: String, val status: LicenseFindingStatus)
+private data class FindingsKey(
+    val identifierId: Long,
+    val expression: String,
+    val status: LicenseFindingStatus,
+    val scannerName: String
+)
 
 /** A package or project of an ORT run. */
 private data class Subject(
