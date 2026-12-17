@@ -22,9 +22,13 @@ import org.eclipse.apoapsis.ortserver.components.projections.PreparedResult
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionKey
 import org.eclipse.apoapsis.ortserver.components.projections.ProjectionService
 import org.eclipse.apoapsis.ortserver.components.projections.requestPrepared
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedCopyrightFindingsTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedFilesTable
+import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedLicenseFindingsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.getResolvedLicenseClassifications
 import org.eclipse.apoapsis.ortserver.dao.repositories.scannerjob.ScannerJobsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.scannerrun.ScannerRunsTable
+import org.eclipse.apoapsis.ortserver.dao.tables.ScanResultsTable
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedCopyrightFilters
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedCopyrightFinding
@@ -38,8 +42,10 @@ import org.eclipse.apoapsis.ortserver.model.util.ListQueryParameters
 import org.eclipse.apoapsis.ortserver.model.util.ListQueryResult
 
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.union
 
 /** Which data is available for the detected licenses of an ORT run. */
 enum class DetectedLicensesState {
@@ -92,6 +98,28 @@ class DetectedLicenseService(private val db: Database, private val projectionSer
      */
     suspend fun getCategories(ortRunId: Long): List<ResolvedLicenseCategory> = db.transaction {
         getResolvedLicenseClassifications(ortRunId).categories.sortedBy { it.name }
+    }
+
+    /**
+     * Return the names of the scanners that created the license and copyright findings of the ORT run with the given
+     * [ortRunId], sorted by name. These are the scanners the findings can be filtered by.
+     */
+    suspend fun getScanners(ortRunId: Long): List<String> = db.transaction {
+        val licenseFindings = ResolvedFilesTable.innerJoin(ResolvedLicenseFindingsTable)
+            .select(ResolvedLicenseFindingsTable.scanResultId)
+            .where { ResolvedFilesTable.ortRunId eq ortRunId }
+
+        val copyrightFindings = ResolvedFilesTable.innerJoin(ResolvedCopyrightFindingsTable)
+            .select(ResolvedCopyrightFindingsTable.scanResultId)
+            .where { ResolvedFilesTable.ortRunId eq ortRunId }
+
+        // Use a single subquery, as PostgreSQL only then starts from the scan results of the run instead of checking
+        // all scan results.
+        ScanResultsTable.select(ScanResultsTable.scannerName)
+            .withDistinct()
+            .where { ScanResultsTable.id inSubQuery licenseFindings.union(copyrightFindings) }
+            .map { it[ScanResultsTable.scannerName] }
+            .sorted()
     }
 
     /**
