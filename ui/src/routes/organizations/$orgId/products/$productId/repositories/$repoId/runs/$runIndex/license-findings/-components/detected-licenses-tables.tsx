@@ -36,6 +36,11 @@ import { CopyToClipboard } from '@/components/copy-to-clipboard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
   Table,
   TableBody,
   TableCell,
@@ -535,6 +540,76 @@ const SoftwareHeritageLink = ({
   );
 };
 
+const SourceDetail = ({ label, value }: { label: string; value: string }) => (
+  <>
+    <dt className='text-muted-foreground'>{label}</dt>
+    <dd className='font-mono text-xs break-all'>{value}</dd>
+  </>
+);
+
+/**
+ * The scanner that created a finding. Its name and version open the details of where the finding is from: the
+ * configuration of the scanner and the provenance that was scanned.
+ */
+const FindingSource = ({
+  finding,
+}: {
+  finding: Pick<DetectedLicenseFinding, 'scanner' | 'provenance'>;
+}) => {
+  const { scanner, provenance } = finding;
+  const { sourceArtifact, vcs, subRepositoryPath } = provenance;
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant='link'
+          size='sm'
+          className='h-auto p-0 text-left whitespace-normal'
+          aria-label={`Scanner and provenance: ${scanner.name} ${scanner.version}`}
+        >
+          {scanner.name} {scanner.version}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align='end' className='w-[28rem] max-w-[90vw] text-sm'>
+        <div className='font-medium'>Scanner</div>
+        <dl className='mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1'>
+          <SourceDetail label='Name' value={scanner.name} />
+          <SourceDetail label='Version' value={scanner.version} />
+          <SourceDetail
+            label='Configuration'
+            value={scanner.configuration || '-'}
+          />
+        </dl>
+        <div className='mt-3 font-medium'>
+          {sourceArtifact ? 'Scanned source artifact' : 'Scanned repository'}
+        </div>
+        <dl className='mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1'>
+          {sourceArtifact && (
+            <>
+              <SourceDetail label='URL' value={sourceArtifact.url} />
+              <SourceDetail
+                label={sourceArtifact.hashAlgorithm}
+                value={sourceArtifact.hashValue}
+              />
+            </>
+          )}
+          {vcs && (
+            <>
+              <SourceDetail label='Type' value={vcs.type} />
+              <SourceDetail label='URL' value={vcs.url} />
+              <SourceDetail label='Revision' value={vcs.revision} />
+            </>
+          )}
+          {subRepositoryPath && (
+            <SourceDetail label='Sub-repository' value={subRepositoryPath} />
+          )}
+        </dl>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 export const FindingsTable = ({
   findings,
   onSelectPackage,
@@ -547,17 +622,18 @@ export const FindingsTable = ({
   <Table>
     <TableHeader>
       <TableRow>
-        <TableHead className='w-[24%]'>Package or project</TableHead>
-        <TableHead className='w-[28%]'>Path</TableHead>
+        <TableHead className='w-[22%]'>Package or project</TableHead>
+        <TableHead className='w-[24%]'>Path</TableHead>
         <TableHead>Lines</TableHead>
-        <TableHead className='w-[24%]'>Expression</TableHead>
+        <TableHead className='w-[22%]'>Expression</TableHead>
         <TableHead>Status</TableHead>
         <TableHead>Score</TableHead>
+        <TableHead>Scanner</TableHead>
         <TableHead className='w-10' />
       </TableRow>
     </TableHeader>
     <TableBody>
-      {findings.length === 0 && <EmptyRow columns={7} />}
+      {findings.length === 0 && <EmptyRow columns={8} />}
       {findings.map((finding) => {
         const id = identifierToString(finding.identifier);
         const displayId = getDisplayId(finding, packageIdType);
@@ -608,6 +684,9 @@ export const FindingsTable = ({
             <TableCell className='text-muted-foreground'>
               {finding.score ?? '-'}
             </TableCell>
+            <TableCell className='whitespace-normal'>
+              <FindingSource finding={finding} />
+            </TableCell>
             <TableCell>
               <CopyToClipboard
                 copyText={createLicenseFindingCurationTemplate({
@@ -643,22 +722,23 @@ export const CopyrightTable = ({
         <SortHead
           id='statement'
           label='Statement'
-          className='w-[30%]'
+          className='w-[28%]'
           {...sort}
         />
         <SortHead
           id='identifier'
           label='Package or project'
-          className='w-[22%]'
+          className='w-[20%]'
           {...sort}
         />
-        <SortHead id='path' label='Location' className='w-[22%]' {...sort} />
+        <SortHead id='path' label='Location' className='w-[20%]' {...sort} />
         <TableHead className='w-[18%]'>Matched to licenses</TableHead>
         <TableHead>Status</TableHead>
+        <TableHead>Scanner</TableHead>
       </TableRow>
     </TableHeader>
     <TableBody>
-      {findings.length === 0 && <EmptyRow columns={5} />}
+      {findings.length === 0 && <EmptyRow columns={6} />}
       {findings.map((finding) => {
         const id = identifierToString(finding.identifier);
         const displayId = getDisplayId(finding, packageIdType);
@@ -717,6 +797,9 @@ export const CopyrightTable = ({
                   <span className='text-muted-foreground'>Unknown</span>
                 </WithTooltip>
               )}
+            </TableCell>
+            <TableCell className='whitespace-normal'>
+              <FindingSource finding={finding} />
             </TableCell>
           </TableRow>
         );

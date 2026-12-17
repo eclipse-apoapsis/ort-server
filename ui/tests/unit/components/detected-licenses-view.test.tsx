@@ -438,6 +438,71 @@ describe('DetectedLicensesView', () => {
     );
   });
 
+  it('shows the scanner and the scanned repository of a finding', async () => {
+    const { user } = renderView();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Scanner and provenance: ScanCode 32.4.1',
+      })
+    );
+
+    expect(await screen.findByText('--copyright --license')).toBeVisible();
+    expect(screen.getByText('Scanned repository')).toBeVisible();
+    expect(screen.getByText('https://example.com/lib.git')).toBeVisible();
+    expect(
+      screen.getByText('0123456789abcdef0123456789abcdef01234567')
+    ).toBeVisible();
+    expect(screen.queryByText('Sub-repository')).toBeNull();
+  });
+
+  it('shows the scanned source artifact and the sub-repository of a finding', async () => {
+    mocks.findings.mockResolvedValue(
+      page([
+        {
+          ...finding,
+          provenance: {
+            sourceArtifact: {
+              url: 'https://example.com/lib-sources.jar',
+              hashValue: 'da39a3ee5e6b4b0d3255bfef95601890afd80709',
+              hashAlgorithm: 'SHA-1',
+            },
+          },
+        },
+        {
+          ...finding,
+          path: 'sub/NOTICE',
+          scanner: { ...finding.scanner, name: 'Provenant', version: '1.0.16' },
+          provenance: { ...finding.provenance, subRepositoryPath: 'sub' },
+        },
+      ])
+    );
+
+    const { user } = renderView();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Scanner and provenance: ScanCode 32.4.1',
+      })
+    );
+
+    expect(await screen.findByText('Scanned source artifact')).toBeVisible();
+    expect(
+      screen.getByText('https://example.com/lib-sources.jar')
+    ).toBeVisible();
+    expect(screen.getByText('SHA-1')).toBeVisible();
+
+    await user.keyboard('{Escape}');
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Scanner and provenance: Provenant 1.0.16',
+      })
+    );
+
+    expect(await screen.findByText('Sub-repository')).toBeVisible();
+    expect(screen.getByText('sub')).toBeVisible();
+  });
+
   it('shows unknown lines of a finding as unknown', async () => {
     mocks.findings.mockResolvedValue(
       page([{ ...finding, startLine: -1, endLine: -1 }])

@@ -175,3 +175,17 @@ checking. A dash means that the scanner does not report a score.
 The name and version of the scanner that found the license, such as ScanCode. Results from earlier
 scans of the same source code are reused, so the version can be older than that of the scanner
 that this ORT Server instance uses now.
+
+On the **Detected Licenses** page, select the scanner of a finding to see its configuration and
+the [provenance](license-findings.md#provenance) that was scanned. If the findings of a run are from more than one
+scanner, the **Scanner** filter shows only the findings of one of them.
+
+## Provenance {#provenance}
+
+The source code that the scanner scanned for a finding, which is one of:
+
+- A **source artifact**, with its URL and checksum.
+- A **repository**, with its URL and the revision that was scanned. If the file is part of a
+  sub-repository, such as a Git submodule, this is the sub-repository, and the path of the
+  sub-repository in the main repository is shown as well. The [path](license-findings.md#path) of the file starts
+  with it.
