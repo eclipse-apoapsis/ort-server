@@ -3539,7 +3539,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                 response shouldHaveStatus HttpStatusCode.OK
                 response.body<DetectedLicensesInfo>() shouldBe DetectedLicensesInfo(
                     state = DetectedLicensesState.CONFIGURED,
-                    categories = listOf(LicenseCategory("permissive", "Permissive licenses."))
+                    categories = listOf(LicenseCategory("permissive", "Permissive licenses.")),
+                    scanners = listOf("ScanCode")
                 )
             }
         }
@@ -3552,7 +3553,7 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
 
                 response shouldHaveStatus HttpStatusCode.OK
                 response.body<DetectedLicensesInfo>() shouldBe
-                    DetectedLicensesInfo(DetectedLicensesState.NOT_AVAILABLE, emptyList())
+                    DetectedLicensesInfo(DetectedLicensesState.NOT_AVAILABLE, emptyList(), emptyList())
             }
         }
 
@@ -3573,6 +3574,20 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
     }
 
     "GET /runs/{runId}/detected-licenses/licenses" should {
+        "filter by scanner" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/licenses"
+
+                suspend fun count(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicenseSummary>>()
+                        .pagination.totalCount
+
+                count("scanner=ScanCode") shouldBe count("")
+                count("scanner=Provenant") shouldBe 0
+            }
+        }
+
         "return the licenses of the findings" {
             integrationTestApplication {
                 val ortRun = createRunWithFindings()
@@ -3677,6 +3692,20 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
     }
 
     "GET /runs/{runId}/detected-licenses/expressions" should {
+        "filter by scanner" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/expressions"
+
+                suspend fun count(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicenseExpressionSummary>>()
+                        .pagination.totalCount
+
+                count("scanner=ScanCode") shouldBe count("")
+                count("scanner=Provenant") shouldBe 0
+            }
+        }
+
         "return the license expressions of the findings" {
             integrationTestApplication {
                 val ortRun = createRunWithFindings()
@@ -3739,6 +3768,20 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
     }
 
     "GET /runs/{runId}/detected-licenses/packages" should {
+        "filter by scanner" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/packages"
+
+                suspend fun count(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicensePackageSummary>>()
+                        .pagination.totalCount
+
+                count("scanner=ScanCode") shouldBe count("")
+                count("scanner=Provenant") shouldBe 0
+            }
+        }
+
         "return the packages of the findings" {
             integrationTestApplication {
                 val ortRun = createRunWithFindings()
@@ -3838,6 +3881,20 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
     }
 
     "GET /runs/{runId}/detected-licenses/findings" should {
+        "filter by scanner" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/findings"
+
+                suspend fun count(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedLicenseFinding>>()
+                        .pagination.totalCount
+
+                count("scanner=ScanCode") shouldBe count("")
+                count("scanner=Provenant") shouldBe 0
+            }
+        }
+
         "return the license findings" {
             integrationTestApplication {
                 val ortRun = createRunWithFindings()
@@ -3979,6 +4036,20 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
     }
 
     "GET /runs/{runId}/detected-licenses/copyrights" should {
+        "filter by scanner" {
+            integrationTestApplication {
+                val ortRun = createRunWithFindings()
+                val path = "/api/v1/runs/${ortRun.id}/detected-licenses/copyrights"
+
+                suspend fun count(query: String) =
+                    superuserClient.get("$path?$query").body<PagedResponse<DetectedCopyrightFinding>>()
+                        .pagination.totalCount
+
+                count("scanner=ScanCode") shouldBe count("")
+                count("scanner=Provenant") shouldBe 0
+            }
+        }
+
         "return the copyright findings" {
             integrationTestApplication {
                 val ortRun = createRunWithFindings()

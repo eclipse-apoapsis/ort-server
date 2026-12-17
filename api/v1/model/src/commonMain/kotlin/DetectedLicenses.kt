@@ -85,7 +85,10 @@ data class DetectedLicensesInfo(
      * The license categories that are assigned to at least one license of the findings. They are only known in the
      * state [DetectedLicensesState.CONFIGURED].
      */
-    val categories: List<LicenseCategory>
+    val categories: List<LicenseCategory>,
+
+    /** The names of the scanners that created the findings, which the findings can be filtered by. */
+    val scanners: List<String>
 )
 
 /** The findings of an ORT run for a single license. */
