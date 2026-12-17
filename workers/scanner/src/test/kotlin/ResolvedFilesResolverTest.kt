@@ -205,18 +205,22 @@ class ResolvedFilesResolverTest : WordSpec({
                 ProvenanceResolutionResult(id, provenance, mapOf("vendor/lib" to subRepositoryProvenance.vcsInfo))
             )
             val fileLists = listOf(
-                FileList(provenance, setOf(FileList.Entry("LICENSE", SHA1_ROOT))),
-                FileList(subRepositoryProvenance, setOf(FileList.Entry("LICENSE", SHA1_SUB_REPOSITORY)))
+                FileList(provenance, setOf(FileList.Entry("LICENSE", SHA1_ROOT, SHA1GIT_ROOT))),
+                FileList(
+                    subRepositoryProvenance,
+                    setOf(FileList.Entry("LICENSE", SHA1_SUB_REPOSITORY, SHA1GIT_SUB_REPOSITORY))
+                )
             )
 
             resolveFiles(scannerRun, allFindings, fileLists) should containExactlyInAnyOrder(
-                file("LICENSE", licenseFindingIds = setOf(1L), sha1 = SHA1_ROOT),
+                file("LICENSE", licenseFindingIds = setOf(1L), sha1 = SHA1_ROOT, sha1git = SHA1GIT_ROOT),
                 file("unlisted.c", licenseFindingIds = setOf(2L)),
                 file(
                     "vendor/lib/LICENSE",
                     licenseFindingIds = setOf(3L),
                     subRepositoryPath = "vendor/lib",
-                    sha1 = SHA1_SUB_REPOSITORY
+                    sha1 = SHA1_SUB_REPOSITORY,
+                    sha1git = SHA1GIT_SUB_REPOSITORY
                 )
             )
         }
@@ -232,13 +236,21 @@ class ResolvedFilesResolverTest : WordSpec({
             val fileLists = listOf(
                 FileList(
                     provenance,
-                    setOf(FileList.Entry("LICENSE", SHA1_ROOT), FileList.Entry("module/Main.kt", SHA1_SUB_REPOSITORY))
+                    setOf(
+                        FileList.Entry("LICENSE", SHA1_ROOT, SHA1GIT_ROOT),
+                        FileList.Entry("module/Main.kt", SHA1_SUB_REPOSITORY, SHA1GIT_SUB_REPOSITORY)
+                    )
                 )
             )
 
             resolveFiles(scannerRun, listOf(findings), fileLists) should containExactlyInAnyOrder(
-                file("LICENSE", licenseFindingIds = setOf(1L), sha1 = SHA1_ROOT),
-                file("module/Main.kt", licenseFindingIds = setOf(2L), sha1 = SHA1_SUB_REPOSITORY)
+                file("LICENSE", licenseFindingIds = setOf(1L), sha1 = SHA1_ROOT, sha1git = SHA1GIT_ROOT),
+                file(
+                    "module/Main.kt",
+                    licenseFindingIds = setOf(2L),
+                    sha1 = SHA1_SUB_REPOSITORY,
+                    sha1git = SHA1GIT_SUB_REPOSITORY
+                )
             )
         }
 
@@ -277,6 +289,8 @@ class ResolvedFilesResolverTest : WordSpec({
 private const val REVISION = "0000000000000000000000000000000000000000"
 private const val SHA1_ROOT = "1111111111111111111111111111111111111111"
 private const val SHA1_SUB_REPOSITORY = "2222222222222222222222222222222222222222"
+private const val SHA1GIT_ROOT = "3333333333333333333333333333333333333333"
+private const val SHA1GIT_SUB_REPOSITORY = "4444444444444444444444444444444444444444"
 
 private val id = Identifier("Maven:com.example:package:1.0")
 private val otherId = Identifier("Maven:com.example:other:1.0")
@@ -330,13 +344,14 @@ private fun file(
     copyrightFindingIds: Set<Long> = emptySet(),
     identifier: Identifier = id,
     subRepositoryPath: String = "",
-    sha1: String? = null
+    sha1: String? = null,
+    sha1git: String? = null
 ) = ResolvedFile(
     identifier = identifier.mapToModel(),
     subRepositoryPath = subRepositoryPath,
     path = path,
     sha1 = sha1,
-    sha1git = null,
+    sha1git = sha1git,
     licenseFindingIds = licenseFindingIds,
     copyrightFindingIds = copyrightFindingIds
 )
