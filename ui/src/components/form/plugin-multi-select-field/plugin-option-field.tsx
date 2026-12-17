@@ -72,7 +72,12 @@ const renderOptionInput = (
 
   if (option.type === 'SECRET') {
     return (
-      <SecretOptionInput field={field} option={option} secrets={secrets} />
+      <SecretOptionInput
+        field={field}
+        focusRef={field.ref}
+        option={option}
+        secrets={secrets}
+      />
     );
   }
 
@@ -84,6 +89,7 @@ const renderOptionInput = (
     return (
       <EnumOptionInput
         field={field}
+        focusRef={field.ref}
         option={option}
         enumEntries={option.enumEntries}
       />
@@ -91,7 +97,9 @@ const renderOptionInput = (
   }
 
   if (option.type === 'ENUM_LIST') {
-    return <EnumListOptionInput field={field} option={option} />;
+    return (
+      <EnumListOptionInput field={field} focusRef={field.ref} option={option} />
+    );
   }
 
   return <TextOptionInput field={field} option={option} />;

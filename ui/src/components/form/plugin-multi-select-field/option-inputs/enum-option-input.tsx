@@ -25,14 +25,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select.tsx';
-import type { OptionInputProps } from '../types';
+import type { FocusableOptionInputProps } from '../types';
 import {
   getEnumSelectDisplayValue,
   mapEnumSelectValue,
   UNDEFINED_ENUM_VALUE,
 } from '../utils';
 
-type EnumOptionInputProps = OptionInputProps & {
+type EnumOptionInputProps = FocusableOptionInputProps & {
   /** The allowed values; callers use a text input instead when there are none. */
   enumEntries: readonly string[];
 };
@@ -43,6 +43,7 @@ type EnumOptionInputProps = OptionInputProps & {
  */
 export const EnumOptionInput = ({
   field,
+  focusRef,
   option,
   enumEntries,
 }: EnumOptionInputProps) => (
@@ -57,7 +58,7 @@ export const EnumOptionInput = ({
       )}
       disabled={option.isFixed}
     >
-      <SelectTrigger className='w-full max-w-70'>
+      <SelectTrigger ref={focusRef} className='w-full max-w-70'>
         <SelectValue placeholder='Select a value' />
       </SelectTrigger>
       <SelectContent>

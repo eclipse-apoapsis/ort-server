@@ -17,7 +17,7 @@
  * License-Filename: LICENSE
  */
 
-import type { ControllerRenderProps } from 'react-hook-form';
+import type { ControllerRenderProps, RefCallBack } from 'react-hook-form';
 
 import type { PreconfiguredPluginOption } from '@/api';
 
@@ -27,4 +27,13 @@ export type ScannerScope = 'both' | 'packages' | 'projects';
 export type OptionInputProps = {
   field: ControllerRenderProps;
   option: PreconfiguredPluginOption;
+};
+
+/**
+ * The props of an option input that is focused through its own element, so that a picked
+ * error of the option can focus it. The field's ref is passed on its own, as the React lint
+ * rules forbid reading a ref from an object during render.
+ */
+export type FocusableOptionInputProps = OptionInputProps & {
+  focusRef: RefCallBack;
 };
