@@ -102,6 +102,7 @@ class DetectedLicenseServiceTest : WordSpec({
 
             service.getState(ortRunId) shouldBe DetectedLicensesState.NOT_AVAILABLE
             service.getCategories(ortRunId) should beEmpty()
+            service.getScanners(ortRunId) should beEmpty()
             service.getLicenses(ortRunId).data() should beEmpty()
             service.getExpressions(ortRunId).data() should beEmpty()
             service.getPackages(ortRunId).data() should beEmpty()
@@ -110,6 +111,20 @@ class DetectedLicenseServiceTest : WordSpec({
 
             projectionStatus(ortRunId, RunDetectedLicensesProjectionBuilder.RESOLVED_TYPE) should beNull()
             projectionStatus(ortRunId, RunDetectedLicensesProjectionBuilder.CONFIGURED_TYPE) should beNull()
+        }
+
+        "return the scanners that created the license and copyright findings" {
+            val run = testData.createRun(
+                listOf(
+                    TestFile(lib1, "LICENSE", listOf("MIT")),
+                    TestFile(lib1, "NOTICE", copyrights = listOf("Copyright (C) Lib"), scanner = OTHER_SCANNER),
+                    TestFile(lib2, "LICENSE", listOf("MIT"))
+                )
+            )
+            val otherRun = testData.createRun(listOf(TestFile(lib1, "LICENSE", listOf("MIT"), scanner = "SCANOSS")))
+
+            service.getScanners(run.ortRunId) should containExactly(OTHER_SCANNER, TEST_SCANNER)
+            service.getScanners(otherRun.ortRunId) should containExactly("SCANOSS")
         }
 
         "return the findings as detected if the configuration was not applied" {
