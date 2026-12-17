@@ -195,6 +195,7 @@ type LicenseFindingFilters = Pick<
   | 'includeExcluded'
   | 'identifier'
   | 'isProject'
+  | 'scanner'
   | 'category'
   | 'uncategorized'
   | 'hideNotChosen'
@@ -208,6 +209,7 @@ type CopyrightFindingFilters = Pick<
   | 'includeExcluded'
   | 'identifier'
   | 'isProject'
+  | 'scanner'
   | 'license'
   | 'expression'
 >;
@@ -224,6 +226,7 @@ export const getLicenseFindingFilters = (
   includeExcluded: search.showExcluded ?? false,
   identifier: search.pkg,
   isProject: getIsProject(search),
+  scanner: search.scanner,
   category:
     configured && search.categories?.length
       ? search.categories.join(',')
@@ -245,6 +248,7 @@ export const getCopyrightFindingFilters = (
   includeExcluded: search.showExcluded ?? false,
   identifier: search.pkg,
   isProject: getIsProject(search),
+  scanner: search.scanner,
   license: configured ? search.license : undefined,
   expression: configured ? search.expression : undefined,
 });

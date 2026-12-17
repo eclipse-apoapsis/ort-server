@@ -317,6 +317,8 @@ export const detectedLicensesSearchParameterSchema = z.object({
   pkg: z.string().optional(),
   // Whether only the findings of packages or only those of projects are shown. By default, both are shown.
   subject: z.enum(['package', 'project']).optional(),
+  // The name of the scanner whose findings are shown. By default, the findings of all scanners are shown.
+  scanner: z.string().optional(),
   status: z.array(zLicenseFindingStatus).optional(),
   copyrightStatus: z.array(zCopyrightFindingStatus).optional(),
   categories: z.array(z.string()).optional(),
