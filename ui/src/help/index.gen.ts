@@ -48,6 +48,7 @@ export const helpIndex = {
       lines: 'Lines',
       score: 'Score',
       scanner: 'Scanner',
+      provenance: 'Provenance',
     },
   },
   packages: {
