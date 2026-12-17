@@ -215,6 +215,20 @@ describe('the filter for projects and packages', () => {
   });
 });
 
+describe('the filter for the scanner', () => {
+  it('is not set by default', () => {
+    expect(getLicenseFindingFilters({}, true).scanner).toBeUndefined();
+    expect(getCopyrightFindingFilters({}, true).scanner).toBeUndefined();
+  });
+
+  it('is set for the license and the copyright findings', () => {
+    const search = { scanner: 'ScanCode' };
+
+    expect(getLicenseFindingFilters(search, false).scanner).toBe('ScanCode');
+    expect(getCopyrightFindingFilters(search, false).scanner).toBe('ScanCode');
+  });
+});
+
 describe('paging', () => {
   it('requests the first page by default', () => {
     expect(getPaging(undefined, 10)).toEqual({ limit: 10, offset: 0 });

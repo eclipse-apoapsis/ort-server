@@ -89,6 +89,9 @@ const routePath =
 /** The query parameters to only read how many entries a list has. */
 const COUNT_ONLY = { limit: 1 };
 
+// The value of the scanner filter for the findings of all scanners, which cannot be the name of a scanner.
+const ALL_SCANNERS = '*';
+
 const TABS: { value: DetectedLicensesTab; label: string }[] = [
   { value: 'license', label: 'By license' },
   { value: 'expression', label: 'By expression' },
@@ -176,6 +179,7 @@ export const DetectedLicensesView = () => {
   const state = infoQuery.data?.state;
   const available = state === 'RESOLVED' || state === 'CONFIGURED';
   const configured = state === 'CONFIGURED';
+  const scanners = infoQuery.data?.scanners ?? [];
 
   const packageIdType = useUserSettingsStore((state) => state.packageIdType);
 
@@ -431,6 +435,35 @@ export const DetectedLicensesView = () => {
                     <ToggleGroupItem value='project'>Projects</ToggleGroupItem>
                   </ToggleGroup>
                 </div>
+                {/* There is nothing to choose if all findings are from the same scanner. */}
+                {(scanners.length > 1 || search.scanner) && (
+                  <div className='flex items-center gap-2'>
+                    <span className='text-muted-foreground'>Scanner:</span>
+                    <ToggleGroup
+                      type='single'
+                      variant='outline'
+                      size='sm'
+                      aria-label='Scanner'
+                      value={search.scanner ?? ALL_SCANNERS}
+                      onValueChange={(value) =>
+                        // An empty value is reported when the selected item is clicked again, which changes nothing.
+                        value &&
+                        update({
+                          scanner: value === ALL_SCANNERS ? undefined : value,
+                        })
+                      }
+                    >
+                      <ToggleGroupItem value={ALL_SCANNERS}>
+                        All scanners
+                      </ToggleGroupItem>
+                      {scanners.map((scanner) => (
+                        <ToggleGroupItem key={scanner} value={scanner}>
+                          {scanner}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                )}
                 {tab !== 'copyright' && (
                   <div className='flex items-center gap-1'>
                     <Label className='font-normal'>

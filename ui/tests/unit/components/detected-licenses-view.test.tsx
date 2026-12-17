@@ -81,6 +81,19 @@ const finding: DetectedLicenseFinding = {
   startLine: 1,
   endLine: 20,
   score: 100,
+  scanner: {
+    name: 'ScanCode',
+    version: '32.4.1',
+    configuration: '--copyright --license',
+  },
+  provenance: {
+    vcs: {
+      type: 'GIT',
+      url: 'https://example.com/lib.git',
+      revision: '0123456789abcdef0123456789abcdef01234567',
+      path: '',
+    },
+  },
   expression: 'Apache-2.0 OR MIT',
   detectedExpression: 'Apache-2.0 OR MIT',
   status: 'INCLUDED',
@@ -95,8 +108,11 @@ const page = <T,>(data: T[], totalCount = data.length) => ({
   data: { data, pagination: { limit: 10, offset: 0, totalCount } },
 });
 
-const setInfo = (info: DetectedLicensesInfo) =>
-  mocks.info.mockResolvedValue({ data: info });
+// By default, the findings are from a single scanner, so that there is no filter for the scanner.
+const setInfo = (
+  info: Omit<DetectedLicensesInfo, 'scanners'> & { scanners?: string[] }
+) =>
+  mocks.info.mockResolvedValue({ data: { scanners: ['ScanCode'], ...info } });
 
 const renderView = (search: Record<string, unknown> = {}) =>
   renderInteractiveWithRouter(
@@ -258,6 +274,43 @@ describe('DetectedLicensesView', () => {
       expect(lastQuery(mocks.findings).isProject).toBeUndefined()
     );
     expect(router.state.location.search).not.toHaveProperty('subject');
+  });
+
+  it('shows only the findings of a scanner', async () => {
+    setInfo({
+      state: 'CONFIGURED',
+      categories: [],
+      scanners: ['Provenant', 'ScanCode'],
+    });
+
+    const { user, router } = renderView();
+    await screen.findByText('LicenseRef-unknown');
+
+    await user.click(screen.getByRole('radio', { name: 'Provenant' }));
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.findings)).toMatchObject({ scanner: 'Provenant' })
+    );
+    expect(lastQuery(mocks.licenses)).toMatchObject({ scanner: 'Provenant' });
+    expect(lastQuery(mocks.copyrights)).toMatchObject({ scanner: 'Provenant' });
+    expect(router.state.location.search).toMatchObject({
+      scanner: 'Provenant',
+    });
+
+    await user.click(screen.getByRole('radio', { name: 'All scanners' }));
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.findings).scanner).toBeUndefined()
+    );
+    expect(router.state.location.search).not.toHaveProperty('scanner');
+  });
+
+  it('has no filter for the scanner if all findings are from the same scanner', async () => {
+    renderView();
+    await screen.findByText('LicenseRef-unknown');
+
+    expect(screen.queryByRole('radiogroup', { name: 'Scanner' })).toBeNull();
+    expect(lastQuery(mocks.findings).scanner).toBeUndefined();
   });
 
   it('shows and sorts packages by their package URL if that is set by the user', async () => {
