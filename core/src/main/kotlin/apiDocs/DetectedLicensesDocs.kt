@@ -84,7 +84,8 @@ val getRunDetectedLicensesInfo: RouteConfig.() -> Unit = {
                 example("Get the available data for the detected licenses") {
                     value = DetectedLicensesInfo(
                         state = DetectedLicensesState.CONFIGURED,
-                        categories = listOf(LicenseCategory("permissive", "Licenses with permissive terms."))
+                        categories = listOf(LicenseCategory("permissive", "Licenses with permissive terms.")),
+                        scanners = listOf("ScanCode")
                     )
                 }
             }
@@ -328,6 +329,13 @@ private fun RequestConfig.commonParameters() {
     queryParameter<Boolean>("isProject") {
         description = "Whether only findings of projects are returned, or only findings of packages. By default, " +
             "the findings of both are returned."
+        required = false
+    }
+
+    queryParameter<String>("scanner") {
+        description = "The name of the scanner that created the findings, like 'ScanCode'. By default, the " +
+            "findings of all scanners are returned. The scanners of a run are returned with the info about its " +
+            "detected licenses."
         required = false
     }
 }

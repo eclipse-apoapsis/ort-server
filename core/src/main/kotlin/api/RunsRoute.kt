@@ -343,7 +343,8 @@ fun Route.runs() = route("runs") {
                     HttpStatusCode.OK,
                     DetectedLicensesInfo(
                         state = DetectedLicensesState.valueOf(detectedLicenseService.getState(ortRunId).name),
-                        categories = detectedLicenseService.getCategories(ortRunId).map { it.mapToApi() }
+                        categories = detectedLicenseService.getCategories(ortRunId).map { it.mapToApi() },
+                        scanners = detectedLicenseService.getScanners(ortRunId)
                     )
                 )
             }
@@ -677,7 +678,8 @@ private fun ApplicationCall.detectedLicenseFilters(): DetectedLicenseFilters =
         license = parameters["license"],
         expression = parameters["expression"],
         identifier = exactIdentifierParameter(),
-        isProject = booleanParameter("isProject")
+        isProject = booleanParameter("isProject"),
+        scanner = parameters["scanner"]
     )
 
 /**
@@ -702,6 +704,7 @@ private fun ApplicationCall.detectedCopyrightFilters(): DetectedCopyrightFilters
         includeExcluded = parameters["includeExcluded"]?.lowercase()?.toBooleanStrictOrNull() ?: true,
         identifier = exactIdentifierParameter(),
         isProject = booleanParameter("isProject"),
+        scanner = parameters["scanner"],
         license = parameters["license"],
         expression = parameters["expression"]
     )

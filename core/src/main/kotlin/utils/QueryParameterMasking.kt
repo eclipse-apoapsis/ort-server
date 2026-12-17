@@ -56,6 +56,7 @@ internal val LOGGED_QUERY_PARAMETERS = setOf(
     "resolved",
     "returnPurl",
     "rule",
+    "scanner",
     "severity",
     "sort",
     "status",
