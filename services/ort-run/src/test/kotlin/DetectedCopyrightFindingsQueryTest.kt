@@ -22,6 +22,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.WordSpec
 import io.kotest.matchers.collections.beEmpty
 import io.kotest.matchers.collections.containExactly
+import io.kotest.matchers.collections.containExactlyInAnyOrder
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 
@@ -119,6 +120,16 @@ class DetectedCopyrightFindingsQueryTest : WordSpec({
             statements(projection, DetectedCopyrightFilters(isProject = true)) should
                 containExactly("Copyright (C) Project")
             findings(projection, DetectedCopyrightFilters(isProject = false)).totalCount shouldBe 6
+        }
+
+        "filter by scanner" {
+            val projection = DetectedLicensesTestData(dbExtension).createScannersProjection()
+
+            statements(projection, DetectedCopyrightFilters()) should
+                containExactlyInAnyOrder("Copyright (C) $TEST_SCANNER", "Copyright (C) $OTHER_SCANNER")
+            statements(projection, DetectedCopyrightFilters(scanner = OTHER_SCANNER)) should
+                containExactly("Copyright (C) $OTHER_SCANNER")
+            statements(projection, DetectedCopyrightFilters(scanner = "unknown")) should beEmpty()
         }
 
         "sort the findings by the package URL, with those of projects last" {
