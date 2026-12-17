@@ -303,7 +303,8 @@ export const DetectedLicensesView = () => {
             <AlertDescription>
               The detected licenses are available once the scanner has finished.
               They are not available for runs without a scanner job, and for
-              runs that were made before ORT Server stored them.
+              runs that were scanned with ORT Server 0.110.0 or older. Rerun
+              this run to see its detected licenses.
             </AlertDescription>
           </Alert>
         </CardContent>
