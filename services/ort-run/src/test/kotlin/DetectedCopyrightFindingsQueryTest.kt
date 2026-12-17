@@ -28,6 +28,8 @@ import io.kotest.matchers.shouldBe
 
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.test.testScanResultProvenance
+import org.eclipse.apoapsis.ortserver.dao.test.testScanner
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.CopyrightFindingStatus
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedCopyrightFilters
@@ -120,6 +122,18 @@ class DetectedCopyrightFindingsQueryTest : WordSpec({
             statements(projection, DetectedCopyrightFilters(isProject = true)) should
                 containExactly("Copyright (C) Project")
             findings(projection, DetectedCopyrightFilters(isProject = false)).totalCount shouldBe 6
+        }
+
+        "return the scanner and the scanned provenance of each finding" {
+            val projection = DetectedLicensesTestData(dbExtension).createScannersProjection()
+
+            val result = findings(projection).data
+
+            result.associate { it.statement to it.scanner } shouldBe mapOf(
+                "Copyright (C) $TEST_SCANNER" to testScanner(TEST_SCANNER),
+                "Copyright (C) $OTHER_SCANNER" to testScanner(OTHER_SCANNER)
+            )
+            result.map { it.provenance }.distinct() should containExactly(testScanResultProvenance)
         }
 
         "filter by scanner" {
@@ -216,6 +230,9 @@ private fun finding(
     sha1 = null,
     sha1git = null,
     purl = testPurl(identifier),
+    scanner = testScanner(),
+    provenance = testScanResultProvenance,
+    subRepositoryPath = "",
     statement = statement,
     status = status,
     matchedExpressions = matchedExpressions.asList(),

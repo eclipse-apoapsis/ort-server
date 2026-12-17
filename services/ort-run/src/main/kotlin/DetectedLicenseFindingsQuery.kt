@@ -19,6 +19,7 @@
 package org.eclipse.apoapsis.ortserver.services.ortrun
 
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
+import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.toScanResultProvenance
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesAnalyzerRunsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.analyzerrun.PackagesTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.OrtRunsTable
@@ -40,6 +41,8 @@ import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.LicenseFindingStatus
 import org.eclipse.apoapsis.ortserver.model.runs.repository.LicenseFindingCuration
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.KnownProvenance
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerDetail
 import org.eclipse.apoapsis.ortserver.model.util.ListQueryParameters
 import org.eclipse.apoapsis.ortserver.model.util.ListQueryResult
 import org.eclipse.apoapsis.ortserver.model.util.OrderDirection
@@ -98,6 +101,8 @@ internal fun queryDetectedLicenseFindings(
             files.path,
             files.sha1,
             files.sha1git,
+            files.subRepositoryPath,
+            findings.scanResultId,
             IdentifiersTable.type,
             IdentifiersTable.namespace,
             IdentifiersTable.name,
@@ -158,6 +163,7 @@ internal fun queryDetectedLicenseFindings(
     val pathExcludes = if (projection.configured) getPathExcludes(rows.map { it[files.id].value }) else emptyMap()
     val appliedCurations = getCurations(rows.mapNotNull { it.getOrNull(curations.id)?.value })
     val purls = getPurls(projection.ortRunId, rows.map { it[files.identifierId].value })
+    val scans = getScans(rows.map { it[findings.scanResultId].value })
 
     val detectedFindings = rows.map { row ->
         val fileExcludes = pathExcludes[row[files.id].value].orEmpty()
@@ -185,6 +191,9 @@ internal fun queryDetectedLicenseFindings(
             sha1 = row[files.sha1],
             sha1git = row[files.sha1git],
             purl = purls[row[files.identifierId].value],
+            scanner = scans.getValue(row[findings.scanResultId].value).scanner,
+            provenance = scans.getValue(row[findings.scanResultId].value).provenance,
+            subRepositoryPath = row[files.subRepositoryPath],
             expression = curation?.concludedLicense?.takeUnless { it == REMOVED_LICENSE } ?: detectedExpression,
             detectedExpression = detectedExpression,
             status = status,
@@ -373,6 +382,50 @@ private fun List<Pair<DetectedLicenseFinding, Long>>.withLicenses(
 
         finding.copy(licenses = licenses, notChosenLicenses = licenses.filter { it in notChosen })
     }
+}
+
+/** The scanner and the scanned provenance of a scan result. */
+internal class FindingScan(val scanner: ScannerDetail, val provenance: KnownProvenance)
+
+/**
+ * Return the scanners and the scanned provenances of the scan results with the given [scanResultIds], by the ID of
+ * the scan result. They are loaded for the findings of a page with a single query, as the findings of a package
+ * usually come from the same few scan results.
+ */
+internal fun getScans(scanResultIds: Collection<Long>): Map<Long, FindingScan> {
+    val ids = scanResultIds.toSet()
+    if (ids.isEmpty()) return emptyMap()
+
+    val table = ScanResultsTable
+
+    return table
+        .select(
+            table.id,
+            table.artifactUrl,
+            table.artifactHash,
+            table.artifactHashAlgorithm,
+            table.vcsType,
+            table.vcsUrl,
+            table.vcsRevision,
+            table.scannerName,
+            table.scannerVersion,
+            table.scannerConfiguration
+        )
+        .where { table.id inList ids }
+        .associate { row ->
+            val scan = FindingScan(
+                scanner = ScannerDetail(
+                    name = row[table.scannerName],
+                    version = row[table.scannerVersion],
+                    configuration = row[table.scannerConfiguration]
+                ),
+                provenance = checkNotNull(row.toScanResultProvenance()) {
+                    "The scan result ${row[table.id].value} has no provenance."
+                }
+            )
+
+            row[table.id].value to scan
+        }
 }
 
 /** Return a condition for whether the scan result with the given [scanResultId] is from the [scanner]. */

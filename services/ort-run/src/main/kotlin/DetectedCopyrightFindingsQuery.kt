@@ -84,6 +84,8 @@ internal fun queryDetectedCopyrightFindings(
             files.path,
             files.sha1,
             files.sha1git,
+            files.subRepositoryPath,
+            findings.scanResultId,
             IdentifiersTable.type,
             IdentifiersTable.namespace,
             IdentifiersTable.name,
@@ -146,6 +148,7 @@ internal fun queryDetectedCopyrightFindings(
     val findingKeys = rows.map { it[files.id] to it[CopyrightFindingsTable.id] }
     val matchedExpressions = if (configured) getMatchedExpressions(findingKeys) else emptyMap()
     val purls = getPurls(projection.ortRunId, rows.map { it[files.identifierId].value })
+    val scans = getScans(rows.map { it[findings.scanResultId].value })
 
     val copyrightFindings = rows.map { row ->
         val fileId = row[files.id].value
@@ -173,6 +176,9 @@ internal fun queryDetectedCopyrightFindings(
             sha1 = row[files.sha1],
             sha1git = row[files.sha1git],
             purl = purls[row[files.identifierId].value],
+            scanner = scans.getValue(row[findings.scanResultId].value).scanner,
+            provenance = scans.getValue(row[findings.scanResultId].value).provenance,
+            subRepositoryPath = row[files.subRepositoryPath],
             statement = row[CopyrightFindingsTable.statement],
             status = status,
             matchedExpressions = expressions.distinct().sorted(),

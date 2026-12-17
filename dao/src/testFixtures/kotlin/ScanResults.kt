@@ -21,22 +21,40 @@ package org.eclipse.apoapsis.ortserver.dao.test
 
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanResultDao
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
+import org.eclipse.apoapsis.ortserver.model.RepositoryType
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFileFinding
+import org.eclipse.apoapsis.ortserver.model.runs.VcsInfo
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.RepositoryProvenance
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerDetail
+
+/** The provenance of the scan results that [createScanResult] creates. */
+val testScanResultProvenance = "0000000000000000000000000000000000000000".let { revision ->
+    RepositoryProvenance(
+        vcsInfo = VcsInfo(RepositoryType.GIT, "https://example.com/repository.git", revision, ""),
+        resolvedRevision = revision
+    )
+}
+
+/** Return the details of the scanner with the given [name] as [createScanResult] stores them. */
+fun testScanner(name: String = "ScanCode") = ScannerDetail(name, "32.0.0", "--license --copyright")
 
 /**
- * Create a scan result with the given [scanSummary] that the scanner with the given [scannerName] created for a Git
- * repository, and return its ID. This function must be called in a transaction.
+ * Create a scan result with the given [scanSummary] that the scanner with the given [scannerName] created for the
+ * [testScanResultProvenance], and return its ID. This function must be called in a transaction.
  */
-fun createScanResult(scanSummary: ScanSummaryDao, scannerName: String = "ScanCode"): Long =
-    ScanResultDao.new {
-        vcsType = "GIT"
-        vcsUrl = "https://example.com/repository.git"
-        vcsRevision = "0000000000000000000000000000000000000000"
+fun createScanResult(scanSummary: ScanSummaryDao, scannerName: String = "ScanCode"): Long {
+    val scanner = testScanner(scannerName)
+
+    return ScanResultDao.new {
+        vcsType = testScanResultProvenance.vcsInfo.type.name
+        vcsUrl = testScanResultProvenance.vcsInfo.url
+        vcsRevision = testScanResultProvenance.resolvedRevision
         this.scanSummary = scanSummary
-        this.scannerName = scannerName
-        scannerVersion = "32.0.0"
-        scannerConfiguration = "--license --copyright"
+        this.scannerName = scanner.name
+        scannerVersion = scanner.version
+        scannerConfiguration = scanner.configuration
     }.id.value
+}
 
 /** Return the findings with these IDs as findings of the scan result with the given [scanResultId]. */
 fun Iterable<Long>.toResolvedFileFindings(scanResultId: Long): Set<ResolvedFileFinding> =

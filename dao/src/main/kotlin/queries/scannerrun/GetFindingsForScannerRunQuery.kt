@@ -118,7 +118,7 @@ class GetFindingsForScannerRunQuery(
             .mapNotNull { row ->
                 val scanSummaryId = row[ScanResultsTable.scanSummaryId].value
 
-                row.toProvenance()?.let { provenance ->
+                row.toScanResultProvenance()?.let { provenance ->
                     ScanResultFindings(
                         scanResultId = row[ScanResultsTable.id].value,
                         provenance = provenance,
@@ -149,8 +149,11 @@ private fun ResultRow.toScanResultKey() =
         scannerConfiguration = this[ScanResultsTable.scannerConfiguration]
     )
 
-/** Return the provenance of the scan result in this [ResultRow], or null if it is unknown. */
-private fun ResultRow.toProvenance(): KnownProvenance? {
+/**
+ * Return the provenance of the scan result in this [ResultRow], which must contain the provenance columns of the
+ * [ScanResultsTable], or null if the provenance is unknown.
+ */
+fun ResultRow.toScanResultProvenance(): KnownProvenance? {
     val artifactUrl = this[ScanResultsTable.artifactUrl]
     val vcsUrl = this[ScanResultsTable.vcsUrl]
 

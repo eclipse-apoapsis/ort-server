@@ -19,6 +19,8 @@
 package org.eclipse.apoapsis.ortserver.model.runs
 
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.KnownProvenance
+import org.eclipse.apoapsis.ortserver.model.runs.scanner.ScannerDetail
 
 /** The status of a copyright finding that ORT assigns to a package or project of an ORT run. */
 enum class CopyrightFindingStatus {
@@ -90,6 +92,18 @@ data class DetectedCopyrightFinding(
 
     /** The package URL of the package, or null for a project. */
     val purl: String?,
+
+    /** The scanner that created the finding. */
+    val scanner: ScannerDetail,
+
+    /**
+     * The provenance that was scanned, which is a source artifact or a repository at the scanned revision. If the
+     * file is part of a sub-repository, this is the sub-repository.
+     */
+    val provenance: KnownProvenance,
+
+    /** The path of the sub-repository the file is part of, or an empty string for a file of the root repository. */
+    val subRepositoryPath: String,
 
     val statement: String,
 
