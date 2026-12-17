@@ -915,6 +915,7 @@ class ScannerWorkerTest : StringSpec({
             coEvery { finalizeScannerRun(any(), any()) } returns mockk()
             coEvery { getScanResultFindings(scannerJob.id) } returns listOf(
                 ScanResultFindings(
+                    scanResultId = 3L,
                     provenance = provenance.mapToModel() as KnownProvenance,
                     scanner = ScannerDetail("scanner", "1.0.0", "config"),
                     licenseFindings = mapOf(1L to LicenseFinding("MIT", TextLocation("LICENSE", 1, 2), 100f)),

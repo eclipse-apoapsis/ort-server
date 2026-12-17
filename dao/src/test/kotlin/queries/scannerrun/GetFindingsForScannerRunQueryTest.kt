@@ -138,7 +138,7 @@ class GetFindingsForScannerRunQueryTest : WordSpec({
 
         ScannerRunsScanResultsTable.insertIfNotExists(scannerRunId, scanResult.id.value)
 
-        return ScanResultFindings(provenance, scanner, licenseFindingsById, copyrightFindingsById)
+        return ScanResultFindings(scanResult.id.value, provenance, scanner, licenseFindingsById, copyrightFindingsById)
     }
 
     "execute" should {

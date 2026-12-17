@@ -289,6 +289,7 @@ class ResolvedFilesResolverTest : WordSpec({
 private const val REVISION = "0000000000000000000000000000000000000000"
 private const val SHA1_ROOT = "1111111111111111111111111111111111111111"
 private const val SHA1_SUB_REPOSITORY = "2222222222222222222222222222222222222222"
+private const val SCAN_RESULT_ID = 100L
 private const val SHA1GIT_ROOT = "3333333333333333333333333333333333333333"
 private const val SHA1GIT_SUB_REPOSITORY = "4444444444444444444444444444444444444444"
 
@@ -316,8 +317,10 @@ private fun findings(
     provenance: KnownProvenance,
     vararg licenseFindings: Pair<Long, LicenseFinding>,
     copyrightFindings: Map<Long, CopyrightFinding> = emptyMap(),
-    scanner: ScannerDetails = org.eclipse.apoapsis.ortserver.workers.scanner.scanner
+    scanner: ScannerDetails = org.eclipse.apoapsis.ortserver.workers.scanner.scanner,
+    scanResultId: Long = SCAN_RESULT_ID
 ) = ScanResultFindings(
+    scanResultId = scanResultId,
     provenance = provenance.mapToModel() as ModelKnownProvenance,
     scanner = scanner.mapToModel(),
     licenseFindings = licenseFindings.toMap(),
