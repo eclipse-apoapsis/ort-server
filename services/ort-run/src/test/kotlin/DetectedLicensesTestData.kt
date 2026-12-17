@@ -44,12 +44,20 @@ import org.eclipse.apoapsis.ortserver.model.runs.repository.LicenseFindingCurati
 import org.eclipse.apoapsis.ortserver.model.runs.repository.LicenseFindingCurationReason
 import org.eclipse.apoapsis.ortserver.model.runs.repository.PathExclude
 
-/** A file of a package or project with the licenses and copyright statements of its findings. */
+/** The name of the scanner that creates the findings of a [TestFile] by default. */
+internal const val TEST_SCANNER = "ScanCode"
+
+/**
+ * A file of a package or project with the licenses and copyright statements of the findings that the scanner with the
+ * name [scanner] created for it. To create a file with findings of multiple scanners, use one instance per scanner.
+ * The findings of such a file can only be looked up in the [TestRun] if they differ between the scanners.
+ */
 internal data class TestFile(
     val identifier: Identifier,
     val path: String,
     val licenses: List<String> = emptyList(),
-    val copyrights: List<String> = emptyList()
+    val copyrights: List<String> = emptyList(),
+    val scanner: String = TEST_SCANNER
 )
 
 /** An ORT run created by [DetectedLicensesTestData] with the IDs of the findings of its resolved files. */
@@ -96,16 +104,22 @@ internal class DetectedLicensesTestData(private val dbExtension: DatabaseTestExt
         val copyrightFindingIds = mutableMapOf<Triple<Identifier, String, String>, Long>()
 
         dbExtension.db.transaction {
-            val summary = ScanSummaryDao.new {
-                startTime = Clock.System.now()
-                endTime = Clock.System.now()
-                hash = "hash-${ortRun.id}"
+            // There is one scan result for each scanner.
+            val summaries = files.map { it.scanner }.distinct().associateWith { scanner ->
+                ScanSummaryDao.new {
+                    startTime = Clock.System.now()
+                    endTime = Clock.System.now()
+                    hash = "hash-${ortRun.id}-$scanner"
+                }
             }
 
-            val scanResultId = createScanResult(summary)
+            val scanResultIds = summaries.mapValues { (scanner, summary) -> createScanResult(summary, scanner) }
 
-            files.forEach { file ->
-                file.licenses.forEachIndexed { index, findingLicense ->
+            // The IDs of the license and copyright findings of each file.
+            val findingIds = files.associateWith { file ->
+                val summary = summaries.getValue(file.scanner)
+
+                val licenseIds = file.licenses.mapIndexed { index, findingLicense ->
                     val finding = LicenseFindingDao.new {
                         scanSummary = summary
                         license = findingLicense
@@ -116,9 +130,10 @@ internal class DetectedLicensesTestData(private val dbExtension: DatabaseTestExt
                     }
 
                     licenseFindingIds[Triple(file.identifier, file.path, findingLicense)] = finding.id.value
+                    finding.id.value
                 }
 
-                file.copyrights.forEachIndexed { index, findingStatement ->
+                val copyrightIds = file.copyrights.mapIndexed { index, findingStatement ->
                     val finding = CopyrightFindingDao.new {
                         scanSummary = summary
                         statement = findingStatement
@@ -128,24 +143,31 @@ internal class DetectedLicensesTestData(private val dbExtension: DatabaseTestExt
                     }
 
                     copyrightFindingIds[Triple(file.identifier, file.path, findingStatement)] = finding.id.value
+                    finding.id.value
                 }
+
+                licenseIds to copyrightIds
             }
 
             storeResolvedFiles(
                 ortRun.id,
-                files.map { file ->
+                files.groupBy { it.identifier to it.path }.map { (key, filesOfScanners) ->
+                    val (identifier, path) = key
+
                     ResolvedFile(
-                        identifier = file.identifier,
+                        identifier = identifier,
                         subRepositoryPath = "",
-                        path = file.path,
+                        path = path,
                         sha1 = null,
                         sha1git = null,
-                        licenseFindings = file.licenses.map {
-                            licenseFindingIds.getValue(Triple(file.identifier, file.path, it))
-                        }.toResolvedFileFindings(scanResultId),
-                        copyrightFindings = file.copyrights.map {
-                            copyrightFindingIds.getValue(Triple(file.identifier, file.path, it))
-                        }.toResolvedFileFindings(scanResultId)
+                        licenseFindings = filesOfScanners.flatMapTo(mutableSetOf()) { file ->
+                            val scanResultId = scanResultIds.getValue(file.scanner)
+                            findingIds.getValue(file).first.toResolvedFileFindings(scanResultId)
+                        },
+                        copyrightFindings = filesOfScanners.flatMapTo(mutableSetOf()) { file ->
+                            val scanResultId = scanResultIds.getValue(file.scanner)
+                            findingIds.getValue(file).second.toResolvedFileFindings(scanResultId)
+                        }
                     )
                 }
             )

@@ -71,7 +71,8 @@ class RunDetectedLicensesProjectionBuilderTest : WordSpec({
                         notChosenLicenses = row[table.notChosenLicenses],
                         isProject = row[table.isProject],
                         purl = row[table.purl],
-                        excluded = row[table.excluded]
+                        excluded = row[table.excluded],
+                        scanner = row[table.scannerName]
                     )
                 }
         }
@@ -92,6 +93,26 @@ class RunDetectedLicensesProjectionBuilderTest : WordSpec({
                 Row(lib1, "Apache-2.0 OR MIT", LicenseFindingStatus.INCLUDED, 1, listOf("Apache-2.0", "MIT")),
                 Row(lib2, "MIT", LicenseFindingStatus.INCLUDED, 1, listOf("MIT"))
             )
+        }
+
+        "aggregate the findings by scanner" {
+            val run = testData.createRun(
+                listOf(
+                    TestFile(lib1, "LICENSE", listOf("MIT")),
+                    TestFile(lib1, "LICENSE", listOf("MIT", "Apache-2.0"), scanner = "Provenant"),
+                    TestFile(lib1, "src/a.c", listOf("MIT"), scanner = "Provenant")
+                )
+            )
+            testData.configure(run)
+
+            val expectedRows = listOf(
+                Row(lib1, "MIT", LicenseFindingStatus.INCLUDED, 1, listOf("MIT")),
+                Row(lib1, "MIT", LicenseFindingStatus.INCLUDED, 2, listOf("MIT"), scanner = "Provenant"),
+                Row(lib1, "Apache-2.0", LicenseFindingStatus.INCLUDED, 1, listOf("Apache-2.0"), scanner = "Provenant")
+            )
+
+            build(run.ortRunId, configured = false) should containExactlyInAnyOrder(expectedRows)
+            build(run.ortRunId, configured = true) should containExactlyInAnyOrder(expectedRows)
         }
 
         "tell projects from packages, which have a package URL, and whether they are excluded" {
@@ -245,5 +266,7 @@ private data class Row(
 
     /** The package URL, which is by default the one that the fixtures generate for a package. */
     val purl: String? = "pkg:${identifier.type}/${identifier.namespace}/${identifier.name}@${identifier.version}"
-        .takeUnless { isProject }
+        .takeUnless { isProject },
+
+    val scanner: String = TEST_SCANNER
 )
