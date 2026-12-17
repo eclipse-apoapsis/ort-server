@@ -17,85 +17,25 @@
  * License-Filename: LICENSE
  */
 
-import { PackageURL } from 'packageurl-js';
-
 const SWH_BROWSE_BASE = 'https://archive.softwareheritage.org/browse/content/';
 
-/**
- * Map a parsed purl to the canonical origin URL used by Software Heritage.
- * Return null for unsupported package types or missing required fields.
- */
-function purlToSwhOriginUrl(pkg: PackageURL): string | null {
-  switch (pkg.type) {
-    case 'github':
-      // pkg:github/owner/repo — namespace is owner, name is repo.
-      return pkg.namespace && pkg.name
-        ? `https://github.com/${pkg.namespace}/${pkg.name}`
-        : null;
-    case 'npm': {
-      // pkg:npm/%40scope/name or pkg:npm/name.
-      const name = pkg.namespace ? `${pkg.namespace}/${pkg.name}` : pkg.name;
-      return `https://www.npmjs.com/package/${name}`;
-    }
-    case 'pypi':
-      return `https://pypi.org/project/${pkg.name}`;
-    case 'maven':
-      // SWH archives Maven Central; namespace is groupId with dots.
-      if (pkg.namespace) {
-        const groupPath = pkg.namespace.replace(/\./g, '/');
-        return `https://repo1.maven.org/maven2/${groupPath}/${pkg.name}`;
-      }
-      return null;
-    default:
-      return null;
-  }
-}
+const formatLineFragment = (startLine: number, endLine: number) =>
+  startLine === endLine ? `L${startLine}` : `L${startLine}-L${endLine}`;
 
 /**
- * Return the SWH browse URL version parameter for a parsed purl.
- *
- * Package archives (npm, PyPI, Maven) are indexed as "releases" in SWH.
- * GitHub refs that look like a 40-char hex SHA map to "revision"; everything
- * else (tags, branch names) maps to "branch".
+ * Build a Software Heritage browse URL for the line range of the file with
+ * the given `sha1git`, which is the Git blob ID of its content. This
+ * identifies the content independently of where it was archived from, so it
+ * works for all files Software Heritage has archived. The `path` is only used
+ * to show the name of the file.
  */
-function swhVersionParam(pkg: PackageURL): Record<string, string> {
-  if (!pkg.version) return {};
-
-  if (pkg.type === 'github') {
-    const isSha = /^[0-9a-f]{40}$/i.test(pkg.version);
-    return isSha ? { revision: pkg.version } : { branch: pkg.version };
-  }
-
-  return { release: pkg.version };
-}
-
-/**
- * Build a Software Heritage browse URL for a specific file and line range.
- * Return null if the purl type is not supported.
- */
-export function buildSwhBrowseUrl(
-  purl: string,
+export function buildSwhContentUrl(
+  sha1git: string,
   path: string,
   startLine: number,
   endLine: number
-): string | null {
-  let pkg: PackageURL;
-  try {
-    pkg = PackageURL.fromString(purl);
-  } catch {
-    return null;
-  }
+): string {
+  const params = new URLSearchParams({ path });
 
-  const originUrl = purlToSwhOriginUrl(pkg);
-  if (!originUrl) return null;
-
-  const params = new URLSearchParams({
-    origin_url: originUrl,
-    path,
-    ...swhVersionParam(pkg),
-  });
-  const fragment =
-    startLine === endLine ? `L${startLine}` : `L${startLine}-L${endLine}`;
-
-  return `${SWH_BROWSE_BASE}?${params.toString()}#${fragment}`;
+  return `${SWH_BROWSE_BASE}sha1_git:${sha1git}/?${params.toString()}#${formatLineFragment(startLine, endLine)}`;
 }

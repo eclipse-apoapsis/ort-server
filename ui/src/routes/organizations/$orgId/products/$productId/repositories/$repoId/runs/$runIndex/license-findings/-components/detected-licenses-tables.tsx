@@ -50,7 +50,7 @@ import {
 } from '@/components/ui/tooltip';
 import { identifierToString } from '@/helpers/identifier-conversion';
 import { createLicenseFindingCurationTemplate } from '@/lib/license-finding-curation';
-import { buildSwhBrowseUrl } from '@/lib/software-heritage';
+import { buildSwhContentUrl } from '@/lib/software-heritage';
 import { cn, formatLineRange } from '@/lib/utils';
 import type { PackageIdType } from '@/schemas';
 import {
@@ -498,27 +498,25 @@ export const PackageTable = ({
 );
 
 /**
- * A link that opens the file of a finding at its lines in the Software Heritage archive. The link is created from the
- * package URL, so it is only shown for packages of a type that is supported, not for projects.
+ * A link that opens the file of a finding at its lines in the Software Heritage archive. The file is identified by the
+ * Git blob ID of its content, so there is no link if this ID is not known.
  */
 const SoftwareHeritageLink = ({
   finding,
 }: {
   finding: Pick<
     DetectedLicenseFinding,
-    'purl' | 'path' | 'startLine' | 'endLine'
+    'sha1git' | 'path' | 'startLine' | 'endLine'
   >;
 }) => {
-  const url = finding.purl
-    ? buildSwhBrowseUrl(
-        finding.purl,
-        finding.path,
-        finding.startLine,
-        finding.endLine
-      )
-    : null;
+  if (!finding.sha1git) return null;
 
-  if (!url) return null;
+  const url = buildSwhContentUrl(
+    finding.sha1git,
+    finding.path,
+    finding.startLine,
+    finding.endLine
+  );
 
   return (
     <Tooltip>

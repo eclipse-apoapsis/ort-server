@@ -29,7 +29,7 @@ import type {
   Identifier,
 } from '@/api';
 import { HelpPanel } from '@/components/help/help-panel';
-import { buildSwhBrowseUrl } from '@/lib/software-heritage';
+import { buildSwhContentUrl } from '@/lib/software-heritage';
 import { DetectedLicensesView } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings/-components/detected-licenses-view';
 import { detectedLicensesSearchParameterSchema } from '@/schemas';
 import { useUserSettingsStore } from '@/store/user-settings.store';
@@ -362,10 +362,11 @@ describe('DetectedLicensesView', () => {
     expect(await within(panel).findByText('LicenseRef-unknown')).toBeVisible();
   });
 
-  it('links the file of a finding of a package to Software Heritage', async () => {
+  it('links the file of a finding to Software Heritage by its content', async () => {
+    const sha1git = '8baef1b4abc478178b004d62031cf7fe6db6f903';
     mocks.findings.mockResolvedValue(
       page([
-        { ...finding, purl: 'pkg:npm/lodash@4.17.21' },
+        { ...finding, sha1git },
         { ...finding, path: 'NOTICE' },
       ])
     );
@@ -376,11 +377,11 @@ describe('DetectedLicensesView', () => {
       name: 'Software Heritage',
     });
 
-    // The finding without a package URL, like the finding of a project, has no link.
+    // The finding without a Git blob ID has no link.
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute(
       'href',
-      buildSwhBrowseUrl('pkg:npm/lodash@4.17.21', 'LICENSE', 1, 20)
+      buildSwhContentUrl(sha1git, 'LICENSE', 1, 20)
     );
   });
 
