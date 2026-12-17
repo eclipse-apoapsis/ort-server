@@ -33,6 +33,8 @@ import org.eclipse.apoapsis.ortserver.dao.tables.CopyrightFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.test.createScanResult
+import org.eclipse.apoapsis.ortserver.dao.test.toResolvedFileFindings
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.NotChosenLicense
@@ -90,6 +92,8 @@ class ResolvedFindingConfigurationsTest : WordSpec({
                 hash = "hash-${ortRun.id}"
             }
 
+            val scanResultId = createScanResult(scanSummary)
+
             licenseFindingIds = (1..2).map { index ->
                 LicenseFindingDao.new {
                     this.scanSummary = scanSummary
@@ -120,8 +124,8 @@ class ResolvedFindingConfigurationsTest : WordSpec({
                         path = path,
                         sha1 = null,
                         sha1git = null,
-                        licenseFindingIds = licenseFindingIds.toSet(),
-                        copyrightFindingIds = copyrightFindingIds.toSet()
+                        licenseFindings = licenseFindingIds.toResolvedFileFindings(scanResultId),
+                        copyrightFindings = copyrightFindingIds.toResolvedFileFindings(scanResultId)
                     )
                 }
             )

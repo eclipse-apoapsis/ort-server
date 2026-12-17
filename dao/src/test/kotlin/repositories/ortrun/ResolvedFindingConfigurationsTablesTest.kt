@@ -33,6 +33,7 @@ import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifierDao
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.test.createScanResult
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.repository.LicenseFindingCuration
@@ -102,14 +103,18 @@ class ResolvedFindingConfigurationsTablesTest : WordSpec({
             it[path] = "LICENSE"
         }
 
+        val scanResultId = createScanResult(scanSummary)
+
         ResolvedLicenseFindingsTable.insert {
             it[resolvedFileId] = fileId
             it[licenseFindingId] = licenseFinding.id
+            it[this.scanResultId] = scanResultId
         }
 
         ResolvedCopyrightFindingsTable.insert {
             it[resolvedFileId] = fileId
             it[copyrightFindingId] = copyrightFinding.id
+            it[this.scanResultId] = scanResultId
             it[garbage] = true
         }
 

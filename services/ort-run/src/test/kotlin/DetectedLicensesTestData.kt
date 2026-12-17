@@ -30,6 +30,8 @@ import org.eclipse.apoapsis.ortserver.dao.tables.CopyrightFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingDao
 import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.test.createScanResult
+import org.eclipse.apoapsis.ortserver.dao.test.toResolvedFileFindings
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.NotChosenLicense
@@ -100,6 +102,8 @@ internal class DetectedLicensesTestData(private val dbExtension: DatabaseTestExt
                 hash = "hash-${ortRun.id}"
             }
 
+            val scanResultId = createScanResult(summary)
+
             files.forEach { file ->
                 file.licenses.forEachIndexed { index, findingLicense ->
                     val finding = LicenseFindingDao.new {
@@ -136,12 +140,12 @@ internal class DetectedLicensesTestData(private val dbExtension: DatabaseTestExt
                         path = file.path,
                         sha1 = null,
                         sha1git = null,
-                        licenseFindingIds = file.licenses.mapTo(mutableSetOf()) {
+                        licenseFindings = file.licenses.map {
                             licenseFindingIds.getValue(Triple(file.identifier, file.path, it))
-                        },
-                        copyrightFindingIds = file.copyrights.mapTo(mutableSetOf()) {
+                        }.toResolvedFileFindings(scanResultId),
+                        copyrightFindings = file.copyrights.map {
                             copyrightFindingIds.getValue(Triple(file.identifier, file.path, it))
-                        }
+                        }.toResolvedFileFindings(scanResultId)
                     )
                 }
             )

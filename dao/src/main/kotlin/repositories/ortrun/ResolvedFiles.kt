@@ -25,6 +25,7 @@ import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifierDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFileFinding
 
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
@@ -58,19 +59,21 @@ fun storeResolvedFiles(ortRunId: Long, files: Collection<ResolvedFile>) {
     val filesWithIds = fileIds.zip(files)
 
     ResolvedLicenseFindingsTable.batchInsert(
-        filesWithIds.flatMap { (fileId, file) -> file.licenseFindingIds.map { fileId to it } },
+        filesWithIds.flatMap { (fileId, file) -> file.licenseFindings.map { fileId to it } },
         shouldReturnGeneratedValues = false
-    ) { (fileId, findingId) ->
+    ) { (fileId, finding) ->
         this[ResolvedLicenseFindingsTable.resolvedFileId] = fileId
-        this[ResolvedLicenseFindingsTable.licenseFindingId] = findingId
+        this[ResolvedLicenseFindingsTable.licenseFindingId] = finding.findingId
+        this[ResolvedLicenseFindingsTable.scanResultId] = finding.scanResultId
     }
 
     ResolvedCopyrightFindingsTable.batchInsert(
-        filesWithIds.flatMap { (fileId, file) -> file.copyrightFindingIds.map { fileId to it } },
+        filesWithIds.flatMap { (fileId, file) -> file.copyrightFindings.map { fileId to it } },
         shouldReturnGeneratedValues = false
-    ) { (fileId, findingId) ->
+    ) { (fileId, finding) ->
         this[ResolvedCopyrightFindingsTable.resolvedFileId] = fileId
-        this[ResolvedCopyrightFindingsTable.copyrightFindingId] = findingId
+        this[ResolvedCopyrightFindingsTable.copyrightFindingId] = finding.findingId
+        this[ResolvedCopyrightFindingsTable.scanResultId] = finding.scanResultId
     }
 
     ScannerRunsTable.update({ ScannerRunsTable.scannerJobId inSubQuery scannerJobIds(ortRunId) }) {
@@ -91,18 +94,22 @@ fun getResolvedFiles(ortRunId: Long): List<ResolvedFile>? {
 
     val fileIds = ResolvedFilesTable.select(ResolvedFilesTable.id).where { ResolvedFilesTable.ortRunId eq ortRunId }
 
-    val licenseFindingIds = ResolvedLicenseFindingsTable
-        .select(ResolvedLicenseFindingsTable.resolvedFileId, ResolvedLicenseFindingsTable.licenseFindingId)
+    val licenseFindings = ResolvedLicenseFindingsTable.selectAll()
         .where { ResolvedLicenseFindingsTable.resolvedFileId inSubQuery fileIds }
         .groupBy({ it[ResolvedLicenseFindingsTable.resolvedFileId] }) {
-            it[ResolvedLicenseFindingsTable.licenseFindingId].value
+            ResolvedFileFinding(
+                findingId = it[ResolvedLicenseFindingsTable.licenseFindingId].value,
+                scanResultId = it[ResolvedLicenseFindingsTable.scanResultId].value
+            )
         }
 
-    val copyrightFindingIds = ResolvedCopyrightFindingsTable
-        .select(ResolvedCopyrightFindingsTable.resolvedFileId, ResolvedCopyrightFindingsTable.copyrightFindingId)
+    val copyrightFindings = ResolvedCopyrightFindingsTable.selectAll()
         .where { ResolvedCopyrightFindingsTable.resolvedFileId inSubQuery fileIds }
         .groupBy({ it[ResolvedCopyrightFindingsTable.resolvedFileId] }) {
-            it[ResolvedCopyrightFindingsTable.copyrightFindingId].value
+            ResolvedFileFinding(
+                findingId = it[ResolvedCopyrightFindingsTable.copyrightFindingId].value,
+                scanResultId = it[ResolvedCopyrightFindingsTable.scanResultId].value
+            )
         }
 
     return ResolvedFilesTable.innerJoin(IdentifiersTable)
@@ -122,8 +129,8 @@ fun getResolvedFiles(ortRunId: Long): List<ResolvedFile>? {
                 path = row[ResolvedFilesTable.path],
                 sha1 = row[ResolvedFilesTable.sha1],
                 sha1git = row[ResolvedFilesTable.sha1git],
-                licenseFindingIds = licenseFindingIds[fileId].orEmpty().toSet(),
-                copyrightFindingIds = copyrightFindingIds[fileId].orEmpty().toSet()
+                licenseFindings = licenseFindings[fileId].orEmpty().toSet(),
+                copyrightFindings = copyrightFindings[fileId].orEmpty().toSet()
             )
         }
 }

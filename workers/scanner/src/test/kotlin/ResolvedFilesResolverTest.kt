@@ -27,6 +27,7 @@ import io.kotest.matchers.shouldBe
 
 import org.eclipse.apoapsis.ortserver.dao.queries.scannerrun.ScanResultFindings
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFileFinding
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.CopyrightFinding
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.KnownProvenance as ModelKnownProvenance
 import org.eclipse.apoapsis.ortserver.model.runs.scanner.LicenseFinding
@@ -180,6 +181,58 @@ class ResolvedFilesResolverTest : WordSpec({
             resolveFiles(scannerRun, allFindings) should containExactlyInAnyOrder(
                 file("LICENSE", licenseFindingIds = setOf(1L)),
                 file("LICENSE", licenseFindingIds = setOf(3L, 4L), identifier = otherId)
+            )
+        }
+
+        "assign the findings with the scan results they come from" {
+            val provenance = repositoryProvenance("package")
+            val allFindings = listOf(
+                findings(provenance, 1L to license("MIT", "LICENSE"), scanResultId = 10L),
+                findings(
+                    provenance,
+                    2L to license("MIT", "LICENSE"),
+                    copyrightFindings = mapOf(3L to copyright("LICENSE")),
+                    scanner = otherScanner,
+                    scanResultId = 20L
+                )
+            )
+            val scannerRun = scannerRun(
+                ProvenanceResolutionResult(id, provenance),
+                scanners = mapOf(id to setOf(scanner.name, otherScanner.name))
+            )
+
+            resolveFiles(scannerRun, allFindings) should containExactlyInAnyOrder(
+                file("LICENSE").copy(
+                    licenseFindings = setOf(ResolvedFileFinding(1L, 10L), ResolvedFileFinding(2L, 20L)),
+                    copyrightFindings = setOf(ResolvedFileFinding(3L, 20L))
+                )
+            )
+        }
+
+        "assign a finding of scan results that share a scan summary only once" {
+            val provenance = repositoryProvenance("package")
+            val sharedFindings = arrayOf(1L to license("MIT", "LICENSE"))
+            val sharedCopyrightFindings = mapOf(2L to copyright("LICENSE"))
+            val allFindings = listOf(
+                findings(
+                    provenance,
+                    *sharedFindings,
+                    copyrightFindings = sharedCopyrightFindings,
+                    scanner = otherScanner,
+                    scanResultId = 20L
+                ),
+                findings(provenance, *sharedFindings, copyrightFindings = sharedCopyrightFindings, scanResultId = 10L)
+            )
+            val scannerRun = scannerRun(
+                ProvenanceResolutionResult(id, provenance),
+                scanners = mapOf(id to setOf(scanner.name, otherScanner.name))
+            )
+
+            resolveFiles(scannerRun, allFindings) should containExactlyInAnyOrder(
+                file("LICENSE").copy(
+                    licenseFindings = setOf(ResolvedFileFinding(1L, 20L)),
+                    copyrightFindings = setOf(ResolvedFileFinding(2L, 20L))
+                )
             )
         }
 
@@ -348,13 +401,14 @@ private fun file(
     identifier: Identifier = id,
     subRepositoryPath: String = "",
     sha1: String? = null,
-    sha1git: String? = null
+    sha1git: String? = null,
+    scanResultId: Long = SCAN_RESULT_ID
 ) = ResolvedFile(
     identifier = identifier.mapToModel(),
     subRepositoryPath = subRepositoryPath,
     path = path,
     sha1 = sha1,
     sha1git = sha1git,
-    licenseFindingIds = licenseFindingIds,
-    copyrightFindingIds = copyrightFindingIds
+    licenseFindings = licenseFindingIds.mapTo(mutableSetOf()) { ResolvedFileFinding(it, scanResultId) },
+    copyrightFindings = copyrightFindingIds.mapTo(mutableSetOf()) { ResolvedFileFinding(it, scanResultId) }
 )

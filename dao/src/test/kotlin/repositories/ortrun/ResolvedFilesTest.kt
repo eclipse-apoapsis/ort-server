@@ -34,9 +34,11 @@ import org.eclipse.apoapsis.ortserver.dao.tables.ScanSummaryDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifierDao
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
 import org.eclipse.apoapsis.ortserver.dao.test.DatabaseTestExtension
+import org.eclipse.apoapsis.ortserver.dao.test.createScanResult
 import org.eclipse.apoapsis.ortserver.dao.transaction
 import org.eclipse.apoapsis.ortserver.model.runs.Identifier
 import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFile
+import org.eclipse.apoapsis.ortserver.model.runs.ResolvedFileFinding
 import org.eclipse.apoapsis.ortserver.utils.test.Integration
 
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -58,8 +60,8 @@ class ResolvedFilesTest : WordSpec({
         return ortRun.id
     }
 
-    /** Create the given number of license and copyright findings and return their IDs. */
-    suspend fun createFindings(count: Int): Pair<List<Long>, List<Long>> =
+    /** Create a scan result with the given number of license and copyright findings and return the findings. */
+    suspend fun createFindings(count: Int): Pair<List<ResolvedFileFinding>, List<ResolvedFileFinding>> =
         dbExtension.db.transaction {
             val scanSummary = ScanSummaryDao.new {
                 startTime = Clock.System.now()
@@ -67,28 +69,34 @@ class ResolvedFilesTest : WordSpec({
                 hash = "hash"
             }
 
-            val licenseFindingIds = (1..count).map { index ->
-                LicenseFindingDao.new {
+            val scanResultId = createScanResult(scanSummary)
+
+            val licenseFindings = (1..count).map { index ->
+                val finding = LicenseFindingDao.new {
                     this.scanSummary = scanSummary
                     license = "MIT"
                     path = "file"
                     startLine = index
                     endLine = index
                     score = 100f
-                }.id.value
+                }
+
+                ResolvedFileFinding(finding.id.value, scanResultId)
             }
 
-            val copyrightFindingIds = (1..count).map { index ->
-                CopyrightFindingDao.new {
+            val copyrightFindings = (1..count).map { index ->
+                val finding = CopyrightFindingDao.new {
                     this.scanSummary = scanSummary
                     statement = "Copyright (C) Example"
                     path = "file"
                     startLine = index
                     endLine = index
-                }.id.value
+                }
+
+                ResolvedFileFinding(finding.id.value, scanResultId)
             }
 
-            licenseFindingIds to copyrightFindingIds
+            licenseFindings to copyrightFindings
         }
 
     suspend fun store(ortRunId: Long, vararg files: ResolvedFile) =
@@ -99,7 +107,7 @@ class ResolvedFilesTest : WordSpec({
     "storeResolvedFiles" should {
         "store the files with their findings" {
             val ortRunId = createOrtRun()
-            val (licenseFindingIds, copyrightFindingIds) = createFindings(3)
+            val (licenseFindings, copyrightFindings) = createFindings(3)
 
             val files = arrayOf(
                 ResolvedFile(
@@ -108,8 +116,8 @@ class ResolvedFilesTest : WordSpec({
                     path = "LICENSE",
                     sha1 = "1111111111111111111111111111111111111111",
                     sha1git = "2222222222222222222222222222222222222222",
-                    licenseFindingIds = setOf(licenseFindingIds[0], licenseFindingIds[1]),
-                    copyrightFindingIds = setOf(copyrightFindingIds[0])
+                    licenseFindings = setOf(licenseFindings[0], licenseFindings[1]),
+                    copyrightFindings = setOf(copyrightFindings[0])
                 ),
                 ResolvedFile(
                     identifier = idA,
@@ -117,8 +125,8 @@ class ResolvedFilesTest : WordSpec({
                     path = "vendor/lib/lib.c",
                     sha1 = null,
                     sha1git = null,
-                    licenseFindingIds = emptySet(),
-                    copyrightFindingIds = setOf(copyrightFindingIds[1], copyrightFindingIds[2])
+                    licenseFindings = emptySet(),
+                    copyrightFindings = setOf(copyrightFindings[1], copyrightFindings[2])
                 ),
                 ResolvedFile(
                     identifier = idB,
@@ -126,8 +134,8 @@ class ResolvedFilesTest : WordSpec({
                     path = "LICENSE",
                     sha1 = "1111111111111111111111111111111111111111",
                     sha1git = null,
-                    licenseFindingIds = setOf(licenseFindingIds[0]),
-                    copyrightFindingIds = emptySet()
+                    licenseFindings = setOf(licenseFindings[0]),
+                    copyrightFindings = emptySet()
                 )
             )
 
@@ -147,9 +155,9 @@ class ResolvedFilesTest : WordSpec({
         "only store the files for the given ORT run" {
             val ortRunId = createOrtRun()
             val otherOrtRunId = createOrtRun()
-            val (licenseFindingIds, _) = createFindings(1)
+            val (licenseFindings, _) = createFindings(1)
 
-            store(ortRunId, ResolvedFile(idA, "", "LICENSE", null, null, licenseFindingIds.toSet(), emptySet()))
+            store(ortRunId, ResolvedFile(idA, "", "LICENSE", null, null, licenseFindings.toSet(), emptySet()))
             store(otherOrtRunId)
 
             get(otherOrtRunId).shouldNotBeNull() should beEmpty()
@@ -158,8 +166,8 @@ class ResolvedFilesTest : WordSpec({
         "reuse existing identifiers and create missing ones" {
             val ortRunId = createOrtRun()
             val otherOrtRunId = createOrtRun()
-            val (licenseFindingIds, _) = createFindings(1)
-            val fileA = ResolvedFile(idA, "", "LICENSE", null, null, licenseFindingIds.toSet(), emptySet())
+            val (licenseFindings, _) = createFindings(1)
+            val fileA = ResolvedFile(idA, "", "LICENSE", null, null, licenseFindings.toSet(), emptySet())
             val fileB = fileA.copy(identifier = idB)
 
             store(ortRunId, fileA)

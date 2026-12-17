@@ -20,6 +20,7 @@
 package org.eclipse.apoapsis.ortserver.dao.repositories.ortrun
 
 import org.eclipse.apoapsis.ortserver.dao.tables.CopyrightFindingsTable
+import org.eclipse.apoapsis.ortserver.dao.tables.ScanResultsTable
 
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.Table
@@ -28,6 +29,9 @@ import org.jetbrains.exposed.v1.core.Table
 object ResolvedCopyrightFindingsTable : Table("resolved_copyright_findings") {
     val resolvedFileId = reference("resolved_file_id", ResolvedFilesTable, onDelete = ReferenceOption.CASCADE)
     val copyrightFindingId = reference("copyright_finding_id", CopyrightFindingsTable)
+
+    /** The scan result the finding comes from, as the scan summary of a finding can be shared by scan results. */
+    val scanResultId = reference("scan_result_id", ScanResultsTable)
 
     /** Whether the statement of the finding is copyright garbage according to the configuration of the ORT run. */
     val garbage = bool("garbage").default(false)

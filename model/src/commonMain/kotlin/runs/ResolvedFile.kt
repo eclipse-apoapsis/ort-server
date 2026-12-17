@@ -44,9 +44,21 @@ data class ResolvedFile(
      */
     val sha1git: String?,
 
-    /** The database IDs of the license findings assigned to the file. */
-    val licenseFindingIds: Set<Long>,
+    /** The license findings assigned to the file. */
+    val licenseFindings: Set<ResolvedFileFinding>,
 
-    /** The database IDs of the copyright findings assigned to the file. */
-    val copyrightFindingIds: Set<Long>
+    /** The copyright findings assigned to the file. */
+    val copyrightFindings: Set<ResolvedFileFinding>
+)
+
+/** A stored license or copyright finding that ORT assigns to a file. */
+data class ResolvedFileFinding(
+    /** The database ID of the finding. */
+    val findingId: Long,
+
+    /**
+     * The database ID of the scan result the finding comes from. It tells which scanner created the finding and which
+     * provenance was scanned.
+     */
+    val scanResultId: Long
 )
