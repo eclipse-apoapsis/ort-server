@@ -158,7 +158,7 @@ dependencyResolutionManagement {
 
     versionCatalogs {
         create("ktorLibs") {
-            from("io.ktor:ktor-version-catalog:3.6.2")
+            from("io.ktor:ktor-version-catalog:3.6.3")
         }
 
         create("ortLibs") {
