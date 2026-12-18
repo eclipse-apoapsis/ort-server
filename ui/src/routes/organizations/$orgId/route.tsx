@@ -70,12 +70,12 @@ const Layout = () => {
       label: 'Search runs',
       items: [
         {
-          title: 'By package',
+          title: 'By Package',
           to: '/organizations/$orgId/search-package',
           icon: () => <Search className='h-4 w-4' />,
         },
         {
-          title: 'By vulnerability',
+          title: 'By Vulnerability',
           to: '/organizations/$orgId/search-vulnerability',
           icon: () => <Search className='h-4 w-4' />,
         },

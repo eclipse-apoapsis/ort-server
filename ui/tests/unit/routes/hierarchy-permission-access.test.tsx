@@ -340,7 +340,7 @@ describe('hierarchy permission access', () => {
 
       expect(await screen.findByText('Other page')).toBeInTheDocument();
       expect(
-        screen.getByRole('link', { name: 'By package' })
+        screen.getByRole('link', { name: 'By Package' })
       ).toBeInTheDocument();
       expect(
         screen.queryByRole('link', { name: level.menuEntry })
