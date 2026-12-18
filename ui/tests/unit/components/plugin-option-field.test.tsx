@@ -266,6 +266,24 @@ describe('PluginOptionField', () => {
     });
   });
 
+  it('renders the description as Markdown', () => {
+    renderOptionField(
+      createOption({
+        description:
+          'If true, ignore `.npmrc` files. See the [documentation](https://docs.npmjs.com).',
+      })
+    );
+
+    expect(screen.getByText('.npmrc').tagName).toBe('CODE');
+    expect(screen.getByRole('link', { name: 'documentation' })).toHaveAttribute(
+      'href',
+      'https://docs.npmjs.com'
+    );
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(
+      'If true, ignore .npmrc files. See the documentation.'
+    );
+  });
+
   it('renders a checkbox for a BOOLEAN option', async () => {
     const user = userEvent.setup();
     const getValue = renderOptionField(createOption({ type: 'BOOLEAN' }), {

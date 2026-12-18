@@ -23,6 +23,7 @@ import { FieldValues, UseFormReturn, useWatch } from 'react-hook-form';
 
 import { PluginOption } from '@/api';
 import { OptionalInput } from '@/components/form/optional-input';
+import { PluginOptionDescription } from '@/components/plugin-option-description';
 import { Badge } from '@/components/ui/badge.tsx';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -225,16 +226,13 @@ export function PluginOptionFormFields({ options, form }: Props) {
               />
             </div>
             <FormDescription>
-              {option.description}
+              <PluginOptionDescription description={option.description} />
               {option.type === 'SECRET' && (
-                <>
-                  <br />
-                  <span className='text-warn'>
-                    This must be the name of a secret available in the config
-                    secret provider, not a secret configured on the
-                    organization, product, or repository levels.
-                  </span>
-                </>
+                <p className='text-warn'>
+                  This must be the name of a secret available in the config
+                  secret provider, not a secret configured on the organization,
+                  product, or repository levels.
+                </p>
               )}
             </FormDescription>
             <FormMessage />
