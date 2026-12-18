@@ -381,7 +381,8 @@ Quiet and ink led; the primary action is the darkest thing on the page.
   time, duration, run ID and the job status squares) puts each value in foreground after its
   term. Its actions always stand on their own line under the details, so that they are in
   the same place on every run page: the run pager first, previous run, "All runs" and next
-  run as one group of outline buttons, followed by "Download reports" and Rerun.
+  run as one group of outline buttons, followed by "Download SBOMs" and "Download
+  reports", each only if the run has reports of its kind, and Rerun.
 - **Rerun:** an outline button that opens a 20rem popover, in the runs list as an icon
   button. The popover names the run ("Rerun run 34"), offers the latest commit of the
   run's branch or the same commit as before as radio buttons (or names the one commit
