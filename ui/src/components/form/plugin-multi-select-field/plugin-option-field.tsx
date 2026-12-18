@@ -26,6 +26,7 @@ import type {
 } from 'react-hook-form';
 
 import type { PreconfiguredPluginOption, Secret } from '@/api';
+import { PluginOptionDescription } from '@/components/plugin-option-description';
 import { Badge } from '@/components/ui/badge.tsx';
 import { Button } from '@/components/ui/button';
 import {
@@ -250,11 +251,8 @@ export const PluginOptionField = <TFieldValues extends FieldValues>({
               {input}
             </>
           )}
-          {/* A long link in a description wraps rather than sticks out. */}
-          <FormDescription
-            className={cn('wrap-break-word', isBoolean && 'pl-6')}
-          >
-            {option.description}
+          <FormDescription className={cn(isBoolean && 'pl-6')}>
+            <PluginOptionDescription description={option.description} />
           </FormDescription>
           {option.isFixed && (
             <FormDescription

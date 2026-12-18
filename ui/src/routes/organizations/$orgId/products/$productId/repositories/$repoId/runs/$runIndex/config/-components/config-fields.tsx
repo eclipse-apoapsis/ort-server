@@ -21,7 +21,7 @@ import { ArrowRightIcon, InfoIcon, ServerIcon } from 'lucide-react';
 import { createContext, ReactNode, useContext, useState } from 'react';
 
 import { PluginType } from '@/api';
-import { MarkdownRenderer } from '@/components/markdown-renderer';
+import { PluginOptionDescription } from '@/components/plugin-option-description';
 import { Badge } from '@/components/ui/badge';
 import {
   Tooltip,
@@ -648,9 +648,9 @@ const PluginBlock = ({
               label={row.name}
               description={
                 row.description && (
-                  <MarkdownRenderer
-                    markdown={row.description}
-                    className='max-w-none text-xs text-inherit [&_*]:text-inherit [&_p]:my-0'
+                  <PluginOptionDescription
+                    description={row.description}
+                    className='text-xs'
                   />
                 )
               }
