@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/card';
 import { config } from '@/config';
 import { formatFileSize } from '@/helpers/format-file-size';
+import { isSbomReport } from '@/helpers/report-files';
 import { useUser } from '@/hooks/use-user.ts';
 import { toastError } from '@/lib/toast';
 
@@ -104,11 +105,7 @@ const ReportComponent = () => {
         {ortRun.jobs.reporter?.reportFilenames &&
         ortRun.jobs.reporter.reportFilenames.length > 0
           ? ortRun.jobs.reporter.reportFilenames
-              .filter(
-                (filename) =>
-                  !filename.toLowerCase().includes('spdx') &&
-                  !filename.toLowerCase().includes('cyclonedx')
-              )
+              .filter((filename) => !isSbomReport(filename))
               .map((filename) => {
                 const sizesMap = ortRun.jobs.reporter?.reportSizesInBytes;
                 const sizeBytes =
