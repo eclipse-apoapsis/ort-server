@@ -25,6 +25,7 @@ import { getRepositoryRunOptions } from '@/api/@tanstack/react-query.gen';
 import CycloneDXDark from '@/assets/cyclonedx-logo-black.svg';
 import CycloneDXLight from '@/assets/cyclonedx-logo-white.svg';
 import SPDX from '@/assets/spdx-logo-color.svg';
+import { EmptyList } from '@/components/data-table/no-results';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { useTheme } from '@/components/theme-provider-context';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ import {
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
 import { formatFileSize } from '@/helpers/format-file-size';
+import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { useUser } from '@/hooks/use-user.ts';
 import { toastError } from '@/lib/toast';
 
@@ -49,6 +51,10 @@ const SBOMComponent = () => {
   // based on the current mode.
   const { mode } = useTheme();
   const { user } = useUser();
+  const { isAllowed: canTriggerRun } = useRepositoryPermission(
+    Number.parseInt(params.repoId),
+    'TRIGGER_ORT_RUN'
+  );
 
   const { data: ortRun } = useSuspenseQuery({
     ...getRepositoryRunOptions({
@@ -116,6 +122,19 @@ const SBOMComponent = () => {
   const systemMode = window.matchMedia('(prefers-color-scheme: dark)').matches
     ? 'dark'
     : 'light';
+
+  if (!spdxReports?.length && !cycloneDxReports?.length) {
+    return (
+      <EmptyList
+        nextStep={
+          canTriggerRun &&
+          'Select CycloneDX or SPDX in "Report formats" for the next run.'
+        }
+      >
+        This run has no SBOMs.
+      </EmptyList>
+    );
+  }
 
   return (
     <div className='flex flex-col gap-4'>
