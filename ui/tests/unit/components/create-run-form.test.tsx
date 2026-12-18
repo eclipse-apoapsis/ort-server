@@ -184,10 +184,10 @@ const showPayload = async (
   expect(screen.getByRole('region', { name: 'Request' })).toHaveFocus();
   return screen.getByLabelText(
     'You can copy this payload to use it when triggering runs via the API or CLI.'
-  ) as HTMLTextAreaElement;
+  );
 };
 
-const preview = (textarea: HTMLTextAreaElement) => JSON.parse(textarea.value);
+const preview = (payload: HTMLElement) => JSON.parse(payload.textContent);
 
 const getJobSwitch = (job: string) => screen.getByRole('switch', { name: job });
 
@@ -321,7 +321,9 @@ describe('CreateRunForm', () => {
       },
     });
     await user.click(screen.getByRole('button', { name: 'Copy to clipboard' }));
-    expect(writeText).toHaveBeenCalledWith(payload.value);
+    expect(writeText).toHaveBeenCalledWith(
+      JSON.stringify(preview(payload), null, 2)
+    );
   }, 10_000);
 
   it('previews refreshed plugin defaults while preserving edits and pruning removed plugins', async () => {

@@ -20,8 +20,7 @@
 import { ReactNode } from 'react';
 
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { useHighlighter } from '@/hooks/use-highlighter';
 
 type PayloadViewProps = {
   id: string;
@@ -31,7 +30,7 @@ type PayloadViewProps = {
 };
 
 /**
- * A payload shown as read-only JSON, with a button to copy it.
+ * A payload shown as read-only and syntax-highlighted JSON, with a button to copy it.
  */
 export const PayloadView = ({
   id,
@@ -40,20 +39,26 @@ export const PayloadView = ({
   payload,
 }: PayloadViewProps) => {
   const json = JSON.stringify(payload, null, 2);
+  const descriptionId = `${id}-description`;
+  const highlight = useHighlighter();
 
   return (
     <>
       <h3 className='mt-4'>{title}</h3>
-      <Label htmlFor={id} className='text-muted-foreground'>
+      <p id={descriptionId} className='text-muted-foreground text-sm'>
         {description}
-      </Label>
+      </p>
       <div className='relative mt-2 w-full'>
-        <Textarea
+        {/* The block can be focused, so that it can be scrolled with the keyboard. */}
+        <div
           id={id}
-          className='h-96 pr-12 font-mono'
-          readOnly
-          value={json}
-        />
+          role='group'
+          aria-labelledby={descriptionId}
+          tabIndex={0}
+          className='bg-muted focus-visible:border-ring focus-visible:ring-ring/15 h-96 overflow-y-auto rounded-md border p-3 pr-12 text-xs outline-none focus-visible:ring-[3px] [&_pre]:wrap-anywhere [&_pre]:whitespace-pre-wrap'
+        >
+          {highlight?.(json, 'json') ?? <pre>{json}</pre>}
+        </div>
         <div className='absolute top-2 right-2 z-10'>
           <CopyToClipboard copyText={json} />
         </div>

@@ -386,6 +386,16 @@
   }
 }
 
+/* Highlighted code takes the colors of the light or the dark theme, see `useHighlighter`. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+}
+
 @utility label-caps {
   font-size: var(--text-2xs);
   line-height: var(--text-2xs--line-height);
