@@ -21,6 +21,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { getRepositoryRunOptions } from '@/api/@tanstack/react-query.gen';
+import { EmptyList } from '@/components/data-table/no-results';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +34,7 @@ import {
 import { config } from '@/config';
 import { formatFileSize } from '@/helpers/format-file-size';
 import { isSbomReport } from '@/helpers/report-files';
+import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { useUser } from '@/hooks/use-user.ts';
 import { toastError } from '@/lib/toast';
 
@@ -41,6 +43,10 @@ const API_URL = config.API_URL;
 const ReportComponent = () => {
   const params = Route.useParams();
   const { user } = useUser();
+  const { isAllowed: canTriggerRun } = useRepositoryPermission(
+    Number.parseInt(params.repoId),
+    'TRIGGER_ORT_RUN'
+  );
 
   const { data: ortRun } = useSuspenseQuery({
     ...getRepositoryRunOptions({
@@ -95,6 +101,23 @@ const ReportComponent = () => {
     });
   }
 
+  const reportFilenames = (ortRun.jobs.reporter?.reportFilenames ?? []).filter(
+    (filename) => !isSbomReport(filename)
+  );
+
+  if (reportFilenames.length === 0) {
+    return (
+      <EmptyList
+        nextStep={
+          canTriggerRun &&
+          'Select more formats in "Report formats" for the next run.'
+        }
+      >
+        This run has no reports other than SBOMs.
+      </EmptyList>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -102,36 +125,29 @@ const ReportComponent = () => {
         <CardDescription>Click the file to download.</CardDescription>
       </CardHeader>
       <CardContent>
-        {ortRun.jobs.reporter?.reportFilenames &&
-        ortRun.jobs.reporter.reportFilenames.length > 0
-          ? ortRun.jobs.reporter.reportFilenames
-              .filter((filename) => !isSbomReport(filename))
-              .map((filename) => {
-                const sizesMap = ortRun.jobs.reporter?.reportSizesInBytes;
-                const sizeBytes =
-                  sizesMap && filename in sizesMap
-                    ? sizesMap[filename]
-                    : undefined;
-                return (
-                  <div key={filename} className='flex flex-col pb-2'>
-                    <Button
-                      variant='outline'
-                      className='h-auto font-semibold whitespace-normal'
-                      onClick={() => handleDownload(ortRun.id, filename)}
-                    >
-                      <div className='break-all'>
-                        {filename}
-                        <span className='text-muted-foreground ml-2 text-xs font-normal'>
-                          {sizeBytes !== undefined
-                            ? formatFileSize(sizeBytes)
-                            : 'Unknown size'}
-                        </span>
-                      </div>
-                    </Button>
-                  </div>
-                );
-              })
-          : 'No reports available.'}
+        {reportFilenames.map((filename) => {
+          const sizesMap = ortRun.jobs.reporter?.reportSizesInBytes;
+          const sizeBytes =
+            sizesMap && filename in sizesMap ? sizesMap[filename] : undefined;
+          return (
+            <div key={filename} className='flex flex-col pb-2'>
+              <Button
+                variant='outline'
+                className='h-auto font-semibold whitespace-normal'
+                onClick={() => handleDownload(ortRun.id, filename)}
+              >
+                <div className='break-all'>
+                  {filename}
+                  <span className='text-muted-foreground ml-2 text-xs font-normal'>
+                    {sizeBytes !== undefined
+                      ? formatFileSize(sizeBytes)
+                      : 'Unknown size'}
+                  </span>
+                </div>
+              </Button>
+            </div>
+          );
+        })}
       </CardContent>
     </Card>
   );
