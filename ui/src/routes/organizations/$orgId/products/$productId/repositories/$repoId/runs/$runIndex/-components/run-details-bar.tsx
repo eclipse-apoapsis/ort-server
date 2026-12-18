@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/tooltip';
 import { config } from '@/config';
 import { isRunFinished } from '@/helpers/job-helpers';
+import { isSbomReport } from '@/helpers/report-files';
 import { useRepositoryPermission } from '@/hooks/use-authorization';
 import { cn } from '@/lib/utils';
 import { RerunButton } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/-components';
@@ -120,6 +121,13 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
     .replace(/\/$/, '')
     .endsWith(`/runs/${params.runIndex}`);
   const showJobs = !isOverview || isRunFinished(ortRun.status);
+
+  // Each download button is only shown if the run has reports of its kind.
+  const reportFilenames = ortRun.jobs.reporter?.reportFilenames ?? [];
+  const hasSboms = reportFilenames.some(isSbomReport);
+  const hasOtherReports = reportFilenames.some(
+    (filename) => !isSbomReport(filename)
+  );
 
   const repoParams = {
     orgId: params.orgId,
@@ -250,15 +258,28 @@ export const RunDetailsBar = ({ className }: RunDetailsBarProps) => {
               </Link>
             </Button>
           </nav>
-          <Button asChild variant='outline'>
-            <Link
-              to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/sbom'
-              params={params}
-            >
-              <Download />
-              Download reports
-            </Link>
-          </Button>
+          {hasSboms && (
+            <Button asChild variant='outline'>
+              <Link
+                to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/sbom'
+                params={params}
+              >
+                <Download />
+                Download SBOMs
+              </Link>
+            </Button>
+          )}
+          {hasOtherReports && (
+            <Button asChild variant='outline'>
+              <Link
+                to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/reports'
+                params={params}
+              >
+                <Download />
+                Download reports
+              </Link>
+            </Button>
+          )}
           <RerunButton
             // A run started from here is credited to its own run, also when another run is
             // opened before it has started.

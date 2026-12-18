@@ -86,12 +86,25 @@ const runsRoute =
 const runRoute = `${runsRoute}/$runIndex`;
 const runPath = '/organizations/1/products/2/repositories/3/runs';
 
-const renderBar = (runIndex: number, suffix = '/config?tab=jobs') => {
+const renderBar = (
+  runIndex: number,
+  suffix = '/config?tab=jobs',
+  reportFilenames?: string[]
+) => {
   mocks.ortRun = createOrtRun({
     createdAt: '2026-01-01T00:00:00Z',
     id: 42,
     index: runIndex,
-    jobs: {},
+    jobs: reportFilenames
+      ? {
+          reporter: {
+            id: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            status: 'FINISHED',
+            reportFilenames,
+          },
+        }
+      : {},
     status: 'FINISHED',
   });
 
@@ -101,7 +114,7 @@ const renderBar = (runIndex: number, suffix = '/config?tab=jobs') => {
       { path: runsRoute },
       {
         path: runRoute,
-        children: [{ path: 'config' }, { path: 'sbom' }],
+        children: [{ path: 'config' }, { path: 'sbom' }, { path: 'reports' }],
       },
       {
         path: '/organizations/$orgId/products/$productId/repositories/$repoId/create-run',
@@ -153,16 +166,40 @@ describe('RunDetailsBar', () => {
     }
   );
 
-  it('names the run and links to its reports', async () => {
-    renderBar(3, '');
+  it('names the run and links to its SBOMs and other reports', async () => {
+    renderBar(3, '', [
+      'bom.cyclonedx.json',
+      'bom.spdx.yml',
+      'scan-report.html',
+    ]);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Run 3' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Download reports' })
+      screen.getByRole('link', { name: 'Download SBOMs' })
     ).toHaveAttribute('href', `${runPath}/3/sbom`);
+    expect(
+      screen.getByRole('link', { name: 'Download reports' })
+    ).toHaveAttribute('href', `${runPath}/3/reports`);
   });
+
+  it.each([
+    { reportFilenames: ['bom.cyclonedx.json'], missing: 'Download reports' },
+    { reportFilenames: ['scan-report.html'], missing: 'Download SBOMs' },
+  ])(
+    'leaves out "$missing" without reports of its kind',
+    async ({ reportFilenames, missing }) => {
+      renderBar(3, '', reportFilenames);
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Run 3' })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: missing })
+      ).not.toBeInTheDocument();
+    }
+  );
 
   it('disables rerun without permission', async () => {
     mocks.canTriggerRun = false;
