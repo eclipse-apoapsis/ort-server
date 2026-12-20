@@ -90,8 +90,11 @@ describe('OrgSwitcher', () => {
   it('opens the chosen organization', async () => {
     const { router, user } = renderSwitcher('/organizations/1');
 
+    // The popover mounts its trigger anew once it learns of the custom anchor, so only look the
+    // trigger up once the switcher has settled.
+    await screen.findByText('Fast Oy');
     await user.click(
-      await screen.findByRole('button', { name: 'Switch organization' })
+      screen.getByRole('button', { name: 'Switch organization' })
     );
     await user.click(await screen.findByRole('option', { name: /Slow Ab/ }));
 
