@@ -30,7 +30,7 @@ mavenPublishPlugin = "0.37.0"
 
 # Gradle dependencies
 aedile = "3.0.4"
-awsSdk = "1.9.57"
+awsSdk = "1.9.62"
 azureIdentity = "1.19.1"
 azureMessagingServicebus = "7.19.2"
 azureSecurityKeyvaultSecrets = "4.13.3"
