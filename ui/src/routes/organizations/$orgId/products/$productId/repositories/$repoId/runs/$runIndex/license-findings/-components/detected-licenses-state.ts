@@ -375,6 +375,7 @@ export const applyPreset = (
   license: undefined,
   expression: undefined,
   pkg: undefined,
+  violatedRule: undefined,
   ...preset.search(categories),
 });
 

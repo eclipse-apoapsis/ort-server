@@ -133,6 +133,34 @@ it('opens the same page of another run, with its filters but without its marked 
   );
 });
 
+it('leaves out the rule violation that the detected licenses of a run are opened from', async () => {
+  mocks.getRepositoryRuns.mockResolvedValue(
+    pageOf([createRun(2, 'FINISHED'), createRun(1, 'FAILED')])
+  );
+
+  const runRoute =
+    '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex';
+  const { user } = renderInteractiveWithRouter(
+    <TooltipProvider>
+      <Siblings entity='run' />
+    </TooltipProvider>,
+    {
+      path: '/organizations/1/products/2/repositories/3/runs/2/license-findings?license=MIT&violatedRule=NO_MIT',
+      routes: [{ path: runRoute, children: [{ path: 'license-findings' }] }],
+      withQueryClient: true,
+      context: { breadcrumbs: { run: 'Run 2' } },
+    }
+  );
+
+  await user.click(await screen.findByRole('button', { name: 'Run 2' }));
+
+  const link = (await screen.findByText('FAILED')).closest('a');
+  expect(link).toHaveAttribute(
+    'href',
+    '/organizations/1/products/2/repositories/3/runs/1/license-findings?license=MIT'
+  );
+});
+
 it('leaves out the marked items and page numbers of each table of a page', async () => {
   mocks.getRepositoryRuns.mockResolvedValue(
     pageOf([createRun(2, 'FINISHED'), createRun(1, 'FAILED')])

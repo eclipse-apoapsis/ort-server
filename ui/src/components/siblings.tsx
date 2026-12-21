@@ -145,12 +145,13 @@ const EntityEntry = ({
 );
 
 // Search parameters that the page of another run cannot keep: those that point at an item of the open
-// run, which the other run may not have, and the page numbers of tables, which the other run may not
-// reach. They are left out at any depth, as some pages keep the state of each of their tables in one
-// parameter.
+// run, such as a rule violation, which the other run may not have, and the page numbers of tables,
+// which the other run may not reach. They are left out at any depth, as some pages keep the state of
+// each of their tables in one parameter.
 const isRunSpecific = (key: string) =>
   key === 'marked' ||
   key === 'packageMarked' ||
+  key === 'violatedRule' ||
   key === 'page' ||
   key.endsWith('Page');
 

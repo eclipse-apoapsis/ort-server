@@ -228,6 +228,46 @@ describe('DetectedLicensesView', () => {
     );
   });
 
+  it('names the rule violation the findings are filtered for', async () => {
+    const pkg = 'NPM::dom-query:3.7.1';
+    const { user, router } = renderView({
+      tab: 'license',
+      license: 'GPL-2.0-only',
+      pkg,
+      showExcluded: true,
+      violatedRule: 'NO_STRONG_COPYLEFT',
+    });
+
+    const line = await screen.findByText(/which violates the rule/);
+    expect(line).toHaveTextContent(
+      `Showing where GPL-2.0-only was detected in ${pkg}, which violates the rule NO_STRONG_COPYLEFT.`
+    );
+    expect(
+      screen.getByRole('link', { name: 'Back to rule violations' })
+    ).toBeVisible();
+
+    // The copyrights of the license keep the license and the package selected, so the rule is still named.
+    await user.click(
+      within(
+        screen.getByRole('complementary', { name: 'Selected license' })
+      ).getByRole('button', { name: 'Copyrights' })
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ tab: 'copyright' })
+    );
+    expect(screen.getByText(/which violates the rule/)).toBeVisible();
+
+    await user.click(
+      screen.getByRole('button', { name: `Remove filter Package: ${pkg}` })
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).not.toHaveProperty('violatedRule')
+    );
+    expect(screen.queryByText(/which violates the rule/)).toBeNull();
+  });
+
   it('offers filter presets with the number of entries each shows', async () => {
     setInfo({
       state: 'CONFIGURED',

@@ -315,6 +315,8 @@ export const detectedLicensesSearchParameterSchema = z.object({
   expression: z.string().optional(),
   // The ORT identifier of the selected package or project.
   pkg: z.string().optional(),
+  // The rule of the violation whose license and package are selected, if the page was opened from it.
+  violatedRule: z.string().optional(),
   // Whether only the findings of packages or only those of projects are shown. By default, both are shown.
   subject: z.enum(['package', 'project']).optional(),
   // The name of the scanner whose findings are shown. By default, the findings of all scanners are shown.

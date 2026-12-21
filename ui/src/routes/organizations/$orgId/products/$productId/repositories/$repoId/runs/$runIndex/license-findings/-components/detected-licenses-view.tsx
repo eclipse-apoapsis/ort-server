@@ -18,8 +18,13 @@
  */
 
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { Info } from 'lucide-react';
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearch,
+} from '@tanstack/react-router';
+import { Info, ShieldAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { getRepositoryRunOptions } from '@/api/@tanstack/react-query.gen';
@@ -29,6 +34,7 @@ import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -224,6 +230,11 @@ export const DetectedLicensesView = () => {
           : {}),
         page: undefined,
         findingsPage: undefined,
+        // The rule violation is only named while its license and package stay selected.
+        ...(('license' in patch && patch.license !== prev.license) ||
+        ('pkg' in patch && patch.pkg !== prev.pkg)
+          ? { violatedRule: undefined }
+          : {}),
         ...patch,
       }),
       replace: true,
@@ -347,6 +358,53 @@ export const DetectedLicensesView = () => {
               configured={configured}
               categories={infoQuery.data.categories.map((c) => c.name)}
             />
+
+            {search.violatedRule && search.license && search.pkg && (
+              <Alert>
+                <ShieldAlert className='size-4' />
+                <AlertDescription className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+                  <span>
+                    Showing where{' '}
+                    <span className='text-foreground font-mono font-medium'>
+                      {search.license}
+                    </span>{' '}
+                    was detected in{' '}
+                    <span className='text-foreground font-mono font-medium break-all'>
+                      {search.pkg}
+                    </span>
+                    , which violates the rule{' '}
+                    <span className='text-foreground font-mono font-medium break-all'>
+                      {search.violatedRule}
+                    </span>
+                    .
+                  </span>
+                  <span className='flex gap-2'>
+                    <Button variant='outline' size='sm' asChild>
+                      <Link
+                        to='/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/rule-violations'
+                        params={params}
+                      >
+                        Back to rule violations
+                      </Link>
+                    </Button>
+                    <Button
+                      variant='ghost'
+                      size='sm'
+                      onClick={() =>
+                        update({
+                          violatedRule: undefined,
+                          license: undefined,
+                          pkg: undefined,
+                          showExcluded: undefined,
+                        })
+                      }
+                    >
+                      Clear
+                    </Button>
+                  </span>
+                </AlertDescription>
+              </Alert>
+            )}
 
             {/* The tabs contain the filters and the table, so that the table is the panel of the selected tab. */}
             <Tabs
