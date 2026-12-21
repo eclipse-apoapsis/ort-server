@@ -34,6 +34,7 @@ import org.eclipse.apoapsis.ortserver.dao.repositories.repositoryconfiguration.L
 import org.eclipse.apoapsis.ortserver.dao.tables.CopyrightFindingsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.LicenseFindingsTable
 import org.eclipse.apoapsis.ortserver.dao.tables.shared.IdentifiersTable
+import org.eclipse.apoapsis.ortserver.dao.utils.applyILike
 import org.eclipse.apoapsis.ortserver.model.runs.CopyrightFindingStatus
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedCopyrightFilters
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedCopyrightFinding
@@ -69,13 +70,15 @@ private val matches = ResolvedCopyrightFindingMatchesTable
  * Return the copyright findings that ORT assigns to the packages and projects of the ORT run of the given [projection]
  * and that match the given [filters]. Like the license findings, they are read from the data stored by the workers
  * and paged by the database. The status of the findings and the license findings they are matched to are only known
- * if the configuration of the run is applied to the findings. The result can be sorted by "identifier", "path", and
+ * if the configuration of the run is applied to the findings. If a [search] text is given, only the findings whose
+ * statement contains it, ignoring case, are returned. The result can be sorted by "identifier", "path", and
  * "statement".
  */
 internal fun queryDetectedCopyrightFindings(
     projection: DetectedLicensesProjection,
     parameters: ListQueryParameters,
-    filters: DetectedCopyrightFilters
+    filters: DetectedCopyrightFilters,
+    search: String? = null
 ): ListQueryResult<DetectedCopyrightFinding> {
     val query = files.innerJoin(IdentifiersTable).innerJoin(findings).innerJoin(CopyrightFindingsTable)
         .select(
@@ -96,7 +99,10 @@ internal fun queryDetectedCopyrightFindings(
             CopyrightFindingsTable.startLine,
             CopyrightFindingsTable.endLine
         )
-        .where { (files.ortRunId eq projection.ortRunId) and projection.matches(filters) }
+        .where {
+            (files.ortRunId eq projection.ortRunId) and projection.matches(filters) and
+                (search?.let { CopyrightFindingsTable.statement.applyILike(it) } ?: Op.TRUE)
+        }
 
     val totalCount = query.count()
 

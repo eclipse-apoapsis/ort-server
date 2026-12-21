@@ -50,20 +50,23 @@ class RunDetectedLicensesProjectionQueryTest : WordSpec({
     suspend fun licenses(
         projection: DetectedLicensesProjection,
         filters: DetectedLicenseFilters = DetectedLicenseFilters(),
-        parameters: ListQueryParameters = ListQueryParameters.DEFAULT
-    ) = dbExtension.db.transaction { queryDetectedLicenses(projection, parameters, filters) }
+        parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
+        search: String? = null
+    ) = dbExtension.db.transaction { queryDetectedLicenses(projection, parameters, filters, search) }
 
     suspend fun expressions(
         projection: DetectedLicensesProjection,
         filters: DetectedLicenseFilters = DetectedLicenseFilters(),
-        parameters: ListQueryParameters = ListQueryParameters.DEFAULT
-    ) = dbExtension.db.transaction { queryDetectedLicenseExpressions(projection, parameters, filters) }
+        parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
+        search: String? = null
+    ) = dbExtension.db.transaction { queryDetectedLicenseExpressions(projection, parameters, filters, search) }
 
     suspend fun packages(
         projection: DetectedLicensesProjection,
         filters: DetectedLicenseFilters = DetectedLicenseFilters(),
-        parameters: ListQueryParameters = ListQueryParameters.DEFAULT
-    ) = dbExtension.db.transaction { queryDetectedLicensePackages(projection, parameters, filters) }
+        parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
+        search: String? = null
+    ) = dbExtension.db.transaction { queryDetectedLicensePackages(projection, parameters, filters, search) }
 
     "queryDetectedLicenses" should {
         "return the single licenses with the number of findings and packages" {
@@ -160,6 +163,17 @@ class RunDetectedLicensesProjectionQueryTest : WordSpec({
             )
         }
 
+        "search the licenses by name, ignoring case, together with the other filters" {
+            val projection = createProjection()
+
+            licenses(projection, search = "mit") should {
+                it.totalCount shouldBe 1
+                it.data.map { license -> license.license } should containExactly("MIT")
+            }
+            licenses(projection, DetectedLicenseFilters(uncategorized = true), search = "I").data
+                .map { it.license } should containExactly("LicenseRef-unknown")
+        }
+
         "sort and page the licenses" {
             val parameters = ListQueryParameters(
                 sortFields = listOf(OrderField("findingCount", OrderDirection.DESCENDING)),
@@ -242,6 +256,11 @@ class RunDetectedLicensesProjectionQueryTest : WordSpec({
             )
         }
 
+        "search the expressions by name, ignoring case" {
+            expressions(createProjection(), search = "or").data.map { it.expression } should
+                containExactly("Apache-2.0 OR MIT")
+        }
+
         "sort and page the expressions" {
             val parameters = ListQueryParameters(
                 sortFields = listOf(
@@ -292,6 +311,17 @@ class RunDetectedLicensesProjectionQueryTest : WordSpec({
                 containExactly(sampleProject)
             packages(projection, DetectedLicenseFilters(isProject = false)).data.map { it.identifier } should
                 containExactly(lib1, lib2)
+        }
+
+        "search the packages by identifier or PURL, ignoring case" {
+            val projection = createProjection()
+
+            packages(projection, search = "MAVEN:COM.EXAMPLE:LIB1").data.map { it.identifier } should
+                containExactly(lib1)
+            packages(projection, search = "pkg:maven/com.example/lib2").data.map { it.identifier } should
+                containExactly(lib2)
+            packages(projection, search = "gradle::project").data.map { it.identifier } should
+                containExactly(sampleProject)
         }
 
         "sort the packages by their package URL, with the projects last" {
