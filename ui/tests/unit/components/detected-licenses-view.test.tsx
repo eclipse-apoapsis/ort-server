@@ -172,9 +172,9 @@ describe('DetectedLicensesView', () => {
     expect(await screen.findByText('LicenseRef-unknown')).toBeVisible();
     await waitFor(() => {
       for (const [name, count] of [
-        [/By license/, '2'],
-        [/By expression/, '5'],
-        [/By package/, '7'],
+        [/Licenses/, '2'],
+        [/Expressions/, '5'],
+        [/Packages/, '7'],
         [/Copyrights/, '9'],
       ] as const) {
         expect(screen.getByRole('tab', { name })).toHaveTextContent(count);
@@ -228,30 +228,189 @@ describe('DetectedLicensesView', () => {
     );
   });
 
-  it('applies the status, category, and excluded filters', async () => {
-    const { user } = renderView();
+  it('shows the findings changed by package configurations when that is chosen', async () => {
+    const { user, router } = renderView();
     await screen.findByText('LicenseRef-unknown');
 
-    await user.click(screen.getByRole('checkbox', { name: 'Removed' }));
-    await user.click(screen.getByRole('button', { name: 'permissive' }));
-    await user.click(screen.getByRole('button', { name: '(uncategorized)' }));
     await user.click(
-      screen.getByRole('switch', { name: 'Show excluded packages' })
+      screen.getByRole('button', { name: 'Findings: In the result' })
+    );
+    await user.click(
+      await screen.findByRole('menuitemradio', {
+        name: /Changed by package configurations/,
+      })
     );
 
     await waitFor(() =>
       expect(lastQuery(mocks.findings)).toMatchObject({
-        status: 'INCLUDED,CURATED,REMOVED',
-        category: 'permissive',
-        uncategorized: true,
-        includeExcluded: true,
+        status: 'CURATED,EXCLUDED,REMOVED',
       })
     );
+    expect(router.state.location.search).toMatchObject({
+      status: ['CURATED', 'EXCLUDED', 'REMOVED'],
+    });
+
+    // The choice of findings has no badge, but clearing the filters returns it to the default.
+    await user.click(screen.getByRole('button', { name: 'Clear 1 filter' }));
+
+    await waitFor(() =>
+      expect(router.state.location.search).not.toHaveProperty('status')
+    );
+    expect(
+      screen.getByRole('button', { name: 'Findings: In the result' })
+    ).toBeInTheDocument();
+  });
+
+  it('searches the table of the open tab by name', async () => {
+    const { user, router } = renderView();
+
+    await user.type(
+      await screen.findByRole('searchbox', { name: 'Search licenses' }),
+      'mi'
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ search: 'mi' })
+    );
+    expect(mocks.licenses).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({ search: 'mi' }),
+      })
+    );
+    expect(lastQuery(mocks.findings)).not.toHaveProperty('search');
+
+    await user.click(screen.getByRole('tab', { name: /^Expressions/ }));
+
+    await waitFor(() =>
+      expect(router.state.location.search).not.toHaveProperty('search')
+    );
+    expect(
+      screen.getByRole('searchbox', { name: 'Search expressions' })
+    ).toHaveValue('');
+
+    await user.click(screen.getByRole('tab', { name: /^Copyrights/ }));
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Search copyrights' }),
+      'acme'
+    );
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.copyrights)).toMatchObject({ search: 'acme' })
+    );
+  });
+
+  it('shows statuses that match no choice as a custom choice', async () => {
+    const { user } = renderView({ status: ['INCLUDED', 'REMOVED'] });
+    await screen.findByText('LicenseRef-unknown');
+
+    await user.click(screen.getByRole('button', { name: 'Findings: Custom' }));
+
+    expect(
+      await screen.findByRole('menuitemcheckbox', { name: 'Included' })
+    ).toBeChecked();
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: 'Removed' })
+    ).toBeChecked();
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: 'Curated' })
+    ).not.toBeChecked();
+  });
+
+  it('lists the categories for properties apart and shows the selected ones as badges', async () => {
+    setInfo({
+      state: 'CONFIGURED',
+      categories: [
+        { name: 'permissive', description: 'Permissive licenses.' },
+        { name: 'property:patent-clause', description: '' },
+      ],
+    });
+    const { user, router } = renderView();
+    await screen.findByText('LicenseRef-unknown');
+
+    await user.click(screen.getByRole('button', { name: 'Categories' }));
+    const properties = await screen.findByRole('group', { name: 'Properties' });
+    expect(
+      within(properties).getByRole('option', { name: 'property:patent-clause' })
+    ).toBeVisible();
+
+    await user.click(screen.getByRole('option', { name: /^permissive/ }));
+    await user.click(
+      screen.getByRole('option', { name: /^\(uncategorized\)/ })
+    );
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.findings)).toMatchObject({
+        category: 'permissive',
+        uncategorized: true,
+      })
+    );
+    await user.keyboard('{Escape}');
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Remove filter Category: permissive',
+      })
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ categories: [] })
+    );
+    expect(lastQuery(mocks.findings).category).toBeUndefined();
+  });
+
+  it('shows the filters set in the menu of more filters as badges', async () => {
+    const { user, router } = renderView();
+    await screen.findByText('LicenseRef-unknown');
+
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
+    await user.click(
+      await screen.findByRole('switch', {
+        name: 'Include excluded packages and projects',
+      })
+    );
+
+    await waitFor(() =>
+      expect(lastQuery(mocks.findings)).toMatchObject({ includeExcluded: true })
+    );
+    await user.keyboard('{Escape}');
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Remove filter With excluded packages and projects',
+      })
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).not.toHaveProperty('showExcluded')
+    );
+    expect(lastQuery(mocks.findings)).toMatchObject({ includeExcluded: false });
+  });
+
+  it('clears the filters of the other tabs too', async () => {
+    setInfo({ state: 'RESOLVED', categories: [] });
+    const { user, router } = renderView({
+      tab: 'copyright',
+      hideNotChosen: true,
+      license: 'MIT',
+      showExcluded: true,
+    });
+
+    // Neither applying the license choices nor the license filter the copyrights here, so they have no badge.
+    await user.click(
+      await screen.findByRole('button', { name: 'Clear 1 filter' })
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).not.toHaveProperty('showExcluded')
+    );
+    expect(router.state.location.search).not.toHaveProperty('hideNotChosen');
+    expect(router.state.location.search).not.toHaveProperty('license');
   });
 
   it('shows only the findings of projects or of packages', async () => {
     const { user, router } = renderView();
     await screen.findByText('LicenseRef-unknown');
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
 
     await user.click(screen.getByRole('radio', { name: 'Projects' }));
 
@@ -285,8 +444,9 @@ describe('DetectedLicensesView', () => {
 
     const { user, router } = renderView();
     await screen.findByText('LicenseRef-unknown');
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
 
-    await user.click(screen.getByRole('radio', { name: 'Provenant' }));
+    await user.click(await screen.findByRole('radio', { name: 'Provenant' }));
 
     await waitFor(() =>
       expect(lastQuery(mocks.findings)).toMatchObject({ scanner: 'Provenant' })
@@ -306,8 +466,13 @@ describe('DetectedLicensesView', () => {
   });
 
   it('has no filter for the scanner if all findings are from the same scanner', async () => {
-    renderView();
+    const { user } = renderView();
     await screen.findByText('LicenseRef-unknown');
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
+
+    expect(
+      await screen.findByRole('radiogroup', { name: 'Packages and projects' })
+    ).toBeVisible();
 
     expect(screen.queryByRole('radiogroup', { name: 'Scanner' })).toBeNull();
     expect(lastQuery(mocks.findings).scanner).toBeUndefined();
@@ -388,17 +553,16 @@ describe('DetectedLicensesView', () => {
   it('explains that the configuration was not applied and disables the filters that need it', async () => {
     setInfo({ state: 'RESOLVED', categories: [] });
 
-    renderView({ status: ['REMOVED'], hideNotChosen: true });
+    const { user } = renderView({ status: ['REMOVED'], hideNotChosen: true });
 
     expect(
       await screen.findByText('The configuration was not applied')
     ).toBeVisible();
-    expect(screen.getByRole('checkbox', { name: 'Included' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Findings:/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Categories' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
     expect(
-      screen.getByRole('switch', { name: 'Hide licenses not chosen' })
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: '(uncategorized)' })
+      await screen.findByRole('switch', { name: 'Apply license choices' })
     ).toBeDisabled();
 
     await waitFor(() => expect(mocks.findings).toHaveBeenCalled());
@@ -410,7 +574,7 @@ describe('DetectedLicensesView', () => {
   it('shows the table as the panel of the selected tab', async () => {
     renderView();
 
-    const panel = await screen.findByRole('tabpanel', { name: /By license/ });
+    const panel = await screen.findByRole('tabpanel', { name: /Licenses/ });
 
     expect(await within(panel).findByText('LicenseRef-unknown')).toBeVisible();
   });

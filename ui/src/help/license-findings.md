@@ -39,6 +39,10 @@ missing. The declared license shown here already includes such corrections.
 A license that the scanner found in the source code of the project or package. Select a detected
 license to open it on the **Detected Licenses** page, which lists the files that contain it.
 
+The search field above the table narrows it to the entries that contain the text, ignoring case:
+licenses and expressions by their name, packages and projects by their ORT identifier, packages also
+by their PURL, and copyrights by their statement. The search narrows the table only: select a row to filter the findings by it.
+
 ## Status {#finding-status}
 
 What the configuration of the run does to a license finding:
@@ -50,9 +54,12 @@ What the configuration of the run does to a license finding:
 - **Removed**: a license finding curation removed the finding, as the detection was wrong.
 
 By default, only included and curated findings are shown, as these are the ones that ORT uses for
-the [effective license](license-findings.md#effective-license). Hover over a status to see the
-curation or the path exclude behind it. Findings of excluded packages and projects are hidden
-unless **Show excluded packages** is on.
+the [effective license](license-findings.md#effective-license). The **Findings** menu offers other
+choices: **Changed by package configurations** shows the curated, excluded, and removed findings,
+and **Everything the scanner found** shows the findings of all statuses. Single statuses can be
+selected in the same menu. Hover over a status to see the curation or the path exclude behind it.
+Findings of excluded packages and projects are hidden unless **Include excluded packages and
+projects** is on under **More filters**.
 
 ## Status {#copyright-status}
 
@@ -63,11 +70,15 @@ How ORT uses a copyright statement that the scanner found:
 - **Garbage**: the statement is configured as copyright garbage, and ORT ignores it.
 - **Excluded**: the file of the statement matches a path exclude.
 
+By default, only matched statements are shown. The **Copyrights** menu offers **Missing from NOTICE
+files**, which shows the unmatched statements and the copyright garbage, and **All copyrights**.
+
 ## Categories {#license-categories}
 
 The categories that the license classifications of the run assign to a license, such as
-`permissive` or `copyleft`. Select categories to only show findings with a license of one of them,
-or **(uncategorized)** to find licenses that the license classifications do not cover yet.
+`permissive` or `copyleft`. Select categories in the **Categories** menu to only show findings with
+a license of one of them, or **(uncategorized)** to find licenses that the license classifications
+do not cover yet.
 
 ## Concluded License {#concluded-license}
 
@@ -110,8 +121,8 @@ for if it does not cover the whole license, and where the choice is configured:
 License choices are configured in the `.ort.yml` file of the repository.
 
 On the **Detected Licenses** page, the licenses that a license choice did not select are struck
-through. ORT rules do not see them. Turn on **Hide licenses not chosen** to leave them out of the
-counts, and to hide findings that only have such licenses.
+through. ORT rules do not see them. Turn on **Apply license choices** under **More filters** to leave
+them out of the counts, and to hide findings that only have such licenses.
 
 ## Processed Declared License {#processed-declared-license}
 
