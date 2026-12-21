@@ -124,39 +124,42 @@ class DetectedLicenseService(private val db: Database, private val projectionSer
 
     /**
      * Return the single licenses of the findings of the ORT run with the given [ortRunId] that match the given
-     * [filters], see [queryDetectedLicenses].
+     * [filters] and contain the given [search] text, see [queryDetectedLicenses].
      */
     suspend fun getLicenses(
         ortRunId: Long,
         parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
         filters: DetectedLicenseFilters = DetectedLicenseFilters(),
-        respondAsync: Boolean = false
+        respondAsync: Boolean = false,
+        search: String? = null
     ): PreparedResult<ListQueryResult<DetectedLicense>> =
-        query(ortRunId, parameters, respondAsync) { queryDetectedLicenses(it, parameters, filters) }
+        query(ortRunId, parameters, respondAsync) { queryDetectedLicenses(it, parameters, filters, search) }
 
     /**
      * Return the license expressions of the findings of the ORT run with the given [ortRunId] that match the given
-     * [filters], see [queryDetectedLicenseExpressions].
+     * [filters] and contain the given [search] text, see [queryDetectedLicenseExpressions].
      */
     suspend fun getExpressions(
         ortRunId: Long,
         parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
         filters: DetectedLicenseFilters = DetectedLicenseFilters(),
-        respondAsync: Boolean = false
+        respondAsync: Boolean = false,
+        search: String? = null
     ): PreparedResult<ListQueryResult<DetectedLicenseExpression>> =
-        query(ortRunId, parameters, respondAsync) { queryDetectedLicenseExpressions(it, parameters, filters) }
+        query(ortRunId, parameters, respondAsync) { queryDetectedLicenseExpressions(it, parameters, filters, search) }
 
     /**
      * Return the packages and projects of the ORT run with the given [ortRunId] with findings that match the given
-     * [filters], see [queryDetectedLicensePackages].
+     * [filters], and whose identifier or PURL contains the given [search] text, see [queryDetectedLicensePackages].
      */
     suspend fun getPackages(
         ortRunId: Long,
         parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
         filters: DetectedLicenseFilters = DetectedLicenseFilters(),
-        respondAsync: Boolean = false
+        respondAsync: Boolean = false,
+        search: String? = null
     ): PreparedResult<ListQueryResult<DetectedLicensePackage>> =
-        query(ortRunId, parameters, respondAsync) { queryDetectedLicensePackages(it, parameters, filters) }
+        query(ortRunId, parameters, respondAsync) { queryDetectedLicensePackages(it, parameters, filters, search) }
 
     /**
      * Return the license findings of the ORT run with the given [ortRunId] that match the given [filters], see
@@ -171,16 +174,17 @@ class DetectedLicenseService(private val db: Database, private val projectionSer
         query(ortRunId, parameters, respondAsync) { queryDetectedLicenseFindings(it, parameters, filters) }
 
     /**
-     * Return the copyright findings of the ORT run with the given [ortRunId] that match the given [filters], see
-     * [queryDetectedCopyrightFindings].
+     * Return the copyright findings of the ORT run with the given [ortRunId] that match the given [filters] and whose
+     * statement contains the given [search] text, see [queryDetectedCopyrightFindings].
      */
     suspend fun getCopyrightFindings(
         ortRunId: Long,
         parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
         filters: DetectedCopyrightFilters = DetectedCopyrightFilters(),
-        respondAsync: Boolean = false
+        respondAsync: Boolean = false,
+        search: String? = null
     ): PreparedResult<ListQueryResult<DetectedCopyrightFinding>> =
-        query(ortRunId, parameters, respondAsync) { queryDetectedCopyrightFindings(it, parameters, filters) }
+        query(ortRunId, parameters, respondAsync) { queryDetectedCopyrightFindings(it, parameters, filters, search) }
 
     /**
      * Request the projection for the current state of the ORT run with the given [ortRunId] and return the result of

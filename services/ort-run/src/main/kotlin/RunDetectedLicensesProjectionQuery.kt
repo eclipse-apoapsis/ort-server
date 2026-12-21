@@ -21,6 +21,7 @@ package org.eclipse.apoapsis.ortserver.services.ortrun
 import org.eclipse.apoapsis.ortserver.dao.QueryParametersException
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedLicenseCategorizationsTable
 import org.eclipse.apoapsis.ortserver.dao.repositories.ortrun.ResolvedLicenseExpressionLicensesTable
+import org.eclipse.apoapsis.ortserver.dao.utils.applyILike
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicense
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicenseExpression
 import org.eclipse.apoapsis.ortserver.model.runs.DetectedLicenseFilters
@@ -40,6 +41,7 @@ import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.concat
 import org.jetbrains.exposed.v1.core.countDistinct
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
@@ -48,6 +50,7 @@ import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.core.sum
 import org.jetbrains.exposed.v1.jdbc.Query
@@ -59,13 +62,15 @@ private val expressionLicenses = ResolvedLicenseExpressionLicensesTable
 /**
  * Return the single licenses of the findings of the given [projection] that match the given [filters], with the
  * number of findings and packages they are detected in. The [license][DetectedLicenseFilters.license] of the filters
- * is ignored, so that the other licenses remain visible when a license is selected. The result can be sorted by
- * "license", "findingCount", and "packageCount".
+ * is ignored, so that the other licenses remain visible when a license is selected. If a [search] text is given, only
+ * the licenses that contain it, ignoring case, are returned. The result can be sorted by "license", "findingCount",
+ * and "packageCount".
  */
 internal fun queryDetectedLicenses(
     projection: DetectedLicensesProjection,
     parameters: ListQueryParameters,
-    filters: DetectedLicenseFilters
+    filters: DetectedLicenseFilters,
+    search: String? = null
 ): ListQueryResult<DetectedLicense> {
     val license = expressionLicenses.license
     val findingCount = table.findingCount.sum()
@@ -78,7 +83,8 @@ internal fun queryDetectedLicenses(
         .select(license, findingCount, packageCount)
         .where {
             projection.matches(filters.copy(license = null), withCategories = false) and
-                isVisible(license, projection, filters)
+                isVisible(license, projection, filters) and
+                (search?.let { license.applyILike(it) } ?: Op.TRUE)
         }
         .groupBy(license)
 
@@ -115,20 +121,25 @@ internal fun queryDetectedLicenses(
 /**
  * Return the license expressions of the findings of the given [projection] that match the given [filters], with the
  * number of findings and packages they are detected in. The [expression][DetectedLicenseFilters.expression] of the
- * filters is ignored, so that the other expressions remain visible when an expression is selected. The result can be
- * sorted by "expression", "findingCount", and "packageCount".
+ * filters is ignored, so that the other expressions remain visible when an expression is selected. If a [search] text
+ * is given, only the expressions that contain it, ignoring case, are returned. The result can be sorted by
+ * "expression", "findingCount", and "packageCount".
  */
 internal fun queryDetectedLicenseExpressions(
     projection: DetectedLicensesProjection,
     parameters: ListQueryParameters,
-    filters: DetectedLicenseFilters
+    filters: DetectedLicenseFilters,
+    search: String? = null
 ): ListQueryResult<DetectedLicenseExpression> {
     val findingCount = table.findingCount.sum()
     val packageCount = table.identifierId.countDistinct()
 
     val query = table
         .select(table.expression, table.licenses, findingCount, packageCount)
-        .where { projection.matches(filters.copy(expression = null)) }
+        .where {
+            projection.matches(filters.copy(expression = null)) and
+                (search?.let { table.expression.applyILike(it) } ?: Op.TRUE)
+        }
         .groupBy(table.expression, table.licenses)
 
     val totalCount = query.count()
@@ -157,13 +168,15 @@ internal fun queryDetectedLicenseExpressions(
 /**
  * Return the packages and projects of the given [projection] with findings that match the given [filters], with the
  * number of these findings and of their license expressions. The [identifier][DetectedLicenseFilters.identifier] of
- * the filters is ignored, so that the other packages remain visible when a package is selected. The result can be
- * sorted by "identifier", "purl", "findingCount", and "expressionCount".
+ * the filters is ignored, so that the other packages remain visible when a package is selected. If a [search] text is
+ * given, only the packages and projects whose identifier or PURL contains it, ignoring case, are returned. The result
+ * can be sorted by "identifier", "purl", "findingCount", and "expressionCount".
  */
 internal fun queryDetectedLicensePackages(
     projection: DetectedLicensesProjection,
     parameters: ListQueryParameters,
-    filters: DetectedLicenseFilters
+    filters: DetectedLicenseFilters,
+    search: String? = null
 ): ListQueryResult<DetectedLicensePackage> {
     val findingCount = table.findingCount.sum()
     val expressionCount = table.expression.countDistinct()
@@ -174,10 +187,20 @@ internal fun queryDetectedLicensePackages(
         table.identifierVersion
     )
     val groupColumns = identifierColumns + listOf(table.identifierId, table.purl, table.isProject, table.excluded)
+    val identifier = concat(
+        table.identifierType, stringLiteral(":"),
+        table.identifierNamespace, stringLiteral(":"),
+        table.identifierName, stringLiteral(":"),
+        table.identifierVersion
+    )
 
     val query = table
         .select(groupColumns + listOf(findingCount, expressionCount))
-        .where { projection.matches(filters.copy(identifier = null)) }
+        .where {
+            // Projects have no PURL, so they only match by their identifier.
+            projection.matches(filters.copy(identifier = null)) and
+                (search?.let { identifier.applyILike(it) or table.purl.applyILike(it) } ?: Op.TRUE)
+        }
         .groupBy(*groupColumns.toTypedArray())
 
     val totalCount = query.count()

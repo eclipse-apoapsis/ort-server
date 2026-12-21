@@ -52,8 +52,9 @@ class DetectedCopyrightFindingsQueryTest : WordSpec({
     suspend fun findings(
         projection: DetectedLicensesProjection,
         filters: DetectedCopyrightFilters = DetectedCopyrightFilters(),
-        parameters: ListQueryParameters = ListQueryParameters.DEFAULT
-    ) = dbExtension.db.transaction { queryDetectedCopyrightFindings(projection, parameters, filters) }
+        parameters: ListQueryParameters = ListQueryParameters.DEFAULT,
+        search: String? = null
+    ) = dbExtension.db.transaction { queryDetectedCopyrightFindings(projection, parameters, filters, search) }
 
     /** Return the statements of the findings that match the [filters]. */
     suspend fun statements(projection: DetectedLicensesProjection, filters: DetectedCopyrightFilters) =
@@ -106,6 +107,16 @@ class DetectedCopyrightFindingsQueryTest : WordSpec({
             statementsWithStatus(CopyrightFindingStatus.EXCLUDED) should containExactly("Copyright (C) Tester")
             statementsWithStatus(CopyrightFindingStatus.GARBAGE, CopyrightFindingStatus.EXCLUDED) should
                 containExactly("Copyright garbage", "Copyright (C) Tester")
+        }
+
+        "search the findings by their statement, ignoring case, together with the other filters" {
+            val projection = createProjection()
+            val unmatched = DetectedCopyrightFilters(statuses = setOf(CopyrightFindingStatus.UNMATCHED))
+
+            findings(projection, search = "(c) l").data.map { it.statement } should containExactly("Copyright (C) Lib")
+            findings(projection, unmatched, search = "OTHER").data.map { it.statement } should
+                containExactly("Copyright (C) Other")
+            findings(projection, unmatched, search = "author").data should beEmpty()
         }
 
         "filter by excluded packages and package" {
