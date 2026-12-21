@@ -40,6 +40,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { identifierToString } from '@/helpers/identifier-conversion';
 import { isRunFinished } from '@/helpers/job-helpers';
+import { cn } from '@/lib/utils';
 import type { DetectedLicensesSearchParameters } from '@/schemas';
 import { useUserSettingsStore } from '@/store/user-settings.store';
 import {
@@ -53,6 +54,7 @@ import {
   getPreparedLicenseSummariesOptions,
   getPreparedPackageSummariesOptions,
 } from './detected-licenses-queries';
+import { DetectedLicensesSelection } from './detected-licenses-selection';
 import {
   DEFAULT_PAGE_SIZE,
   DEFAULT_TAB,
@@ -75,11 +77,24 @@ import {
 } from './detected-licenses-tables';
 import { useDetectedLicensesInfo } from './use-detected-licenses-info';
 
+type SelectionKey = Selection['key'];
+
 const routePath =
   '/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings/';
 
 /** The query parameters to only read how many entries a list has. */
 const COUNT_ONLY = { limit: 1 };
+
+// The id of the card of the findings, which the selection panel scrolls to.
+const FINDINGS_ID = 'detected-license-findings';
+
+/** The selection that the panel shows on each tab. */
+const PANEL_KEYS: Record<DetectedLicensesTab, SelectionKey | undefined> = {
+  license: 'license',
+  expression: 'expression',
+  package: 'pkg',
+  copyright: undefined,
+};
 
 const TABS: { value: DetectedLicensesTab; label: string }[] = [
   { value: 'license', label: 'Licenses' },
@@ -214,8 +229,15 @@ export const DetectedLicensesView = () => {
       resetScroll: false,
     });
 
-  const toggle = (key: 'license' | 'expression' | 'pkg', value: string) =>
+  const toggle = (key: SelectionKey, value: string) =>
     update({ [key]: search[key] === value ? undefined : value });
+
+  // The copyrights can only be filtered by license or expression once the configuration of the run is applied.
+  const showCopyrights = (key: SelectionKey) =>
+    key === 'pkg' || configured
+      ? (value: string) =>
+          update({ tab: 'copyright', [key]: value, sortBy: undefined })
+      : undefined;
 
   const sortProps = {
     sorting: getSorting(tab, search),
@@ -248,6 +270,16 @@ export const DetectedLicensesView = () => {
       ? [{ key, label: `${label}: ${value}` }]
       : []
   );
+
+  // The panel shows the selection of the open tab, if there is one.
+  const panelKey = PANEL_KEYS[tab];
+  const panelValue = panelKey && search[panelKey];
+  const panelLabel =
+    panelKey === 'pkg' && selectedPackage
+      ? getDisplayId(selectedPackage, packageIdType)
+      : panelValue;
+  const panelCopyrights =
+    panelKey && panelValue ? showCopyrights(panelKey) : undefined;
 
   if (infoQuery.isPending) return <LoadingIndicator />;
   if (infoQuery.isError) {
@@ -343,92 +375,115 @@ export const DetectedLicensesView = () => {
                 update={update}
               />
 
-              <TabsContent value={tab} className='flex flex-col gap-4'>
-                <QueryState query={queries[tab]} what='detected licenses'>
-                  {tab === 'license' && (
-                    <LicenseTable
-                      rows={licensesQuery.data?.data ?? []}
-                      categories={
-                        configured ? infoQuery.data.categories : undefined
-                      }
-                      selected={search.license}
-                      onSelect={(license) => toggle('license', license)}
-                      onShowCopyrights={
-                        configured
-                          ? (license) =>
-                              update({
-                                tab: 'copyright',
-                                license,
-                                sortBy: undefined,
-                              })
-                          : undefined
-                      }
-                      {...sortProps}
+              <TabsContent
+                value={tab}
+                className={cn(
+                  'gap-4',
+                  panelKey && panelValue
+                    ? 'flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_22rem]'
+                    : 'flex flex-col'
+                )}
+              >
+                <div className='flex min-w-0 flex-col gap-4'>
+                  <QueryState query={queries[tab]} what='detected licenses'>
+                    {tab === 'license' && (
+                      <LicenseTable
+                        rows={licensesQuery.data?.data ?? []}
+                        categories={
+                          configured ? infoQuery.data.categories : undefined
+                        }
+                        selected={search.license}
+                        onSelect={(license) => toggle('license', license)}
+                        onShowCopyrights={showCopyrights('license')}
+                        {...sortProps}
+                      />
+                    )}
+                    {tab === 'expression' && (
+                      <ExpressionTable
+                        rows={expressionsQuery.data?.data ?? []}
+                        selected={search.expression}
+                        onSelect={(expression) =>
+                          toggle('expression', expression)
+                        }
+                        onShowCopyrights={showCopyrights('expression')}
+                        {...sortProps}
+                      />
+                    )}
+                    {tab === 'package' && (
+                      <PackageTable
+                        rows={packagesQuery.data?.data ?? []}
+                        selected={search.pkg}
+                        onSelect={(pkg) => toggle('pkg', pkg)}
+                        onShowCopyrights={showCopyrights('pkg')!}
+                        packageIdType={packageIdType}
+                        {...sortProps}
+                      />
+                    )}
+                    {tab === 'copyright' && (
+                      <CopyrightTable
+                        findings={copyrightsQuery.data?.data ?? []}
+                        onSelectPackage={(pkg) => update({ pkg })}
+                        packageIdType={packageIdType}
+                        {...sortProps}
+                      />
+                    )}
+                    <DataTablePagination
+                      currentPage={search.page ?? 1}
+                      totalPages={Math.max(1, Math.ceil(tableTotal / pageSize))}
+                      pageSize={pageSize}
+                      setCurrentPageOptions={(page) => ({
+                        to: '.',
+                        search: { ...search, page },
+                        resetScroll: false,
+                      })}
+                      setPageSizeOptions={(size) => ({
+                        to: '.',
+                        search: { ...search, page: 1, pageSize: size },
+                        resetScroll: false,
+                      })}
                     />
-                  )}
-                  {tab === 'expression' && (
-                    <ExpressionTable
-                      rows={expressionsQuery.data?.data ?? []}
-                      selected={search.expression}
-                      onSelect={(expression) =>
-                        toggle('expression', expression)
-                      }
-                      onShowCopyrights={
-                        configured
-                          ? (expression) =>
-                              update({
-                                tab: 'copyright',
-                                expression,
-                                sortBy: undefined,
-                              })
-                          : undefined
-                      }
-                      {...sortProps}
-                    />
-                  )}
-                  {tab === 'package' && (
-                    <PackageTable
-                      rows={packagesQuery.data?.data ?? []}
-                      selected={search.pkg}
-                      onSelect={(pkg) => toggle('pkg', pkg)}
-                      onShowCopyrights={(pkg) =>
-                        update({ tab: 'copyright', pkg, sortBy: undefined })
-                      }
-                      packageIdType={packageIdType}
-                      {...sortProps}
-                    />
-                  )}
-                  {tab === 'copyright' && (
-                    <CopyrightTable
-                      findings={copyrightsQuery.data?.data ?? []}
-                      onSelectPackage={(pkg) => update({ pkg })}
-                      packageIdType={packageIdType}
-                      {...sortProps}
-                    />
-                  )}
-                  <DataTablePagination
-                    currentPage={search.page ?? 1}
-                    totalPages={Math.max(1, Math.ceil(tableTotal / pageSize))}
-                    pageSize={pageSize}
-                    setCurrentPageOptions={(page) => ({
-                      to: '.',
-                      search: { ...search, page },
-                      resetScroll: false,
-                    })}
-                    setPageSizeOptions={(size) => ({
-                      to: '.',
-                      search: { ...search, page: 1, pageSize: size },
-                      resetScroll: false,
-                    })}
+                  </QueryState>
+                </div>
+                {panelKey && panelValue && panelLabel && (
+                  <DetectedLicensesSelection
+                    key={`${panelKey}:${panelValue}`}
+                    selection={panelKey}
+                    value={panelLabel}
+                    runId={ortRun.id}
+                    filters={licenseFilters}
+                    findingsTotal={findingsQuery.data?.pagination.totalCount}
+                    categories={
+                      configured
+                        ? licensesQuery.data?.data.find(
+                            (row) => row.license === panelValue
+                          )?.categories
+                        : undefined
+                    }
+                    allCategories={
+                      configured ? infoQuery.data.categories : undefined
+                    }
+                    packageIdType={packageIdType}
+                    isSelected={(key, value) => search[key] === value}
+                    onSelect={toggle}
+                    onClose={() => update({ [panelKey]: undefined })}
+                    onShowFindings={() =>
+                      document
+                        .getElementById(FINDINGS_ID)
+                        ?.scrollIntoView({ block: 'start' })
+                    }
+                    onShowCopyrights={
+                      panelCopyrights && (() => panelCopyrights(panelValue))
+                    }
                   />
-                </QueryState>
+                )}
               </TabsContent>
             </Tabs>
           </CardContent>
         </Card>
 
         {tab !== 'copyright' && (
-          <Card>
+          // The margin keeps the heading clear of the sticky header when the card is scrolled to.
+          <Card id={FINDINGS_ID} className='scroll-mt-16'>
             <CardHeader>
               <CardTitle>
                 Findings

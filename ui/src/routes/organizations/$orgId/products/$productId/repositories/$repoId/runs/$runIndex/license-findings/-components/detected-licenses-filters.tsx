@@ -625,7 +625,7 @@ export const DetectedLicensesFilters = ({
       ) : (
         !isCopyrightTab && (
           <p className='text-muted-foreground text-sm'>
-            Select a row to filter the findings below.
+            Select a row to see what it contains.
           </p>
         )
       )}

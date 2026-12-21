@@ -56,7 +56,7 @@ import {
 import { identifierToString } from '@/helpers/identifier-conversion';
 import { createLicenseFindingCurationTemplate } from '@/lib/license-finding-curation';
 import { buildSwhContentUrl } from '@/lib/software-heritage';
-import { cn, formatLineRange } from '@/lib/utils';
+import { formatLineRange } from '@/lib/utils';
 import type { PackageIdType } from '@/schemas';
 import {
   copyrightFindingStatusLabels,
@@ -186,7 +186,7 @@ export const LicenseExpression = ({
 };
 
 /** Render the categories of a license, or a hint if they are unknown, as the license classifications were not read. */
-const CategoryBadges = ({
+export const CategoryBadges = ({
   categories,
   descriptions,
 }: {
@@ -295,9 +295,13 @@ const ShowCopyrightsButton = ({
   </Button>
 );
 
-/** The props of a row that is selected with a click, or with the keyboard. */
+/**
+ * The props of a row that is selected with a click, or with the keyboard. The table row draws the selected one with the
+ * muted surface and the crimson bar of the current position.
+ */
 const selectableRowProps = (selected: boolean, onSelect: () => void) => ({
-  className: cn('cursor-pointer', selected && 'bg-accent hover:bg-accent'),
+  className: 'cursor-pointer',
+  'data-state': selected ? 'selected' : undefined,
   'aria-selected': selected,
   tabIndex: 0,
   onClick: onSelect,
