@@ -27,7 +27,7 @@ object Images {
     const val ARTEMIS = "apache/artemis:2.57.0"
     const val AZURITE = "mcr.microsoft.com/azure-storage/azurite:3.38.0"
     const val FLOCI = "floci/floci:2.7.0"
-    const val KEYCLOAK = "quay.io/keycloak/keycloak:26.8.3"
+    const val KEYCLOAK = "quay.io/keycloak/keycloak:26.8.4"
     const val POSTGRES = "postgres:19.0"
     const val RABBITMQ = "rabbitmq:4.4.2"
     const val VAULT = "hashicorp/vault:2.2.2"
