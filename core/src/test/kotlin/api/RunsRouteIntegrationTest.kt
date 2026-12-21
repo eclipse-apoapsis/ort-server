@@ -3604,7 +3604,7 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
             }
         }
 
-        "apply the filters, the sort order, and the paging" {
+        "apply the filters, the search, the sort order, and the paging" {
             integrationTestApplication {
                 val ortRun = createRunWithFindings()
                 val path = "/api/v1/runs/${ortRun.id}/detected-licenses/licenses"
@@ -3621,6 +3621,9 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                 licenses("category=copyleft").data should beEmpty()
                 licenses("uncategorized=true").data should beEmpty()
                 licenses("identifier=Maven:com.example:lib2:1.0").data.map { it.license } should containExactly("MIT")
+                licenses("search=mit").data.map { it.license } should containExactly("MIT")
+                licenses("search=").pagination.totalCount shouldBe 2
+                licenses("search=%20").data should beEmpty()
 
                 val page = licenses("sort=-license&limit=1")
                 page.pagination.totalCount shouldBe 2
@@ -4104,7 +4107,7 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
             }
         }
 
-        "filter by status, package, and the matched license" {
+        "filter by status, package, and the matched license, and search the statements" {
             integrationTestApplication {
                 val ortRun = createRunWithFindings()
                 val path = "/api/v1/runs/${ortRun.id}/detected-licenses/copyrights"
@@ -4119,6 +4122,8 @@ class RunsRouteIntegrationTest : AbstractIntegrationTest({
                 statements("includeExcluded=false") should containExactly("Copyright (C) Lib")
                 statements("license=MIT") should beEmpty()
                 statements("expression=MIT") should beEmpty()
+                statements("search=(c) lib") should containExactly("Copyright (C) Lib")
+                statements("search=other") should beEmpty()
             }
         }
 

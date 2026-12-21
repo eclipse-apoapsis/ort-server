@@ -117,7 +117,10 @@ val getRunDetectedLicenseSummaries = detectedLicensesRoute(
     summary = "Get the single licenses of the license findings of an ORT run",
     sortFields = "'license', 'findingCount', and 'packageCount'",
     details = "The 'license' filter is ignored, so that the other licenses remain visible when a license is selected.",
-    parameters = { licenseFindingParameters() },
+    parameters = {
+        licenseFindingParameters()
+        searchParameter("Return only the licenses whose name contains this text, ignoring case.")
+    },
     example = pagedExample(
         "license",
         DetectedLicenseSummary("MIT", categories = setOf("permissive"), findingCount = 12, packageCount = 3)
@@ -130,7 +133,10 @@ val getRunDetectedLicenseExpressionSummaries = detectedLicensesRoute(
     sortFields = "'expression', 'findingCount', and 'packageCount'",
     details = "The 'expression' filter is ignored, so that the other expressions remain visible when an expression " +
         "is selected.",
-    parameters = { licenseFindingParameters() },
+    parameters = {
+        licenseFindingParameters()
+        searchParameter("Return only the license expressions that contain this text, ignoring case.")
+    },
     example = pagedExample(
         "expression",
         DetectedLicenseExpressionSummary("Apache-2.0 OR MIT", listOf("Apache-2.0", "MIT"), 4, 2)
@@ -143,7 +149,12 @@ val getRunDetectedLicensePackageSummaries = detectedLicensesRoute(
     sortFields = "'identifier', 'purl', 'findingCount', and 'expressionCount'",
     details = "The 'identifier' filter is ignored, so that the other packages remain visible when a package is " +
         "selected.",
-    parameters = { licenseFindingParameters() },
+    parameters = {
+        licenseFindingParameters()
+        searchParameter(
+            "Return only the packages and projects whose ORT identifier or PURL contains this text, ignoring case."
+        )
+    },
     example = pagedExample(
         "identifier",
         DetectedLicensePackageSummary(
@@ -211,6 +222,8 @@ val getRunCopyrightFindings = detectedLicensesRoute(
             description = "The license expression of a license finding that the findings are matched to."
             required = false
         }
+
+        searchParameter("Return only the findings whose copyright statement contains this text, ignoring case.")
     },
     example = pagedExample(
         "identifier",
@@ -336,6 +349,14 @@ private fun RequestConfig.commonParameters() {
         description = "The name of the scanner that created the findings, like 'ScanCode'. By default, the " +
             "findings of all scanners are returned. The scanners of a run are returned with the info about its " +
             "detected licenses."
+        required = false
+    }
+}
+
+/** The query parameter to search the entries of a summary by name, with the given [description]. */
+private fun RequestConfig.searchParameter(description: String) {
+    queryParameter<String>("search") {
+        this.description = description
         required = false
     }
 }

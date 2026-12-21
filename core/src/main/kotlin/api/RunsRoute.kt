@@ -354,7 +354,13 @@ fun Route.runs() = route("runs") {
                 val filters = call.detectedLicenseFilters()
 
                 call.respondPrepared("detected licenses") { respondAsync ->
-                    detectedLicenseService.getLicenses(call.ortRun.id, parameters, filters, respondAsync)
+                    detectedLicenseService.getLicenses(
+                        call.ortRun.id,
+                        parameters,
+                        filters,
+                        respondAsync,
+                        search = call.parameters["search"]?.takeIf { it.isNotEmpty() }
+                    )
                         .map { result -> result.mapToApi { it.mapToApi() } }
                 }
             }
@@ -364,7 +370,13 @@ fun Route.runs() = route("runs") {
                 val filters = call.detectedLicenseFilters()
 
                 call.respondPrepared("detected licenses") { respondAsync ->
-                    detectedLicenseService.getExpressions(call.ortRun.id, parameters, filters, respondAsync)
+                    detectedLicenseService.getExpressions(
+                        call.ortRun.id,
+                        parameters,
+                        filters,
+                        respondAsync,
+                        search = call.parameters["search"]?.takeIf { it.isNotEmpty() }
+                    )
                         .map { result -> result.mapToApi { it.mapToApi() } }
                 }
             }
@@ -374,7 +386,13 @@ fun Route.runs() = route("runs") {
                 val filters = call.detectedLicenseFilters()
 
                 call.respondPrepared("detected licenses") { respondAsync ->
-                    detectedLicenseService.getPackages(call.ortRun.id, parameters, filters, respondAsync)
+                    detectedLicenseService.getPackages(
+                        call.ortRun.id,
+                        parameters,
+                        filters,
+                        respondAsync,
+                        search = call.parameters["search"]?.takeIf { it.isNotEmpty() }
+                    )
                         .map { result -> result.mapToApi { it.mapToApi() } }
                 }
             }
@@ -394,7 +412,13 @@ fun Route.runs() = route("runs") {
                 val filters = call.detectedCopyrightFilters()
 
                 call.respondPrepared("copyright findings") { respondAsync ->
-                    detectedLicenseService.getCopyrightFindings(call.ortRun.id, parameters, filters, respondAsync)
+                    detectedLicenseService.getCopyrightFindings(
+                        call.ortRun.id,
+                        parameters,
+                        filters,
+                        respondAsync,
+                        search = call.parameters["search"]?.takeIf { it.isNotEmpty() }
+                    )
                         .map { result -> result.mapToApi { it.mapToApi() } }
                 }
             }
