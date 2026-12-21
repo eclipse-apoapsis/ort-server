@@ -47,6 +47,7 @@ import {
   DetectedLicensesFilters,
   type Selection,
 } from './detected-licenses-filters';
+import { DetectedLicensesPresets } from './detected-licenses-presets';
 import {
   getPreparedCopyrightFindingsOptions,
   getPreparedExpressionSummariesOptions,
@@ -340,6 +341,13 @@ export const DetectedLicensesView = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className='flex flex-col gap-4'>
+            <DetectedLicensesPresets
+              runId={ortRun.id}
+              search={search}
+              configured={configured}
+              categories={infoQuery.data.categories.map((c) => c.name)}
+            />
+
             {/* The tabs contain the filters and the table, so that the table is the panel of the selected tab. */}
             <Tabs
               className='gap-4'

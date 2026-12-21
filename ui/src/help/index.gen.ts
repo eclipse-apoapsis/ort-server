@@ -34,6 +34,7 @@ export const helpIndex = {
     sections: {
       'declared-license': 'Declared License',
       'detected-license': 'Detected License',
+      presets: 'Presets',
       'finding-status': 'Status',
       'copyright-status': 'Status',
       'license-categories': 'Categories',

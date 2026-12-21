@@ -43,6 +43,30 @@ The search field above the table narrows it to the entries that contain the text
 licenses and expressions by their name, packages and projects by their ORT identifier, packages also
 by their PURL, and copyrights by their statement. The search narrows the table only: select a row to filter the findings by it.
 
+## Presets {#presets}
+
+The presets above the tabs answer common questions about the detected licenses. Each one opens a
+tab and sets the filters for its question, and its number counts the entries that tab then shows.
+Selecting a preset again removes its filters. A preset removes the search, the selected row, and the
+filters of the other presets, as they would narrow its result, but keeps the other filters, such
+as the scanner.
+
+- **Not open source** opens **Licenses** with the **Categories** of licenses that are not open
+  source. It counts licenses.
+- **Copyleft** opens **Licenses** with all **Categories** whose names contain `copyleft`. It counts
+  licenses.
+- **Not classified** opens **Licenses** with **(uncategorized)** in **Categories**: the licenses that
+  the license classifications of the run do not cover yet. It counts licenses.
+- **Changed by configuration** opens **Licenses** with **Changed by package configurations** in the
+  **Findings** menu: the findings that a license finding curation or a path exclude changed. It
+  counts the licenses of these findings.
+- **Missing from NOTICE files** opens **Copyrights** with **Missing from NOTICE files** in the
+  **Copyrights** menu: the unmatched statements and the copyright garbage. It counts copyright
+  statements.
+
+A preset is left out if the run has none of its categories. The presets need the configuration of
+the run, so they are disabled until the evaluator or the reporter has finished.
+
 ## Status {#finding-status}
 
 What the configuration of the run does to a license finding:
