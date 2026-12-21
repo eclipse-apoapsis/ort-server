@@ -20,13 +20,16 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  COPYRIGHT_FINDING_CHOICES,
   getCopyrightFindingFilters,
   getDisplayId,
+  getFindingChoice,
   getFindingsSortParameter,
   getLicenseFindingFilters,
   getPaging,
   getSorting,
   getSortParameter,
+  LICENSE_FINDING_CHOICES,
   tokenizeExpression,
 } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings/-components/detected-licenses-state';
 
@@ -236,6 +239,31 @@ describe('paging', () => {
 
   it('requests the selected page', () => {
     expect(getPaging(3, 20)).toEqual({ limit: 20, offset: 40 });
+  });
+});
+
+describe('finding choices', () => {
+  it('finds the choice for exactly its statuses, in any order', () => {
+    expect(
+      getFindingChoice(LICENSE_FINDING_CHOICES, [
+        'REMOVED',
+        'CURATED',
+        'EXCLUDED',
+      ])?.value
+    ).toBe('changed');
+    expect(
+      getFindingChoice(COPYRIGHT_FINDING_CHOICES, ['GARBAGE', 'UNMATCHED'])
+        ?.value
+    ).toBe('missing');
+  });
+
+  it('finds no choice for any other mix of statuses', () => {
+    expect(
+      getFindingChoice(LICENSE_FINDING_CHOICES, ['INCLUDED', 'REMOVED'])
+    ).toBeUndefined();
+    expect(
+      getFindingChoice(LICENSE_FINDING_CHOICES, ['CURATED', 'EXCLUDED'])
+    ).toBeUndefined();
   });
 });
 

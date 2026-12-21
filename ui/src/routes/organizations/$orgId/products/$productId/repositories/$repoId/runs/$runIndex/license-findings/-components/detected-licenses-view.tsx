@@ -19,7 +19,7 @@
 
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { Info, X } from 'lucide-react';
+import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { getRepositoryRunOptions } from '@/api/@tanstack/react-query.gen';
@@ -29,7 +29,6 @@ import { LoadError } from '@/components/load-error';
 import { LoadingIndicator } from '@/components/loading-indicator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -37,17 +36,16 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { identifierToString } from '@/helpers/identifier-conversion';
 import { isRunFinished } from '@/helpers/job-helpers';
-import { cn } from '@/lib/utils';
 import type { DetectedLicensesSearchParameters } from '@/schemas';
 import { useUserSettingsStore } from '@/store/user-settings.store';
+import {
+  DetectedLicensesFilters,
+  type Selection,
+} from './detected-licenses-filters';
 import {
   getPreparedCopyrightFindingsOptions,
   getPreparedExpressionSummariesOptions,
@@ -56,21 +54,15 @@ import {
   getPreparedPackageSummariesOptions,
 } from './detected-licenses-queries';
 import {
-  COPYRIGHT_FINDING_STATUSES,
-  copyrightFindingStatusLabels,
   DEFAULT_PAGE_SIZE,
   DEFAULT_TAB,
   getCopyrightFindingFilters,
-  getCopyrightFindingStatuses,
   getDisplayId,
   getFindingsSortParameter,
   getLicenseFindingFilters,
-  getLicenseFindingStatuses,
   getPaging,
   getSorting,
   getSortParameter,
-  LICENSE_FINDING_STATUSES,
-  licenseFindingStatusLabels,
   type DetectedLicensesTab,
 } from './detected-licenses-state';
 import {
@@ -89,53 +81,12 @@ const routePath =
 /** The query parameters to only read how many entries a list has. */
 const COUNT_ONLY = { limit: 1 };
 
-// The value of the scanner filter for the findings of all scanners, which cannot be the name of a scanner.
-const ALL_SCANNERS = '*';
-
 const TABS: { value: DetectedLicensesTab; label: string }[] = [
-  { value: 'license', label: 'By license' },
-  { value: 'expression', label: 'By expression' },
-  { value: 'package', label: 'By package' },
+  { value: 'license', label: 'Licenses' },
+  { value: 'expression', label: 'Expressions' },
+  { value: 'package', label: 'Packages' },
   { value: 'copyright', label: 'Copyrights' },
 ];
-
-const toggleValue = <T,>(list: T[], value: T, checked: boolean) =>
-  checked ? [...list, value] : list.filter((v) => v !== value);
-
-/** The checkboxes to select the statuses of the findings. The last selected status cannot be removed. */
-const StatusFilter = <T extends string>({
-  statuses,
-  labels,
-  selected,
-  disabled,
-  onChange,
-}: {
-  statuses: T[];
-  labels: Record<T, string>;
-  selected: T[];
-  disabled: boolean;
-  onChange: (selected: T[]) => void;
-}) => (
-  <div className='flex flex-wrap items-center gap-3'>
-    <span className='text-muted-foreground'>Status:</span>
-    {statuses.map((status) => {
-      const checked = selected.includes(status);
-
-      return (
-        <Label key={status} className='font-normal'>
-          <Checkbox
-            checked={checked}
-            disabled={disabled || (checked && selected.length === 1)}
-            onCheckedChange={(value) =>
-              onChange(toggleValue(selected, status, value === true))
-            }
-          />
-          {labels[status]}
-        </Label>
-      );
-    })}
-  </div>
-);
 
 /** Show the `children` once the data of a query is there, and the state of the query until then. */
 const QueryState = ({
@@ -184,9 +135,6 @@ export const DetectedLicensesView = () => {
   const packageIdType = useUserSettingsStore((state) => state.packageIdType);
 
   const tab = search.tab ?? DEFAULT_TAB;
-  const licenseStatuses = getLicenseFindingStatuses(search);
-  const copyrightStatuses = getCopyrightFindingStatuses(search);
-  const categories = search.categories ?? [];
   const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE;
   const findingsPageSize = search.findingsPageSize ?? DEFAULT_PAGE_SIZE;
 
@@ -201,7 +149,12 @@ export const DetectedLicensesView = () => {
     filters: T
   ) => ({
     path,
-    query: { ...filters, ...(queryTab === tab ? tableQuery : COUNT_ONLY) },
+    query: {
+      ...filters,
+      ...(queryTab === tab ? tableQuery : COUNT_ONLY),
+      // The search only narrows the table of the open tab.
+      ...(queryTab === tab ? { search: search.search } : {}),
+    },
   });
 
   // Each list is always requested for the count on its tab, but only the one of the open tab with its entries.
@@ -249,6 +202,10 @@ export const DetectedLicensesView = () => {
     navigate({
       search: (prev: DetectedLicensesSearchParameters) => ({
         ...prev,
+        // Each tab is searched by its own names.
+        ...(patch.tab !== undefined && patch.tab !== (prev.tab ?? DEFAULT_TAB)
+          ? { search: undefined }
+          : {}),
         page: undefined,
         findingsPage: undefined,
         ...patch,
@@ -273,7 +230,7 @@ export const DetectedLicensesView = () => {
     ...(copyrightsQuery.data?.data ?? []),
   ].find((subject) => identifierToString(subject.identifier) === search.pkg);
 
-  const selections = (
+  const selections: Selection[] = (
     [
       ['license', 'License', search.license],
       ['expression', 'Expression', search.expression],
@@ -286,7 +243,10 @@ export const DetectedLicensesView = () => {
       ],
     ] as const
   ).flatMap(([key, label, value]) =>
-    search[key] ? [{ key, label: `${label}: ${value}` }] : []
+    // Without the configuration of the run, the copyrights cannot be filtered by license or expression.
+    search[key] && (key === 'pkg' || configured || tab !== 'copyright')
+      ? [{ key, label: `${label}: ${value}` }]
+      : []
   );
 
   if (infoQuery.isPending) return <LoadingIndicator />;
@@ -373,214 +333,15 @@ export const DetectedLicensesView = () => {
                 })}
               </TabsList>
 
-              <div className='flex flex-wrap items-center gap-x-6 gap-y-2 text-sm'>
-                <div className='flex items-center gap-1'>
-                  {tab === 'copyright' ? (
-                    <StatusFilter
-                      statuses={COPYRIGHT_FINDING_STATUSES}
-                      labels={copyrightFindingStatusLabels}
-                      selected={copyrightStatuses}
-                      disabled={!configured}
-                      onChange={(copyrightStatus) =>
-                        update({ copyrightStatus })
-                      }
-                    />
-                  ) : (
-                    <StatusFilter
-                      statuses={LICENSE_FINDING_STATUSES}
-                      labels={licenseFindingStatusLabels}
-                      selected={licenseStatuses}
-                      disabled={!configured}
-                      onChange={(status) => update({ status })}
-                    />
-                  )}
-                  <HelpButton
-                    topic={
-                      tab === 'copyright'
-                        ? 'license-findings#copyright-status'
-                        : 'license-findings#finding-status'
-                    }
-                  />
-                </div>
-                <Label className='font-normal'>
-                  <Switch
-                    checked={search.showExcluded ?? false}
-                    onCheckedChange={(checked) =>
-                      update({ showExcluded: checked || undefined })
-                    }
-                  />
-                  Show excluded packages
-                </Label>
-                <div className='flex items-center gap-2'>
-                  <span className='text-muted-foreground'>Show:</span>
-                  <ToggleGroup
-                    type='single'
-                    variant='outline'
-                    size='sm'
-                    aria-label='Packages and projects'
-                    value={search.subject ?? 'all'}
-                    onValueChange={(value) =>
-                      // An empty value is reported when the selected item is clicked again, which changes nothing.
-                      value &&
-                      update({
-                        subject:
-                          value === 'all'
-                            ? undefined
-                            : (value as 'package' | 'project'),
-                      })
-                    }
-                  >
-                    <ToggleGroupItem value='all'>All</ToggleGroupItem>
-                    <ToggleGroupItem value='package'>Packages</ToggleGroupItem>
-                    <ToggleGroupItem value='project'>Projects</ToggleGroupItem>
-                  </ToggleGroup>
-                </div>
-                {/* There is nothing to choose if all findings are from the same scanner. */}
-                {(scanners.length > 1 || search.scanner) && (
-                  <div className='flex items-center gap-2'>
-                    <span className='text-muted-foreground'>Scanner:</span>
-                    <ToggleGroup
-                      type='single'
-                      variant='outline'
-                      size='sm'
-                      aria-label='Scanner'
-                      value={search.scanner ?? ALL_SCANNERS}
-                      onValueChange={(value) =>
-                        // An empty value is reported when the selected item is clicked again, which changes nothing.
-                        value &&
-                        update({
-                          scanner: value === ALL_SCANNERS ? undefined : value,
-                        })
-                      }
-                    >
-                      <ToggleGroupItem value={ALL_SCANNERS}>
-                        All scanners
-                      </ToggleGroupItem>
-                      {scanners.map((scanner) => (
-                        <ToggleGroupItem key={scanner} value={scanner}>
-                          {scanner}
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                  </div>
-                )}
-                {tab !== 'copyright' && (
-                  <div className='flex items-center gap-1'>
-                    <Label className='font-normal'>
-                      <Switch
-                        checked={(configured && search.hideNotChosen) ?? false}
-                        disabled={!configured}
-                        onCheckedChange={(checked) =>
-                          update({ hideNotChosen: checked || undefined })
-                        }
-                      />
-                      Hide licenses not chosen
-                    </Label>
-                    <HelpButton topic='license-findings#license-choices' />
-                  </div>
-                )}
-              </div>
-
-              {tab !== 'copyright' && (
-                <div className='flex flex-wrap items-center gap-2 text-sm'>
-                  <span className='text-muted-foreground'>Categories:</span>
-                  <HelpButton topic='license-findings#license-categories' />
-                  {[
-                    ...infoQuery.data.categories.map((category) => ({
-                      key: category.name,
-                      label: category.name,
-                      description: category.description,
-                      active: categories.includes(category.name),
-                      patch: {
-                        categories: toggleValue(
-                          categories,
-                          category.name,
-                          !categories.includes(category.name)
-                        ),
-                      },
-                    })),
-                    {
-                      key: '',
-                      label: '(uncategorized)',
-                      description:
-                        'Licenses without a category in the license classifications.',
-                      active: search.uncategorized ?? false,
-                      patch: {
-                        uncategorized: search.uncategorized ? undefined : true,
-                      },
-                    },
-                  ].map((category) => (
-                    <Badge
-                      key={category.key}
-                      asChild
-                      variant={
-                        configured && category.active ? 'default' : 'outline'
-                      }
-                      className={cn(
-                        'h-6 cursor-pointer text-xs',
-                        !configured && 'pointer-events-none opacity-50'
-                      )}
-                    >
-                      <button
-                        type='button'
-                        title={category.description}
-                        aria-pressed={configured && category.active}
-                        disabled={!configured}
-                        onClick={() => update(category.patch)}
-                      >
-                        {category.label}
-                      </button>
-                    </Badge>
-                  ))}
-                  <span className='text-muted-foreground text-xs'>
-                    {!configured
-                      ? 'Not available, as the license classifications were not read.'
-                      : categories.length === 0 && !search.uncategorized
-                        ? 'None selected: all licenses are shown.'
-                        : 'Findings with a license that has any of the selected categories.'}
-                  </span>
-                </div>
-              )}
-
-              {selections.length > 0 ? (
-                <div className='flex flex-wrap items-center gap-2'>
-                  {selections.map((selection) => (
-                    <Badge
-                      key={selection.key}
-                      variant='outline'
-                      className='h-6 gap-1 text-xs'
-                    >
-                      {selection.label}
-                      <button
-                        type='button'
-                        aria-label={`Remove filter ${selection.label}`}
-                        onClick={() => update({ [selection.key]: undefined })}
-                      >
-                        <X className='size-3' />
-                      </button>
-                    </Badge>
-                  ))}
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={() =>
-                      update({
-                        license: undefined,
-                        expression: undefined,
-                        pkg: undefined,
-                      })
-                    }
-                  >
-                    Clear all
-                  </Button>
-                </div>
-              ) : (
-                tab !== 'copyright' && (
-                  <p className='text-muted-foreground text-sm'>
-                    Select a row to filter the findings below.
-                  </p>
-                )
-              )}
+              <DetectedLicensesFilters
+                search={search}
+                tab={tab}
+                configured={configured}
+                scanners={scanners}
+                categories={infoQuery.data.categories}
+                selections={selections}
+                update={update}
+              />
 
               <TabsContent value={tab} className='flex flex-col gap-4'>
                 <QueryState query={queries[tab]} what='detected licenses'>

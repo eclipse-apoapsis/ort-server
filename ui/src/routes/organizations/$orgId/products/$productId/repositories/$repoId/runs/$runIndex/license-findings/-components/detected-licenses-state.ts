@@ -78,6 +78,68 @@ export const DEFAULT_COPYRIGHT_FINDING_STATUSES: CopyrightFindingStatus[] = [
   'MATCHED',
 ];
 
+/** A set of statuses that answers a common question, offered as one choice instead of single statuses. */
+export type FindingChoice<T extends string> = {
+  value: string;
+  label: string;
+  description: string;
+  statuses: T[];
+};
+
+export const LICENSE_FINDING_CHOICES: FindingChoice<LicenseFindingStatus>[] = [
+  {
+    value: 'result',
+    label: 'In the result',
+    description: 'Included and curated findings, which ORT reports.',
+    statuses: DEFAULT_LICENSE_FINDING_STATUSES,
+  },
+  {
+    value: 'changed',
+    label: 'Changed by package configurations',
+    description: 'Curated, excluded, and removed findings.',
+    statuses: ['CURATED', 'EXCLUDED', 'REMOVED'],
+  },
+  {
+    value: 'all',
+    label: 'Everything the scanner found',
+    description: 'Findings of all statuses.',
+    statuses: LICENSE_FINDING_STATUSES,
+  },
+];
+
+export const COPYRIGHT_FINDING_CHOICES: FindingChoice<CopyrightFindingStatus>[] =
+  [
+    {
+      value: 'matched',
+      label: 'Matched to a license',
+      description: 'Copyrights that ORT puts into NOTICE files.',
+      statuses: DEFAULT_COPYRIGHT_FINDING_STATUSES,
+    },
+    {
+      value: 'missing',
+      label: 'Missing from NOTICE files',
+      description: 'Unmatched copyrights and copyright garbage.',
+      statuses: ['UNMATCHED', 'GARBAGE'],
+    },
+    {
+      value: 'all',
+      label: 'All copyrights',
+      description: 'Copyrights of all statuses.',
+      statuses: COPYRIGHT_FINDING_STATUSES,
+    },
+  ];
+
+/** Return the choice whose statuses are exactly the selected ones, or undefined for any other mix. */
+export const getFindingChoice = <T extends string>(
+  choices: FindingChoice<T>[],
+  statuses: T[]
+) =>
+  choices.find(
+    (choice) =>
+      choice.statuses.length === statuses.length &&
+      choice.statuses.every((status) => statuses.includes(status))
+  );
+
 type Sorting = { id: string; desc: boolean };
 
 /** The fields each table can be sorted by on the server, and the sorting that is used by default. */
@@ -174,6 +236,26 @@ export const getDisplayId = (
 /** Return the filter for projects and packages as the `search` says. */
 const getIsProject = (search: DetectedLicensesSearchParameters) =>
   search.subject ? search.subject === 'project' : undefined;
+
+/** Return whether the `statuses` differ from the `defaults`, in any order. */
+const differ = <T extends string>(statuses: T[], defaults: T[]) =>
+  statuses.length !== defaults.length ||
+  statuses.some((status) => !defaults.includes(status));
+
+/** Return whether the `search` chooses other license findings than the default ones. */
+export const hasLicenseFindingChoice = (
+  search: DetectedLicensesSearchParameters
+) =>
+  differ(getLicenseFindingStatuses(search), DEFAULT_LICENSE_FINDING_STATUSES);
+
+/** Return whether the `search` chooses other copyright findings than the default ones. */
+export const hasCopyrightFindingChoice = (
+  search: DetectedLicensesSearchParameters
+) =>
+  differ(
+    getCopyrightFindingStatuses(search),
+    DEFAULT_COPYRIGHT_FINDING_STATUSES
+  );
 
 /** Return the status filter, which is never empty, as that would show all findings instead of none. */
 const getStatuses = <T extends string>(

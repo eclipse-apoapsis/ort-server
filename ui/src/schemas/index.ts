@@ -325,6 +325,8 @@ export const detectedLicensesSearchParameterSchema = z.object({
   uncategorized: z.boolean().optional(),
   showExcluded: z.boolean().optional(),
   hideNotChosen: z.boolean().optional(),
+  // A text that the entries of the table of the open tab must contain in their name, ignoring case.
+  search: z.string().optional(),
 });
 
 export type DetectedLicensesSearchParameters = z.infer<
