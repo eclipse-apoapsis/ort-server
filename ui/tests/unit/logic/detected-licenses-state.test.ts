@@ -20,16 +20,21 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyPreset,
   COPYRIGHT_FINDING_CHOICES,
+  getActivePreset,
+  getCopyleftCategories,
   getCopyrightFindingFilters,
   getDisplayId,
   getFindingChoice,
   getFindingsSortParameter,
   getLicenseFindingFilters,
   getPaging,
+  getPresets,
   getSorting,
   getSortParameter,
   LICENSE_FINDING_CHOICES,
+  PRESETS,
   tokenizeExpression,
 } from '@/routes/organizations/$orgId/products/$productId/repositories/$repoId/runs/$runIndex/license-findings/-components/detected-licenses-state';
 
@@ -264,6 +269,80 @@ describe('finding choices', () => {
     expect(
       getFindingChoice(LICENSE_FINDING_CHOICES, ['CURATED', 'EXCLUDED'])
     ).toBeUndefined();
+  });
+});
+
+describe('presets', () => {
+  const categories = ['copyleft-LGPL', 'copyleft-strong', 'permissive'];
+  const copyleft = PRESETS.find((preset) => preset.key === 'copyleft')!;
+
+  it('selects the categories of copyleft licenses by their names', () => {
+    expect(getCopyleftCategories(categories)).toEqual([
+      'copyleft-LGPL',
+      'copyleft-strong',
+    ]);
+    expect(getCopyleftCategories(['Weak-Copyleft', 'permissive'])).toEqual([
+      'Weak-Copyleft',
+    ]);
+  });
+
+  it('leaves out a preset of categories the run lacks', () => {
+    expect(getPresets(categories).map((preset) => preset.key)).not.toContain(
+      'non-open-source'
+    );
+    expect(
+      getPresets([...categories, 'source-available']).map(
+        (preset) => preset.key
+      )
+    ).toContain('non-open-source');
+  });
+
+  it('finds the preset whose filters are applied, keeping the other filters', () => {
+    const search = applyPreset(
+      { scanner: 'ScanCode', license: 'MIT', uncategorized: true },
+      copyleft,
+      categories
+    );
+
+    expect(search).toMatchObject({ scanner: 'ScanCode', tab: 'license' });
+    expect(search.license).toBeUndefined();
+    expect(search.uncategorized).toBeUndefined();
+    expect(getActivePreset(search, categories)?.key).toBe('copyleft');
+  });
+
+  it('finds a preset only on the tabs its filters apply to', () => {
+    const search = applyPreset({}, copyleft, categories);
+
+    expect(
+      getActivePreset({ ...search, tab: 'expression' }, categories)?.key
+    ).toBe('copyleft');
+    expect(
+      getActivePreset({ ...search, tab: 'copyright' }, categories)
+    ).toBeUndefined();
+
+    const missingCopyrights = PRESETS.find(
+      (preset) => preset.key === 'missing-copyrights'
+    )!;
+    const copyrightSearch = applyPreset({}, missingCopyrights, categories);
+
+    expect(getActivePreset(copyrightSearch, categories)?.key).toBe(
+      'missing-copyrights'
+    );
+    expect(
+      getActivePreset({ ...copyrightSearch, tab: 'license' }, categories)
+    ).toBeUndefined();
+  });
+
+  it('finds no preset if another filter of the questions is set', () => {
+    const search = applyPreset({}, copyleft, categories);
+
+    expect(
+      getActivePreset(
+        { ...search, categories: [...search.categories!, 'permissive'] },
+        categories
+      )
+    ).toBeUndefined();
+    expect(getActivePreset({}, categories)).toBeUndefined();
   });
 });
 

@@ -228,6 +228,66 @@ describe('DetectedLicensesView', () => {
     );
   });
 
+  it('offers filter presets with the number of entries each shows', async () => {
+    setInfo({
+      state: 'CONFIGURED',
+      categories: [
+        { name: 'copyleft-strong', description: '' },
+        { name: 'commercial', description: '' },
+        { name: 'property:non-commercial', description: '' },
+        { name: 'permissive', description: '' },
+      ],
+    });
+    type Query = Record<string, unknown>;
+    const counts =
+      (byFilter: (query: Query) => number | undefined, fallback: number) =>
+      ({ query }: { query: Query }) =>
+        Promise.resolve(page([], byFilter(query) ?? fallback));
+    mocks.licenses.mockImplementation(
+      counts(
+        (q) =>
+          q.category === 'copyleft-strong'
+            ? 3
+            : q.category === 'commercial,property:non-commercial'
+              ? 4
+              : q.uncategorized
+                ? 1
+                : q.status === 'CURATED,EXCLUDED,REMOVED'
+                  ? 6
+                  : undefined,
+        2
+      )
+    );
+    mocks.copyrights.mockImplementation(
+      counts((q) => (q.status === 'UNMATCHED,GARBAGE' ? 8 : undefined), 9)
+    );
+    const { user, router } = renderView();
+
+    const preset = (name: string) =>
+      screen.getByRole('radio', { name: new RegExp(`^${name}`) });
+    await waitFor(() => expect(preset('Copyleft')).toHaveTextContent('3'));
+    expect(preset('Not open source')).toHaveTextContent('4');
+    expect(preset('Not classified')).toHaveTextContent('1');
+    expect(preset('Changed by configuration')).toHaveTextContent('6');
+    expect(preset('Missing from NOTICE files')).toHaveTextContent('8');
+
+    await user.click(preset('Not open source'));
+
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({
+        categories: ['commercial', 'property:non-commercial'],
+      })
+    );
+    expect(preset('Not open source')).toBeChecked();
+
+    await user.click(preset('Not open source'));
+
+    await waitFor(() =>
+      expect(router.state.location.search).not.toHaveProperty('categories')
+    );
+    expect(preset('Not open source')).not.toBeChecked();
+  });
+
   it('shows the expressions and packages of the selected license beside the table', async () => {
     mocks.expressions.mockResolvedValue(
       page(
@@ -644,6 +704,10 @@ describe('DetectedLicensesView', () => {
       await screen.findByText('The configuration was not applied')
     ).toBeVisible();
     expect(screen.getByRole('button', { name: /^Findings:/ })).toBeDisabled();
+    // The presets need the configuration, as they filter by categories and statuses.
+    expect(
+      screen.getByRole('radio', { name: 'Not classified' })
+    ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Categories' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'More filters' }));
     expect(

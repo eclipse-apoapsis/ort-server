@@ -271,6 +271,151 @@ export const getCopyrightFindingStatuses = (
   search: DetectedLicensesSearchParameters
 ) => getStatuses(search.copyrightStatus, DEFAULT_COPYRIGHT_FINDING_STATUSES);
 
+/** A filter preset for a common question about the detected licenses. */
+export type Preset = {
+  key:
+    | 'non-open-source'
+    | 'copyleft'
+    | 'unclassified'
+    | 'changed'
+    | 'missing-copyrights';
+  title: string;
+  /** Return the search parameters of the preset, given the names of the categories of the run. */
+  search: (categories: string[]) => DetectedLicensesSearchParameters;
+};
+
+/** Return the categories of copyleft licenses, which are recognized by their names. */
+export const getCopyleftCategories = (categories: string[]) =>
+  categories.filter((category) => category.toLowerCase().includes('copyleft'));
+
+/** The categories and properties of licenses that are not open source licenses. */
+const NON_OPEN_SOURCE_CATEGORIES = [
+  'commercial',
+  'free-restricted',
+  'source-available',
+  'proprietary-free',
+  'property:no-modifications',
+  'property:non-commercial',
+  'property:nuclear-restriction',
+];
+
+/** Return the categories of licenses that are not open source, among the given ones. */
+export const getNonOpenSourceCategories = (categories: string[]) =>
+  categories.filter((category) =>
+    NON_OPEN_SOURCE_CATEGORIES.includes(category)
+  );
+
+export const PRESETS: Preset[] = [
+  // The licenses that are not open source come first, as they are the most problematic in open source software.
+  {
+    key: 'non-open-source',
+    title: 'Not open source',
+    search: (categories) => ({
+      tab: 'license',
+      categories: getNonOpenSourceCategories(categories),
+    }),
+  },
+  {
+    key: 'copyleft',
+    title: 'Copyleft',
+    search: (categories) => ({
+      tab: 'license',
+      categories: getCopyleftCategories(categories),
+    }),
+  },
+  {
+    key: 'unclassified',
+    title: 'Not classified',
+    search: () => ({ tab: 'license', uncategorized: true }),
+  },
+  {
+    key: 'changed',
+    title: 'Changed by configuration',
+    search: () => ({
+      tab: 'license',
+      status: ['CURATED', 'EXCLUDED', 'REMOVED'],
+    }),
+  },
+  {
+    key: 'missing-copyrights',
+    title: 'Missing from NOTICE files',
+    search: () => ({
+      tab: 'copyright',
+      copyrightStatus: ['UNMATCHED', 'GARBAGE'],
+    }),
+  },
+];
+
+/** The search parameters that the presets set, cleared. */
+const CLEARED_PRESET: DetectedLicensesSearchParameters = {
+  categories: undefined,
+  uncategorized: undefined,
+  status: undefined,
+  copyrightStatus: undefined,
+};
+
+/** Return the presets for a run with the given category names. A preset of categories the run lacks is left out. */
+export const getPresets = (categories: string[]) =>
+  PRESETS.filter(
+    (preset) => preset.search(categories).categories?.length !== 0
+  );
+
+/**
+ * Return the `search` with the `preset` applied. The filters of other presets and the selected rows are removed, as
+ * they would narrow the result.
+ */
+export const applyPreset = (
+  search: DetectedLicensesSearchParameters,
+  preset: Preset,
+  categories: string[]
+): DetectedLicensesSearchParameters => ({
+  ...search,
+  ...CLEARED_PRESET,
+  search: undefined,
+  license: undefined,
+  expression: undefined,
+  pkg: undefined,
+  ...preset.search(categories),
+});
+
+/** Return the `search` without the filters of any preset. */
+export const clearPreset = (
+  search: DetectedLicensesSearchParameters
+): DetectedLicensesSearchParameters => ({ ...search, ...CLEARED_PRESET });
+
+/** Return the values of the parameters that the presets set, normalized so that equal filters compare equal. */
+const getPresetFilters = (search: DetectedLicensesSearchParameters) =>
+  JSON.stringify([
+    [...(search.categories ?? [])].sort(),
+    search.uncategorized ?? false,
+    [...getLicenseFindingStatuses(search)].sort(),
+    [...getCopyrightFindingStatuses(search)].sort(),
+  ]);
+
+/** Return whether the `tab` lists copyrights, whose filters differ from those of the other tabs. */
+const isCopyrightTab = (tab: DetectedLicensesTab | undefined) =>
+  (tab ?? DEFAULT_TAB) === 'copyright';
+
+/**
+ * Return the preset whose filters are applied in the `search`, or undefined if there is none. A preset is only applied
+ * while no other filter of the parameters that presets set is, and only on the tabs its filters apply to.
+ */
+export const getActivePreset = (
+  search: DetectedLicensesSearchParameters,
+  categories: string[]
+) => {
+  const filters = getPresetFilters(search);
+
+  return getPresets(categories).find((preset) => {
+    const presetSearch = preset.search(categories);
+
+    return (
+      isCopyrightTab(presetSearch.tab) === isCopyrightTab(search.tab) &&
+      getPresetFilters(presetSearch) === filters
+    );
+  });
+};
+
 type LicenseFindingFilters = Pick<
   NonNullable<GetRunLicenseFindingsData['query']>,
   | 'status'
