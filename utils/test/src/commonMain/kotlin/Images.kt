@@ -30,5 +30,5 @@ object Images {
     const val KEYCLOAK = "quay.io/keycloak/keycloak:26.8.4"
     const val POSTGRES = "postgres:19.0"
     const val RABBITMQ = "rabbitmq:4.4.2"
-    const val VAULT = "hashicorp/vault:2.2.2"
+    const val VAULT = "hashicorp/vault:2.2.3"
 }
