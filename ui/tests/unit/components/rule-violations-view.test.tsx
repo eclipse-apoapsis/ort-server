@@ -140,6 +140,7 @@ it.each([
           license: 'GPL-2.0-only',
           pkg: id,
           showExcluded: true,
+          violatedRule: 'TestRule',
         },
       });
     } else {

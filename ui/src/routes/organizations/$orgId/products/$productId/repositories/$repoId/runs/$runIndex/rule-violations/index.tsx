@@ -127,6 +127,7 @@ const RuleViolationLicense = ({
         license,
         pkg: identifierToString(id),
         showExcluded: true,
+        violatedRule: ruleViolation.rule,
       }}
       title='Show where the license was detected'
       onClick={(event) => event.stopPropagation()}

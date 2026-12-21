@@ -509,6 +509,28 @@ sorted by after the rating. It opens its page filtered to that finding, with the
 row open. A preview says in muted text when its job was not part of the run, has not
 finished yet, will not finish because the run failed, or found nothing unresolved.
 
+### Detected Licenses
+
+The Detected Licenses page opens with a row of filter presets for common questions:
+licenses that are not open source, copyleft licenses, unclassified licenses, findings
+changed by package configurations, and copyrights missing from the NOTICE files. They are
+an outline toggle group headed "Presets" in `label-caps`, not summary figures, so they
+read as filters rather than as figures of the run. Each preset carries a muted count of
+what it shows. The selected one is filled with ink and marked with a check, so it stands
+out at a glance without crimson, and following it again removes its filters. A preset of categories the run lacks is left out, and
+without the configuration of the run the presets are disabled, with the reason beside
+them.
+
+Below the tabs, the filters fit on one line: a "Findings" choice named by purpose, a
+categories menu that keeps the `property:` ones apart, and "More filters" for the seldom
+used ones. Each filter that is set shows as a badge below that removes it. Right after
+"More filters", an outline button with a warning amber border names how many filters are
+set and returns all of them to their defaults, the choice of findings included, which has
+no badge as its menu shows it. A selected license, expression or package opens a panel beside the table from `xl`
+on, and below it under `xl`, with the entries it contains and links to its findings and
+copyrights. When the page is opened from a rule violation, a line above the tabs names the
+license, the package and the rule, with "Back to rule violations" and "Clear".
+
 ### Load Errors and Empty States
 
 - **Load errors** (`LoadError`) stand where the data goes, never as a toast over a blank
