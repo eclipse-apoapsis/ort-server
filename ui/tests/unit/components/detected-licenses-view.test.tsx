@@ -228,6 +228,90 @@ describe('DetectedLicensesView', () => {
     );
   });
 
+  it('shows the expressions and packages of the selected license beside the table', async () => {
+    mocks.expressions.mockResolvedValue(
+      page(
+        [
+          {
+            expression: 'Apache-2.0 OR MIT',
+            licenses: ['Apache-2.0', 'MIT'],
+            findingCount: 2,
+            packageCount: 1,
+          },
+        ],
+        4
+      )
+    );
+    mocks.packages.mockResolvedValue(
+      page(
+        [
+          {
+            identifier,
+            isProject: false,
+            excluded: false,
+            findingCount: 2,
+            expressionCount: 1,
+          },
+        ],
+        6
+      )
+    );
+    const { user, router } = renderView();
+
+    const row = (await screen.findByText('MIT', { selector: 'td' })).closest(
+      'tr'
+    )!;
+    await user.click(row);
+
+    const panel = await screen.findByRole('complementary', {
+      name: 'Selected license',
+    });
+    expect(
+      await within(panel).findByRole('button', {
+        name: 'Apache-2.0 OR MIT, 2 findings',
+      })
+    ).toBeVisible();
+    expect(
+      within(panel).getByRole('button', {
+        name: 'Maven:com.example:lib:1.0, 2 findings',
+      })
+    ).toBeVisible();
+    expect(within(panel).getByText('1 finding in 6 packages')).toBeVisible();
+    expect(mocks.packages).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({
+          license: 'MIT',
+          limit: 5,
+          sort: '-findingCount',
+        }),
+      })
+    );
+
+    await user.click(
+      within(panel).getByRole('button', {
+        name: 'Apache-2.0 OR MIT, 2 findings',
+      })
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({
+        license: 'MIT',
+        expression: 'Apache-2.0 OR MIT',
+      })
+    );
+
+    await user.click(
+      within(panel).getByRole('button', { name: 'Clear the selected license' })
+    );
+
+    await waitFor(() =>
+      expect(router.state.location.search).not.toHaveProperty('license')
+    );
+    expect(
+      screen.queryByRole('complementary', { name: 'Selected license' })
+    ).not.toBeInTheDocument();
+  });
+
   it('shows the findings changed by package configurations when that is chosen', async () => {
     const { user, router } = renderView();
     await screen.findByText('LicenseRef-unknown');
@@ -508,8 +592,9 @@ describe('DetectedLicensesView', () => {
       pkg: 'Maven:com.example:lib:1.0',
     });
 
-    // The package is shown with its package URL in the table, in the findings, and as the selected package.
-    expect(await screen.findAllByText(purl)).toHaveLength(2);
+    // The package is shown with its package URL in the table, in the findings, in the panel of the selection, and as
+    // the selected package.
+    expect(await screen.findAllByText(purl)).toHaveLength(3);
     expect(screen.getByText(`Package: ${purl}`)).toBeVisible();
     expect(screen.queryByText('Maven:com.example:lib:1.0')).toBeNull();
 
