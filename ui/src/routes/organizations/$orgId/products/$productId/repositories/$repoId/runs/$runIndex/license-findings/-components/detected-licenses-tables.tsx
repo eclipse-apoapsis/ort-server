@@ -92,7 +92,7 @@ const WithTooltip = ({
         {/* The trigger can be focused, so that the explanation is also available with the keyboard. */}
         <span
           tabIndex={0}
-          className='focus-visible:ring-ring cursor-help rounded-sm focus-visible:ring-2 focus-visible:outline-none'
+          className='focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none'
         >
           {children}
         </span>
