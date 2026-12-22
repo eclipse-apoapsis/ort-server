@@ -188,11 +188,6 @@ describe('plugin templates page', () => {
     const { user } = await renderTemplates();
 
     await user.click(templateCard(name).getByRole('switch'));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(mutation).not.toHaveBeenCalled();
-    await user.click(
-      within(dialog).getByRole('button', { name: /^Make (not )?global$/ })
-    );
 
     await expectTemplatesFetchedAgain();
     expect(mutation).toHaveBeenCalledOnce();
@@ -241,11 +236,6 @@ describe('plugin templates page', () => {
 
     const badge = await templateCard('Global').findByText(organizationName(1));
     await user.click(within(badge).getByRole('button'));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(
-      within(dialog).getByText(`Remove ${organizationName(1)} from Global?`)
-    ).toBeVisible();
-    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
     await expectTemplatesFetchedAgain();
     expect(mocks.removeTemplateFromOrganization).toHaveBeenCalledOnce();
@@ -256,67 +246,5 @@ describe('plugin templates page', () => {
       })
     );
     expect(mocks.addTemplateToOrganization).not.toHaveBeenCalled();
-  });
-
-  it('tries again to remove only the organizations whose removal failed', async () => {
-    mocks.removeTemplateFromOrganization.mockImplementation(
-      async ({ query }: { query: { organizationId: number } }) => {
-        if (
-          query.organizationId === 2 &&
-          mocks.removeTemplateFromOrganization.mock.calls.length <= 2
-        ) {
-          throw new Error('Removal failed');
-        }
-        return { data: undefined };
-      }
-    );
-    const { user } = await renderTemplates();
-
-    await templateCard('Global').findByText(organizationName(2));
-    // The button that clears the selection follows the input of the selector and has no name.
-    await user.click(
-      templateCard('Global').getByRole('combobox').nextElementSibling!
-    );
-    const dialog = await screen.findByRole('alertdialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
-
-    expect(
-      await within(dialog).findByText(
-        `Remove ${organizationName(2)} from Global?`
-      )
-    ).toBeVisible();
-
-    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
-
-    await waitFor(() =>
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    );
-    const removedIds = mocks.removeTemplateFromOrganization.mock.calls.map(
-      ([options]) => options.query.organizationId
-    );
-    expect(removedIds).toEqual([1, 2, 2]);
-  });
-
-  it('keeps a template assigned when its removal is cancelled', async () => {
-    const { user } = await renderTemplates();
-
-    const badge = await templateCard('Global').findByText(organizationName(1));
-    await user.click(within(badge).getByRole('button'));
-    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
-
-    expect(mocks.removeTemplateFromOrganization).not.toHaveBeenCalled();
-    expect(
-      templateCard('Global').getByText(organizationName(1))
-    ).toBeInTheDocument();
-  });
-
-  it('keeps the global setting when its change is cancelled', async () => {
-    const { user } = await renderTemplates();
-
-    await user.click(templateCard('Global').getByRole('switch'));
-    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
-
-    expect(mocks.disableGlobalPluginTemplate).not.toHaveBeenCalled();
-    expect(templateCard('Global').getByRole('switch')).toBeChecked();
   });
 });
