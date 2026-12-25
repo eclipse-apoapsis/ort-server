@@ -79,7 +79,7 @@
     "sonner": "2.0.8",
     "tailwind-merge": "3.7.3",
     "zod": "4.6.7",
-    "zustand": "5.1.0"
+    "zustand": "5.1.1"
   },
   "devDependencies": {
     "@babel/core": "7.29.21",
