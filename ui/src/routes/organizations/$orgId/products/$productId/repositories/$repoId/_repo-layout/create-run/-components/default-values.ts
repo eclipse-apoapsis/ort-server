@@ -288,7 +288,7 @@ export function defaultValues(
               : undefined,
             environmentVariables:
               ortRun.jobConfigs.analyzer?.environmentConfig
-                ?.environmentVariables || undefined,
+                ?.environmentVariables,
             // Provider lists that are not set in the previous run use the defaults.
             packageCurationProviders: ortRun.jobConfigs.analyzer
               ?.packageCurationProviders
