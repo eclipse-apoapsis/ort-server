@@ -242,7 +242,7 @@ export function formValuesToPayload(
   const notifierConfig: NotifierJobConfiguration | undefined = values.jobConfigs
     .notifier.enabled
     ? {
-        recipientAddresses: addresses || undefined,
+        recipientAddresses: addresses,
         keepAliveWorker:
           values.jobConfigs.notifier.keepAliveWorker || undefined,
       }
